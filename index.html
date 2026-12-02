@@ -37,6 +37,7 @@
   --shadow:0 1px 2px rgba(0,0,0,.4);
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 button,input,select{font:inherit;color:inherit}
@@ -223,7 +224,21 @@ dialog::backdrop{background:rgba(15,23,42,.55)}
 .dlg-h{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
 .dlg-b{padding:18px 22px;max-height:70vh;overflow:auto}
 .dlg-f{padding:14px 22px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
-.drop{border:2px dashed var(--line-2);border-radius:14px;padding:26px;text-align:center;cursor:pointer;background:var(--surface-2)}
+.drop{display:block;border:2px dashed var(--line-2);border-radius:14px;padding:22px 18px;text-align:center;cursor:pointer;background:var(--surface-2);line-height:1.5}
+.drop:hover{border-color:var(--brand)}
+.dlg-sec{margin-top:18px}.dlg-sec>h4{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.eqlist{display:grid;gap:6px}
+.eqrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13.5px}
+.eqrow.cur{border-color:var(--brand);background:var(--brand-bg)}
+.eqrow .nm{flex:1;min-width:180px}
+.tsel{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#e2e8f0;border-radius:10px;padding:7px 10px;font-size:13.5px;max-width:280px}
+.tsel option{color:#0f172a;background:#fff}
+.mtbl td,.mtbl th{white-space:nowrap;font-size:13px;padding:6px 8px}
+.mtbl td:first-child{white-space:normal;min-width:200px}
+.mtbl tr.tot td{border-top:2px solid var(--line-2);font-weight:700;background:var(--surface-2)}
+.mtbl th[data-ord]{cursor:pointer}.mtbl th[data-ord]:hover{color:var(--brand)}
+.distr{display:flex;height:10px;border-radius:99px;overflow:hidden;margin-top:8px;background:var(--surface-2)}
+.distr span{height:100%}.distr span+span{border-left:2px solid var(--surface)}
 .drop.over{border-color:var(--brand);background:var(--brand-bg)}
 .slots{display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-top:14px}
 .slot{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:13.5px}
@@ -343,6 +358,7 @@ svg.lc .gl{stroke:var(--line);stroke-width:1}
       </div>
     </div>
     <div class="top-actions">
+      <select class="tsel" id="selEquipe" hidden title="Escolha a equipe ou a comparação do município"></select>
       <button class="tbtn" id="btnLoad" title="Carregar as planilhas exportadas do PEC">⤒ Carregar planilhas</button>
       <button class="tbtn" id="btnMask" aria-pressed="false" title="Oculta os nomes (mostra só iniciais) para projetar em reunião">◐ Modo reunião</button>
       <button class="tbtn" id="btnCfg" title="Equipe, ACS por micro área e data de referência">⚙ Configurações</button>
@@ -358,6 +374,7 @@ svg.lc .gl{stroke:var(--line);stroke-width:1}
     <button class="tab" role="tab" data-v="busca">📋 Busca Ativa</button>
     <button class="tab" role="tab" data-v="domic">🏠 Busca domiciliar</button>
     <button class="tab" role="tab" data-v="evol">📈 Evolução</button>
+    <button class="tab" role="tab" data-v="municipio" id="tabMun" hidden>🏙️ Município</button>
     <button class="tab" role="tab" data-v="como">📘 Como funciona</button>
   </div>
 </nav>
@@ -365,12 +382,13 @@ svg.lc .gl{stroke:var(--line);stroke-width:1}
 <main class="wrap">
   <div id="emptyState" class="hero-empty">
     <h2>Carregue as planilhas do PEC para começar</h2>
-    <p class="lead" style="margin:6px auto 0">Exporte os 9 relatórios do e-SUS APS (CSV ou XLSX) e arraste todos de uma vez. Tudo é processado <b>neste navegador</b>: nenhum dado é enviado para a internet.</p>
+    <p class="lead" style="margin:6px auto 0">Exporte os 9 relatórios do e-SUS APS (CSV ou XLSX) e arraste todos de uma vez. Pode carregar <b>várias equipes juntas</b>: cada arquivo é separado pela equipe do cabeçalho. Tudo é processado <b>neste navegador</b>: nenhum dado é enviado para a internet.</p>
     <p style="margin-top:18px"><button class="btn pri" id="btnLoad2">⤒ Carregar planilhas do PEC</button></p>
-    <div class="steps">
+    <div class="steps" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));max-width:1060px">
       <div class="card"><b>1. Vínculo</b><br><span class="small muted">Acompanhamento de cidadãos vinculados (todas as micro áreas)</span></div>
       <div class="card"><b>2. Condições</b><br><span class="small muted">Acompanhamento de condições de saúde: Geral, Hipertensão, Diabetes, Gestação e puerpério, Desenvolvimento infantil, Pessoa idosa, Saúde da mulher, Saúde bucal</span></div>
-      <div class="card"><b>3. Pronto</b><br><span class="small muted">O site cruza tudo pelo CPF/CNS, aplica as regras e monta o painel</span></div>
+      <div class="card"><b>3. Histórico (opcional)</b><br><span class="small muted">O arquivo <i>historico-aps-em-dia_….csv</i> baixado na carga anterior. Junte com os 9 relatórios para ver a evolução mês a mês</span></div>
+      <div class="card"><b>4. Pronto</b><br><span class="small muted">O site cruza tudo pelo CPF/CNS, aplica as regras e monta o painel. Com mais de uma equipe, aparece a comparação do município</span></div>
     </div>
   </div>
 
@@ -380,6 +398,7 @@ svg.lc .gl{stroke:var(--line);stroke-width:1}
   <section class="view" id="v-busca"></section>
   <section class="view" id="v-domic"></section>
   <section class="view" id="v-evol"></section>
+  <section class="view" id="v-municipio"></section>
   <section class="view" id="v-como"></section>
 </main>
 
@@ -388,15 +407,15 @@ svg.lc .gl{stroke:var(--line);stroke-width:1}
   <div class="dlg-b">
     <label class="drop" id="drop">
       <input type="file" id="fileIn" multiple accept=".csv,.xlsx,.txt" hidden>
-      <div style="font-size:30px">⤒</div>
-      <b>Arraste os arquivos aqui</b> ou clique para escolher<br>
-      <span class="small muted">CSV (separado por ponto e vírgula) ou XLSX · o tipo de cada relatório é reconhecido automaticamente</span>
+      <div style="font-size:28px;line-height:1">⤒</div>
+      <div style="margin-top:6px"><b>Arraste os arquivos aqui</b> ou clique para escolher</div>
+      <div class="small muted" style="margin-top:4px">Os 9 relatórios do PEC (CSV ou XLSX) e, se tiver, o histórico resumido (.csv).<br>Pode misturar várias equipes: cada arquivo é separado pela equipe do cabeçalho.</div>
     </label>
-    <div class="slots" id="slots"></div>
-    <p class="small muted" id="loadMsg" style="margin:12px 0 0"></p>
+    <div id="loadMsg" class="small" style="margin:12px 0 0"></div>
+    <div id="dlgEquipes"></div>
   </div>
   <div class="dlg-f">
-    <button class="btn" id="btnClear" title="Apaga a cópia dos dados guardada neste navegador">🗑 Apagar dados deste computador</button>
+    <button class="btn" id="btnClear" title="Apaga as planilhas e históricos de todas as equipes guardados neste navegador">🗑 Apagar tudo deste computador</button>
     <span class="sp"></span>
     <button class="btn" data-close>Fechar</button>
   </div>
@@ -579,7 +598,7 @@ function parseTable(rows, fileName) {
     if (a.includes('acompanhamento de cidadaos vinculados')) tipo = 'vinculo';
     if (a.startsWith('lista tematica')) { const l = nkey(r[1]); const t = TIPOS.find(x => x.lista && l === x.lista); if (t) tipo = t.k; meta.lista = r[1]; }
     if (a.startsWith('gerado em')) { const d = r.slice(1).map(pDate).find(Boolean); if (d) meta.gerado = d; }
-    if (a.startsWith('equipe responsavel')) meta.equipe = String(r[1] || '').split(',')[0].trim();
+    if (a.startsWith('equipe responsavel')) { const bruto = r.slice(1).join(' '); const ine = bruto.match(/\b0*(\d{7,10})(\.0+)?\b/); if (ine) meta.ine = String(parseInt(ine[1], 10)); meta.equipe = nomeEquipeLimpo(String(r[1] || '').split(',')[0]); }
     if (a.startsWith('unidade de saude')) meta.unidade = String(r[0]).replace(/^UNIDADE DE SA[UÚ]DE\s*/i, '').trim();
     if (a.startsWith('municipio de')) meta.municipio = String(r[0]).replace(/^MUNIC[IÍ]PIO DE\s*/i, '').trim();
     if ((a === 'nome' || a === 'nome equipe') && r.length > 8) { hi = i; break; }
@@ -591,8 +610,13 @@ function parseTable(rows, fileName) {
     const o = {}; heads.forEach((h, j) => { if (h) o[h] = String(r[j] == null ? '' : r[j]).trim().replace(/^"+|"+$/g, ''); });
     recs.push(o);
   }
+  // relatório de vínculo: equipe também vem nas colunas "Nome equipe" / "INE equipe"
+  if (!meta.equipe && recs[0] && recs[0]['nome equipe']) meta.equipe = nomeEquipeLimpo(recs[0]['nome equipe']);
+  if (!meta.ine && recs[0] && digits(recs[0]['ine equipe'])) meta.ine = String(parseInt(digits(recs[0]['ine equipe']), 10));
   return { k: tipo, meta, recs };
 }
+// "0002365057 - ESF BOM SUCESSO 407" ou "ESF BOM SUCESSO 407, 0002365057" -> "ESF BOM SUCESSO 407"
+function nomeEquipeLimpo(s) { return String(s || '').replace(/\b0*\d{7,10}(\.0+)?\b/g, '').replace(/^[\s,;\-–]+|[\s,;\-–]+$/g, '').replace(/\s{2,}/g, ' ').trim(); }
 async function readFileObj(file) {
   const buf = await file.arrayBuffer();
   let rows;
@@ -1171,11 +1195,11 @@ function render() {
   const has = !!BASE;
   $('#emptyState').style.display = has ? 'none' : '';
   $$('section.view').forEach(s => s.style.visibility = has ? '' : 'hidden');
-  if (!has) { $$('section.view').forEach(s => s.innerHTML = ''); renderComo(); $('#v-como').style.visibility = ''; return; }
+  if (!has) { $$('section.view').forEach(s => s.innerHTML = ''); renderComo(); $('#v-como').style.visibility = ''; if (Object.values(TEAMS).filter(t => t.resumo).length >= 2) { renderMunicipio(); $('#v-municipio').style.visibility = ''; } $('#hdrEquipe').textContent = CUR && TEAMS[CUR] ? TEAMS[CUR].nome : 'Equipe'; $('#hdrSub').textContent = CUR && TEAMS[CUR] ? 'aguardando os relatórios desta equipe' : 'Painel de acompanhamento e busca ativa · e-SUS APS / PEC'; $('#alertBadge').hidden = true; return; }
   $('#hdrEquipe').textContent = equipeNome();
   $('#hdrSub').textContent = [BASE.meta.unidade || 'Unidade de Saúde', BASE.meta.municipio, 'dados de ' + fmt(BASE.ref)].filter(Boolean).join(' · ');
   document.title = 'APS em Dia · ' + equipeNome();
-  renderPainel(); renderAlertas(); renderFiltros(); renderBusca(); renderDomic(); renderEvol(); renderComo();
+  renderPainel(); renderAlertas(); renderFiltros(); renderBusca(); renderDomic(); renderEvol(); renderMunicipio(); renderComo();
 }
 
 /* ---------- PAINEL (Regulador) ---------- */
@@ -1756,7 +1780,7 @@ function atualizarHistorico() {
   else if (!h.imp || h.imp.data === d) h.imp = { data: d, rows: fp };
   // impressões mais novas que esta carga (carga antiga): só acrescenta os totais
   HISTX = h; HIST = h;
-  if (!TEST_MODE) IDB.set('hist', h);
+  if (CUR && TEAMS[CUR]) { TEAMS[CUR].hist = h; if (!TEST_MODE) IDB.set('eq:' + CUR + ':hist', h); }
 }
 function histParaCSV(h) {
   const L = [], v = x => x == null ? '' : typeof x === 'number' ? String(x).replace('.', ',') : String(x).replace(/;/g, ',');
@@ -1796,13 +1820,14 @@ function csvParaHist(rows) {
   }
   return h;
 }
-function exportarHistorico() {
-  if (!HISTX || !Object.keys(HISTX.fotos).length) { toast('Ainda não há foto registrada para exportar'); return; }
-  const txt = histParaCSV(HISTX); const ult = Object.keys(HISTX.fotos).sort().pop();
-  const slug = noAcc(HISTX.equipe || 'equipe').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+function exportarHistorico(h = HISTX) {
+  if (!h || !Object.keys(h.fotos).length) { toast('Ainda não há foto registrada para exportar'); return false; }
+  const txt = histParaCSV(h); const ult = Object.keys(h.fotos).sort().pop();
+  const slug = noAcc(h.equipe || 'equipe').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' }));
   a.download = `historico-aps-em-dia_${slug}_${ult}.csv`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
-  toast('Histórico resumido exportado (' + Math.round(txt.length / 1024) + ' KB)');
+  toast('Histórico resumido baixado (' + Math.round(txt.length / 1024) + ' KB)');
+  return true;
 }
 
 /* ---------- períodos ---------- */
@@ -2004,7 +2029,8 @@ function renderComo() {
       <li><b>Leitura:</b> aceita os relatórios do PEC em CSV (separado por ponto e vírgula; UTF-8 ou Windows-1252) ou XLSX. O XLSX é aberto aqui mesmo, sem bibliotecas externas. Também funciona com o CSV do PEC já aberto e salvo no Google Planilhas: quando as vírgulas viram colunas, o site junta as partes de volta.</li>
       <li><b>Reconhecimento:</b> o tipo de cada arquivo vem do cabeçalho do próprio relatório (<span class="code">Lista temática</span> ou <span class="code">Acompanhamento de cidadãos vinculados</span>). A data de referência é a do campo <span class="code">Gerado em</span>, porque o PEC informa "dias/meses desde o último atendimento" contados a partir dessa data.</li>
       <li><b>Base unificada (1 linha por pessoa):</b> o relatório de vínculo é a base territorial (micro área, endereço, telefones, última atualização). Os outros 8 relatórios são cruzados pelo <b>CPF</b>; na falta dele, pelo <b>CNS</b>; e, por último, por <b>nome + data de nascimento</b>. Cada pessoa recebe as marcações: hipertensa, diabética, gestante, puérpera, criança, idosa, mulher, micro área e ACS.</li>
-      <li><b>Qualquer equipe:</b> município, unidade e equipe vêm do cabeçalho dos relatórios. As configurações (nomes dos profissionais, ACS por micro área, exclusões) ficam guardadas separadamente para cada equipe.</li>
+      <li><b>Qualquer equipe, várias de uma vez:</b> município, unidade e equipe vêm do cabeçalho dos relatórios. Dá para arrastar os arquivos de várias equipes juntos (até as 41 do município): cada um vai para a sua equipe. O menu no topo troca de equipe e, com duas ou mais, abre a aba <b>Município</b>, que compara as notas e soma todas as equipes. As configurações (profissionais, ACS, exclusões) e o histórico ficam separados por equipe.</li>
+      <li><b>Atualizar o mês:</b> em <i>Carregar planilhas › Atualizar dados desta equipe</i>, o site baixa o histórico resumido (para você guardar), limpa os relatórios antigos e espera os novos. O histórico continua no navegador, então a comparação com o mês anterior sai sozinha.</li>
       <li><b>Pacientes de teste:</b> nomes com "teste", "fictício", "treinamento" etc. (ou listados em Configurações) saem de todas as contas.</li>
       <li><b>Domicílio (família):</b> pessoas com o mesmo endereço no cadastro. Endereço sem número/complemento ("Rua X, S/N") é separado pelo telefone. O PEC não exporta o nome da mãe; por isso, o recém-nascido é ligado à mãe pelo mesmo endereço ou telefone.</li>
       <li><b>Cópia local:</b> os dados processados ficam salvos neste navegador (IndexedDB), para não precisar carregar tudo de novo a cada abertura. O botão <i>Apagar dados deste computador</i>, na janela de carregamento, remove essa cópia.</li>
@@ -2063,7 +2089,7 @@ document.addEventListener('click', e => {
   const gt = e.target.closest('[data-goto]'); if (gt) { go(gt.dataset.goto); return; }
   const cl = e.target.closest('[data-close]'); if (cl) cl.closest('dialog').close();
   const op = e.target.closest('[data-open]'); if (op && !e.target.closest('summary')) { const d = document.getElementById(op.dataset.open); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
-  if (e.target.closest('[data-exphist]')) { exportarHistorico(); return; }
+  const ex = e.target.closest('[data-exphist]'); if (ex) { exportarHistorico(ex.dataset.exphist && TEAMS[ex.dataset.exphist] ? TEAMS[ex.dataset.exphist].hist : HISTX); return; }
   const cf = e.target.closest('[data-cfg]'); if (cf) { e.preventDefault(); $('#btnCfg').click(); }
 });
 // tooltip
@@ -2079,38 +2105,238 @@ document.addEventListener('mousemove', e => {
 (function () { let t = null; try { t = localStorage.getItem('apsemdia.theme'); } catch (e) { } if (t) document.documentElement.dataset.theme = t; })();
 $('#btnTheme').onclick = () => { const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); const nx = cur === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = nx; try { localStorage.setItem('apsemdia.theme', nx); } catch (e) { } };
 $('#btnMask').onclick = e => { MASK = !MASK; e.currentTarget.setAttribute('aria-pressed', String(MASK)); if (BASE) { renderPainel(); renderAlertas(); renderFiltros(); renderDomic(); } toast(MASK ? 'Modo reunião: nomes reduzidos às iniciais' : 'Nomes completos visíveis'); };
-// carregamento
+// ===================== VÁRIAS EQUIPES =====================
+// Cada equipe é identificada pelo nome no cabeçalho dos relatórios ("Equipe responsável").
+// Guardado neste navegador (IndexedDB): 'equipes' (índice), 'eq:<chave>' (relatórios),
+// 'eq:<chave>:hist' (histórico resumido) e 'eq:<chave>:resumo' (números para a comparação do município).
+let TEAMS = {};   // chave -> { chave, nome, ine, tables, hist, resumo }
+let CUR = null;   // equipe aberta
+const chaveEquipe = nome => nkey(nome) || '';
+const nTabs = t => TIPOS.filter(x => t.tables[x.k]).length;
+const temFotos = t => !!(t && t.hist && Object.keys(t.hist.fotos || {}).length);
+const ultimaFoto = t => temFotos(t) ? Object.keys(t.hist.fotos).sort().pop() : null;
+const pausa = ms => new Promise(r => setTimeout(r, ms));
+
+async function salvarIndice() { if (TEST_MODE) return; await IDB.set('equipes', { cur: CUR, lista: Object.values(TEAMS).map(t => ({ chave: t.chave, nome: t.nome, ine: t.ine || '' })) }); }
+async function salvarTabelas(k) {
+  if (TEST_MODE) return; const t = TEAMS[k]; const slim = {};
+  for (const [kk, tb] of Object.entries(t.tables)) slim[kk] = { k: tb.k, meta: Object.assign({}, tb.meta, { gerado: tb.meta.gerado ? tb.meta.gerado.toISOString() : null }), recs: tb.recs };
+  await IDB.set('eq:' + k, { chave: k, nome: t.nome, ine: t.ine || '', tables: slim });
+}
+const reviveTabelas = s => { const out = {}; for (const [kk, t] of Object.entries(s || {})) { t.meta.gerado = t.meta.gerado ? new Date(t.meta.gerado) : null; out[kk] = t; } return out; };
+async function restaurarEquipes() {
+  const ix = await IDB.get('equipes');
+  if (!ix) { // versão anterior: uma equipe só, em 'tables' + 'hist'
+    const s = await IDB.get('tables'); if (!s) return;
+    const tables = reviveTabelas(s); const meta = (tables.vinculo || Object.values(tables)[0]).meta;
+    const nome = meta.equipe || 'Equipe'; const k = chaveEquipe(nome) || 'equipe';
+    TEAMS[k] = { chave: k, nome, ine: meta.ine || '', tables, hist: (await IDB.get('hist')) || null, resumo: null }; CUR = k;
+    await salvarTabelas(k); if (TEAMS[k].hist) await IDB.set('eq:' + k + ':hist', TEAMS[k].hist);
+    await IDB.del('tables'); await IDB.del('hist'); await salvarIndice(); return;
+  }
+  for (const e of ix.lista) {
+    const d = await IDB.get('eq:' + e.chave); const h = await IDB.get('eq:' + e.chave + ':hist');
+    if (!d && !h) continue;
+    TEAMS[e.chave] = { chave: e.chave, nome: e.nome, ine: e.ine, tables: d ? reviveTabelas(d.tables) : {}, hist: h || null, resumo: (await IDB.get('eq:' + e.chave + ':resumo')) || null };
+  }
+  CUR = TEAMS[ix.cur] ? ix.cur : (Object.keys(TEAMS)[0] || null);
+}
+// números de uma equipe para a comparação do município (só totais)
+function resumoEquipe(B) {
+  const V = B.pessoas.filter(p => p.vinc);
+  return {
+    nome: equipeNome(), equipe: B.meta.equipe, unidade: B.meta.unidade, municipio: B.meta.municipio, ref: isoD(B.ref), relatorios: TIPOS.filter(t => TABLES[t.k]).length,
+    vinculados: V.length, semMA: V.filter(p => p.ma === 'NI').length, at12: V.filter(p => p.atendido12).length, nunca36: V.filter(p => !p.atendido36).length, comAtraso: B.pessoas.filter(p => p.nAtr > 0).length,
+    blocos: Object.fromEntries(regulador(B).map(r => [r.bl.id, { pts: r.pts, n: r.n, itens: r.itens.map(i => ({ id: i.cond + '.' + i.def.id, peso: i.def.peso, total: i.total, certo: i.certo })) }])),
+    bucal: TABLES.bucal ? Object.fromEntries(indicadoresBucal(B).filter(x => ['B1', 'B2', 'B4'].includes(x.id)).map(x => [x.id, { val: x.val, cls: x.cls }])) : null,
+  };
+}
+// abre uma equipe: monta a base, registra a foto do histórico e atualiza o resumo
+function selecionarEquipe(k, semRender) {
+  CUR = TEAMS[k] ? k : null; const t = TEAMS[CUR];
+  TABLES = t ? t.tables : {}; HIST = t ? t.hist : null; HISTX = HIST; BASE = null; HIST_MSG = '';
+  LIM_FIL = 100; LIM_BA = 20; LIM_DOM = 20;
+  if (t && Object.keys(TABLES).length) {
+    construirBase(); t.resumo = resumoEquipe(BASE);
+    if (!TEST_MODE) IDB.set('eq:' + k + ':resumo', t.resumo);
+  } else usarCfg('_');
+  salvarIndice();
+  if (!semRender) { render(); renderSeletor(); }
+}
+function renderSeletor() {
+  const sel = $('#selEquipe'); const lista = Object.values(TEAMS).sort((a, b) => a.nome.localeCompare(b.nome));
+  const comp = lista.filter(t => t.resumo).length >= 2;
+  sel.hidden = lista.length < 2;
+  const ativa = $('.tab[aria-selected="true"]'); const naMun = ativa && ativa.dataset.v === 'municipio';
+  sel.innerHTML = (comp ? `<option value="__mun__" ${naMun ? 'selected' : ''}>🏙️ Comparar equipes (${lista.filter(t => t.resumo).length})</option>` : '') +
+    lista.map(t => `<option value="${esc(t.chave)}" ${!naMun && t.chave === CUR ? 'selected' : ''}>${esc(t.nome)}${nTabs(t) < 9 ? ` (${nTabs(t)}/9)` : ''}</option>`).join('');
+  $('#tabMun').hidden = !comp;
+}
+$('#selEquipe').onchange = e => {
+  const v = e.target.value;
+  if (v === '__mun__') { go('municipio'); return; }
+  const aba = $('.tab[aria-selected="true"]'); selecionarEquipe(v);
+  go(aba && aba.dataset.v !== 'municipio' ? aba.dataset.v : 'painel'); renderSeletor();
+};
+
+// ---------- janela de carregamento ----------
 function slotsHTML() {
   return TIPOS.map(t => { const tb = TABLES[t.k]; return `<div class="slot ${tb ? 'got' : ''}"><span class="dot">${tb ? '✓' : ''}</span><div style="min-width:0"><b>${esc(t.nome)}</b><div class="small muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${tb ? esc(nf(tb.recs.length) + ' registros · ' + tb.meta.arquivo) : 'aguardando arquivo'}</div></div></div>`; }).join('') +
-    `<div class="slot ${HIST ? 'got' : ''}" style="border-style:dashed"><span class="dot">${HIST ? '✓' : ''}</span><div style="min-width:0"><b>Histórico resumido (opcional)</b><div class="small muted">${HIST ? Object.keys(HIST.fotos).length + ' foto(s) · última ' + fmt(pDate(Object.keys(HIST.fotos).sort().pop() || '')) : 'arquivo .csv exportado na aba Evolução'}</div></div></div>`;
+    `<div class="slot ${temFotos(TEAMS[CUR]) ? 'got' : ''}" style="border-style:dashed"><span class="dot">${temFotos(TEAMS[CUR]) ? '✓' : ''}</span><div style="min-width:0"><b>Histórico resumido</b><div class="small muted">${temFotos(TEAMS[CUR]) ? Object.keys(HIST.fotos).length + ' foto(s) · última ' + fmt(pDate(ultimaFoto(TEAMS[CUR]))) : 'opcional · .csv baixado na carga anterior'}</div></div></div>`;
 }
-function openLoad() { $('#slots').innerHTML = slotsHTML(); $('#loadMsg').textContent = ''; $('#dlgLoad').showModal(); }
+function renderDlgEquipes() {
+  const root = $('#dlgEquipes'); const t = TEAMS[CUR];
+  const lista = Object.values(TEAMS).sort((a, b) => a.nome.localeCompare(b.nome));
+  if (!t) { root.innerHTML = `<div class="dlg-sec"><h4>Relatórios esperados</h4><div class="slots">${slotsHTML()}</div></div>`; return; }
+  root.innerHTML = `<div class="dlg-sec"><h4>Equipe aberta: ${esc(t.nome)} · ${nTabs(t)} de 9 relatórios</h4>
+    <div class="slots">${slotsHTML()}</div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn sm pri" data-atualizar="${esc(t.chave)}" title="Baixa o histórico resumido e limpa os relatórios desta equipe para você carregar os novos">🔄 Atualizar dados desta equipe</button>
+      <button class="btn sm" data-exphist="${esc(t.chave)}" ${temFotos(t) ? '' : 'disabled'}>⤓ Baixar histórico</button>
+      <button class="btn sm" data-addeq>➕ Adicionar outra equipe</button>
+      <span class="sp"></span>
+      <button class="btn sm" data-remover="${esc(t.chave)}">🗑 Remover esta equipe</button>
+    </div></div>
+    ${lista.length > 1 ? `<div class="dlg-sec"><h4>Equipes neste computador (${lista.length})</h4><div class="eqlist">${lista.map(e => `<div class="eqrow ${e.chave === CUR ? 'cur' : ''}"><span class="nm"><b>${esc(e.nome)}</b><br><span class="small muted">${nTabs(e)} de 9 relatórios${e.resumo ? ' · dados de ' + fmt(pDate(e.resumo.ref)) : ''}${temFotos(e) ? ' · histórico com ' + Object.keys(e.hist.fotos).length + ' foto(s)' : ''}</span></span>
+      ${e.chave === CUR ? '<span class="chip">aberta</span>' : `<button class="btn sm" data-abrireq="${esc(e.chave)}">Abrir</button>`}<button class="btn sm" data-exphist="${esc(e.chave)}" ${temFotos(e) ? '' : 'disabled'} title="Baixar histórico resumido">⤓</button></div>`).join('')}</div></div>` : ''}`;
+}
+function openLoad() { $('#loadMsg').innerHTML = ''; renderDlgEquipes(); if (!$('#dlgLoad').open) $('#dlgLoad').showModal(); }
 $('#btnLoad').onclick = openLoad; $('#btnLoad2').onclick = openLoad;
+
 async function ingest(fileObjs) {
-  const msgs = [];
+  const msgs = [], tocadas = [];
+  $('#loadMsg').innerHTML = 'Lendo arquivos…'; await pausa(20);
   for (const f of fileObjs) {
     try {
-      const t = await readFileObj(f); if (!t) { msgs.push(`“${f.name}”: relatório não reconhecido`); continue; }
-      if (t.k === 'historico') { HIST = mergeHist(HIST, t.hist); msgs.push(`histórico “${f.name}” carregado (${Object.keys(t.hist.fotos).length} foto(s))`); continue; }
-      TABLES[t.k] = t;
-    }
-    catch (e) { msgs.push(`“${f.name}”: ${e.message}`); }
+      const t = await readFileObj(f); if (!t) { msgs.push(`“${esc(f.name)}”: relatório não reconhecido`); continue; }
+      const nome = t.k === 'historico' ? t.hist.equipe : t.meta.equipe;
+      let k = chaveEquipe(nome);
+      if (!k) { if (CUR) { k = CUR; msgs.push(`“${esc(f.name)}”: equipe não informada no arquivo; incluído em ${esc(TEAMS[CUR].nome)}`); } else { msgs.push(`“${esc(f.name)}”: não foi possível identificar a equipe`); continue; } }
+      if (!TEAMS[k]) TEAMS[k] = { chave: k, nome: nome || 'Equipe', ine: (t.meta && t.meta.ine) || '', tables: {}, hist: null, resumo: null };
+      const T = TEAMS[k]; if (!tocadas.includes(k)) tocadas.push(k);
+      if (t.k === 'historico') { T.hist = mergeHist(T.hist, t.hist); msgs.push(`Histórico de ${esc(T.nome)} carregado (${Object.keys(t.hist.fotos).length} foto(s))`); continue; }
+      T.tables[t.k] = t; if (!T.ine && t.meta.ine) T.ine = t.meta.ine;
+    } catch (e) { msgs.push(`“${esc(f.name)}”: ${esc(e.message)}`); }
   }
-  await persist(); construirBase(); render();
-  $('#slots').innerHTML = slotsHTML();
-  const n = Object.keys(TABLES).length;
-  $('#loadMsg').innerHTML = (msgs.length ? '⚠ ' + esc(msgs.join(' · ')) + '<br>' : '') + `${n} de 9 relatórios carregados. ${n < 9 ? 'Os indicadores dos relatórios que faltam ficam vazios.' : 'Tudo pronto!'}`;
-  if (BASE && HISTX && HISTX.fotos[isoD(BASE.ref)]) $('#loadMsg').innerHTML += `<div class="row" style="margin-top:10px"><button class="btn pri" data-exphist>⤓ Exportar histórico resumido</button><span class="small muted">Guarde o arquivo e carregue-o junto com as planilhas na próxima vez (${Object.keys(HISTX.fotos).length} foto(s)).</span></div>`;
-  else if (HIST_MSG) $('#loadMsg').innerHTML += '<br>' + esc(HIST_MSG);
+  // grava e processa cada equipe que recebeu arquivos (registra a foto do histórico e o resumo)
+  for (let i = 0; i < tocadas.length; i++) {
+    const k = tocadas[i];
+    $('#loadMsg').innerHTML = `Processando ${i + 1} de ${tocadas.length}: <b>${esc(TEAMS[k].nome)}</b>…`; await pausa(20);
+    await salvarTabelas(k); if (TEAMS[k].hist && !TEST_MODE) await IDB.set('eq:' + k + ':hist', TEAMS[k].hist);
+    selecionarEquipe(k, true);
+  }
+  const alvo = tocadas.length === 1 ? tocadas[0] : (tocadas.includes(CUR) ? CUR : (tocadas[0] || CUR));
+  if (alvo) selecionarEquipe(alvo); else { render(); renderSeletor(); }
+  if (tocadas.length > 1 && Object.values(TEAMS).filter(t => t.resumo).length >= 2) { go('municipio'); renderSeletor(); }
+  const linhas = tocadas.map(k => { const t = TEAMS[k]; const n = nTabs(t); return `${n === 9 ? '✓' : '⚠'} <b>${esc(t.nome)}</b>: ${n} de 9 relatórios${n < 9 ? ' (faltam: ' + TIPOS.filter(x => !t.tables[x.k]).map(x => x.nome).join(', ') + ')' : ''}${t.resumo && t.hist && t.hist.fotos[t.resumo.ref] ? ' · foto do histórico registrada' : ''}`; });
+  $('#loadMsg').innerHTML = (linhas.length ? linhas.join('<br>') : 'Nenhum relatório novo.') + (msgs.length ? `<div class="muted" style="margin-top:6px">${msgs.join('<br>')}</div>` : '') +
+    (HISTX && BASE && HISTX.fotos[isoD(BASE.ref)] ? `<div class="row" style="margin-top:10px"><button class="btn sm pri" data-exphist="${esc(CUR)}">⤓ Baixar histórico resumido de ${esc(TEAMS[CUR].nome)}</button><span class="small muted">Guarde o arquivo: ele vai junto com os relatórios do próximo mês.</span></div>` : (HIST_MSG ? `<div class="muted" style="margin-top:6px">${esc(HIST_MSG)}</div>` : ''));
+  renderDlgEquipes();
 }
-async function persist() { const slim = {}; for (const [k, t] of Object.entries(TABLES)) slim[k] = { k: t.k, meta: Object.assign({}, t.meta, { gerado: t.meta.gerado ? t.meta.gerado.toISOString() : null }), recs: t.recs }; await IDB.set('tables', slim); }
-async function restore() { const s = await IDB.get('tables'); if (!s) return false; for (const [k, t] of Object.entries(s)) { t.meta.gerado = t.meta.gerado ? new Date(t.meta.gerado) : null; TABLES[k] = t; } return Object.keys(TABLES).length > 0; }
 const drop = $('#drop'), fin = $('#fileIn');
 fin.onchange = () => { ingest([...fin.files]); fin.value = ''; };
 ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
 ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
 drop.addEventListener('drop', e => ingest([...e.dataTransfer.files]));
-$('#btnClear').onclick = async () => { if (!confirm('Apagar os dados de pacientes guardados neste navegador?')) return; await IDB.del('tables'); await IDB.del('hist'); TABLES = {}; BASE = null; HIST = HISTX = null; render(); $('#slots').innerHTML = slotsHTML(); toast('Dados apagados deste computador'); };
+
+// atualizar: baixa o histórico e limpa os relatórios da equipe (o histórico continua guardado aqui)
+async function atualizarEquipe(k) {
+  const t = TEAMS[k]; if (!t) return;
+  const baixou = temFotos(t) ? exportarHistorico(t.hist) : false;
+  if (!confirm(`${baixou ? 'O histórico resumido de ' + t.nome + ' foi baixado: guarde o arquivo.\n\n' : ''}Limpar os relatórios atuais de ${t.nome} para carregar os novos?\nO histórico continua guardado neste navegador e a comparação com o mês anterior será feita automaticamente.`)) return;
+  t.tables = {}; t.resumo = null; await salvarTabelas(k); if (!TEST_MODE) await IDB.del('eq:' + k + ':resumo');
+  selecionarEquipe(k); renderSeletor();
+  $('#loadMsg').innerHTML = `Relatórios de <b>${esc(t.nome)}</b> limpos. Agora arraste os 9 relatórios novos (o histórico já está guardado).`;
+  renderDlgEquipes(); toast('Pronto para receber os relatórios novos');
+}
+async function removerEquipe(k) {
+  const t = TEAMS[k]; if (!t) return;
+  if (temFotos(t) && confirm(`Baixar o histórico resumido de ${t.nome} antes de remover? (recomendado: ele é necessário para ver a evolução)`)) exportarHistorico(t.hist);
+  if (!confirm(`Remover ${t.nome} deste computador (relatórios e histórico)?`)) return;
+  delete TEAMS[k]; if (!TEST_MODE) { await IDB.del('eq:' + k); await IDB.del('eq:' + k + ':hist'); await IDB.del('eq:' + k + ':resumo'); }
+  const prox = Object.keys(TEAMS)[0] || null;
+  if (prox) selecionarEquipe(prox); else { CUR = null; TABLES = {}; BASE = null; HIST = HISTX = null; usarCfg('_'); render(); }
+  await salvarIndice(); renderSeletor(); renderDlgEquipes(); toast(t.nome + ' removida deste computador');
+}
+$('#btnClear').onclick = async () => {
+  const comHist = Object.values(TEAMS).filter(temFotos);
+  if (comHist.length && confirm(`Baixar o histórico resumido de ${comHist.length} equipe(s) antes de apagar? (recomendado)\nO navegador pode pedir permissão para baixar vários arquivos.`)) {
+    for (const t of comHist) { exportarHistorico(t.hist); await pausa(400); }
+  }
+  if (!confirm('Apagar as planilhas e os históricos de todas as equipes guardados neste navegador?')) return;
+  for (const k of Object.keys(TEAMS)) { await IDB.del('eq:' + k); await IDB.del('eq:' + k + ':hist'); await IDB.del('eq:' + k + ':resumo'); }
+  await IDB.del('equipes'); await IDB.del('tables'); await IDB.del('hist');
+  TEAMS = {}; CUR = null; TABLES = {}; BASE = null; HIST = HISTX = null; usarCfg('_');
+  render(); renderSeletor(); renderDlgEquipes(); $('#loadMsg').innerHTML = ''; toast('Dados apagados deste computador');
+};
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-atualizar]'); if (a) { atualizarEquipe(a.dataset.atualizar); return; }
+  const r = e.target.closest('[data-remover]'); if (r) { removerEquipe(r.dataset.remover); return; }
+  const o = e.target.closest('[data-abrireq]'); if (o) { const aba = $('.tab[aria-selected="true"]'); selecionarEquipe(o.dataset.abrireq); go(aba && aba.dataset.v !== 'municipio' ? aba.dataset.v : 'painel'); renderSeletor(); renderDlgEquipes(); return; }
+  if (e.target.closest('[data-addeq]')) { fin.click(); return; }
+});
+
+// ---------- aba Município: comparação entre as equipes carregadas ----------
+const MUN = { ordem: 'nome' };
+function notaAgregada(eqs, blocoId) { // todas as equipes somadas, como se fossem uma só
+  const it = {};
+  for (const e of eqs) for (const i of (e.resumo.blocos[blocoId] || { itens: [] }).itens) { const x = it[i.id] || (it[i.id] = { peso: i.peso, total: 0, certo: 0 }); x.total += i.total; x.certo += i.certo; }
+  const l = Object.values(it); if (!l.length || !l.some(i => i.total)) return null;
+  return l.reduce((s, i) => s + (i.total ? i.peso * i.certo / i.total : 0), 0);
+}
+function renderMunicipio() {
+  const root = $('#v-municipio'); const eqs = Object.values(TEAMS).filter(t => t.resumo);
+  if (eqs.length < 2) { root.innerHTML = '<div class="empty card">Carregue as planilhas de pelo menos 2 equipes para comparar.</div>'; return; }
+  const R = e => e.resumo, soma = f => eqs.reduce((s, e) => s + (f(R(e)) || 0), 0);
+  const vinc = soma(r => r.vinculados);
+  const refs = eqs.map(e => R(e).ref).sort();
+  const muni = [...new Set(eqs.map(e => R(e).municipio).filter(Boolean))].join(', ');
+  const cel = v => v == null ? '<span class="muted">—</span>' : `<span class="cls ${clsCss(classe(v))}" data-tip="${classe(v)}">${f1(v)}</span>`;
+  const celB = x => !x || x.val == null ? '<span class="muted">—</span>' : `<span class="cls ${x.cls ? clsCss(x.cls) : ''}" data-tip="${x.cls || ''}">${f2(x.val)}</span>`;
+  const ord = [...eqs].sort((a, b) => {
+    if (MUN.ordem === 'nome') return R(a).nome.localeCompare(R(b).nome);
+    if (MUN.ordem === 'vinculados') return R(b).vinculados - R(a).vinculados;
+    if (MUN.ordem === 'semMA') return R(b).semMA / (R(b).vinculados || 1) - R(a).semMA / (R(a).vinculados || 1);
+    const pa = (R(a).blocos[MUN.ordem] || {}).pts, pb = (R(b).blocos[MUN.ordem] || {}).pts; return (pa == null) - (pb == null) || (pa || 0) - (pb || 0);
+  });
+  const cores = { Regular: 'var(--bad)', Suficiente: 'var(--warn)', Bom: 'var(--ok)', 'Ótimo': 'var(--brand)' };
+  root.innerHTML = `<div class="sec-title"><h2>Comparação entre equipes</h2><span class="chip">${eqs.length} equipe(s)${muni ? ' · ' + esc(muni) : ''}</span></div>
+  <p class="lead">Só números, sem nenhum paciente. Mostra apenas as equipes carregadas neste computador; a "nota do município" soma todas elas como se fossem uma equipe só. Clique numa equipe para abri-la.</p>
+  <div class="kpis">
+    <div class="card kpi mini"><div class="lbl">Equipes</div><div class="val">${eqs.length}</div><div class="sub">${eqs.filter(e => R(e).relatorios < 9).length ? eqs.filter(e => R(e).relatorios < 9).length + ' com relatórios faltando' : 'todas com os 9 relatórios'}</div></div>
+    <div class="card kpi mini"><div class="lbl">Pessoas vinculadas</div><div class="val">${nf(vinc)}</div><div class="sub">média de ${nf(Math.round(vinc / eqs.length))} por equipe</div></div>
+    <div class="card kpi mini"><div class="lbl">Atendidas em 12 meses</div><div class="val">${pct(soma(r => r.at12), vinc)}%</div></div>
+    <div class="card kpi mini"><div class="lbl">Sem micro área</div><div class="val">${pct(soma(r => r.semMA), vinc)}%</div><div class="sub">${nf(soma(r => r.semMA))} cadastros</div></div>
+    <div class="card kpi mini"><div class="lbl">Dados de</div><div class="val" style="font-size:18px">${fmt(pDate(refs[0]))}${refs[0] !== refs[refs.length - 1] ? ' a ' + fmt(pDate(refs[refs.length - 1])) : ''}</div><div class="sub">${refs[0] !== refs[refs.length - 1] ? 'atenção: datas diferentes' : 'mesma data para todas'}</div></div>
+  </div>
+  <h2 class="mt">Nota do município por indicador</h2>
+  <div class="grid g3" style="margin-top:10px">${BLOCOS.map(b => { const v = notaAgregada(eqs, b.id); const cnt = { Regular: 0, Suficiente: 0, Bom: 0, 'Ótimo': 0 }; eqs.forEach(e => { const p = (R(e).blocos[b.id] || {}).pts; if (p != null && (R(e).blocos[b.id].n || 0) > 0) cnt[classe(p)]++; }); const tot = Object.values(cnt).reduce((s, x) => s + x, 0);
+    return `<div class="card ind" data-mord="${b.id}"><div class="row"><h3>${esc(b.nome)}</h3><span class="sp"></span>${v != null ? `<span class="cls ${clsCss(classe(v))}">${classe(v)}</span>` : ''}</div>
+      <div class="score"><b>${f1(v)}</b><span class="muted">/ 100 · todas as equipes somadas</span></div>
+      <div class="distr" data-tip="${Object.entries(cnt).map(([c, n]) => c + ': ' + n + ' equipe(s)').join('\n')}">${tot ? Object.entries(cnt).filter(([, n]) => n).map(([c, n]) => `<span style="width:${n / tot * 100}%;background:${cores[c]}"></span>`).join('') : ''}</div>
+      <div class="small muted">${Object.entries(cnt).filter(([, n]) => n).map(([c, n]) => `${n} ${c}`).join(' · ') || 'sem dados'}</div></div>`; }).join('')}</div>
+  <div class="row mt"><h2 style="margin:0">Equipe por equipe</h2><span class="sp"></span>
+    <div class="fld" style="min-width:220px"><select data-mun="ordem">${[['nome', 'Ordenar por nome'], ...BLOCOS.map(b => [b.id, 'Pior nota primeiro: ' + b.nome]), ['vinculados', 'Mais pessoas vinculadas'], ['semMA', 'Mais cadastros sem micro área']].map(([v, t]) => `<option value="${v}" ${MUN.ordem === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+    <button class="btn" id="munPrint">🖨 Imprimir comparação</button></div>
+  <div class="card mt tablewrap"><table class="mtbl">
+    <thead><tr><th data-ord="nome">Equipe</th><th class="n" data-ord="vinculados">Vinculados</th>${BLOCOS.map(b => `<th class="n" data-ord="${b.id}" title="${esc(b.nome)}">${esc(b.id === 'gest' ? 'Gestante' : b.id === 'crianca' ? 'Infantil' : b.id === 'mulher' ? 'Mulher' : b.id === 'idoso' ? 'Idoso' : b.id.toUpperCase())}</th>`).join('')}<th class="n">B1</th><th class="n">B2</th><th class="n">B4</th><th class="n" data-ord="semMA">Sem MA</th><th class="n">Atend. 12 m</th><th>Dados de</th><th></th></tr></thead>
+    <tbody>${ord.map(e => { const r = R(e); return `<tr${e.chave === CUR ? ' style="background:var(--brand-bg)"' : ''}><td><b>${esc(r.nome)}</b><div class="small muted">${esc(r.unidade || '')}${r.relatorios < 9 ? ` · <span style="color:var(--warn-ink)">${r.relatorios}/9 relatórios</span>` : ''}</div></td><td class="n">${nf(r.vinculados)}</td>
+      ${BLOCOS.map(b => `<td class="n">${cel(r.blocos[b.id] && r.blocos[b.id].n ? r.blocos[b.id].pts : null)}</td>`).join('')}
+      <td class="n">${celB(r.bucal && r.bucal.B1)}</td><td class="n">${celB(r.bucal && r.bucal.B2)}</td><td class="n">${celB(r.bucal && r.bucal.B4)}</td>
+      <td class="n">${pct(r.semMA, r.vinculados)}%</td><td class="n">${pct(r.at12, r.vinculados)}%</td><td>${fmt(pDate(r.ref))}</td><td><button class="btn sm" data-abrireq="${esc(e.chave)}">Abrir</button></td></tr>`; }).join('')}
+      <tr class="tot"><td>Município (equipes somadas)</td><td class="n">${nf(vinc)}</td>${BLOCOS.map(b => `<td class="n">${cel(notaAgregada(eqs, b.id))}</td>`).join('')}<td colspan="3"></td><td class="n">${pct(soma(r => r.semMA), vinc)}%</td><td class="n">${pct(soma(r => r.at12), vinc)}%</td><td colspan="2"></td></tr>
+    </tbody></table></div>
+  <p class="small muted mt">Notas de 0 a 100 do Regulador (cor = faixa: Regular, Suficiente, Bom, Ótimo). B1, B2 e B4 = saúde bucal (% ao mês, % e % ao mês). "Sem MA" = cadastros sem micro área.</p>`;
+  $$('[data-mun]', root).forEach(el => el.onchange = () => { MUN[el.dataset.mun] = el.value; renderMunicipio(); });
+  $$('th[data-ord]', root).forEach(th => th.onclick = () => { MUN.ordem = th.dataset.ord; renderMunicipio(); });
+  $$('[data-mord]', root).forEach(c => c.onclick = () => { MUN.ordem = c.dataset.mord; renderMunicipio(); root.querySelector('.mtbl').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  $('#munPrint').onclick = () => {
+    const tb = root.querySelector('.mtbl').outerHTML.replace(/<button[^>]*>Abrir<\/button>/g, '');
+    $('#print-root').innerHTML = `<section class="plista"><div class="ph"><div><h1>Comparação entre equipes · APS em Dia</h1>${esc(muni)}</div><div style="text-align:right">${eqs.length} equipes · dados de ${fmt(pDate(refs[0]))}${refs[0] !== refs[refs.length - 1] ? ' a ' + fmt(pDate(refs[refs.length - 1])) : ''}</div></div>${tb}<div class="foot">Somente totais, sem dados pessoais. Notas de 0 a 100 do Regulador.</div></section>`;
+    setTimeout(() => window.print(), 50);
+  };
+}
+
 // configurações
 $('#btnCfg').onclick = () => {
   let mas = Object.keys(CFG.acs || {});
@@ -2134,17 +2360,21 @@ $('#cfgSave').onclick = () => {
   CFG.equipe = $('#cEq').value.trim(); CFG.enfermeira = $('#cEnf').value.trim(); CFG.medico = $('#cMed').value.trim();
   CFG.dataRef = $('#cRef').value; CFG.alertaDias = Math.max(1, +$('#cAl').value || 30); CFG.excluir = $('#cExc').value;
   CFG.acs = Object.assign({}, CFG.acs); $$('[data-acs]').forEach(i => { const v = i.value.trim(); if (v) CFG.acs[i.dataset.acs] = v; else delete CFG.acs[i.dataset.acs]; });
-  saveCfg(); $('#dlgCfg').close(); if (Object.keys(TABLES).length) construirBase(); render(); toast('Configurações salvas');
+  saveCfg(); $('#dlgCfg').close(); selecionarEquipe(CUR); toast('Configurações salvas');
 };
 
 /* ---------- início ---------- */
 (async function init() {
   if (window.__PEC_FILES__) { // modo de teste: arquivos pré-carregados
-    for (const f of window.__PEC_FILES__) { const rows = linesFromText(f.text).map(splitSemi); if (String(rows[0] && rows[0][0] || '').startsWith(HIST_MARCA)) { HIST = mergeHist(HIST, csvParaHist(rows)); continue; } const t = parseTable(rows, f.name); if (t) TABLES[t.k] = t; }
-  } else { await restore(); HIST = (await IDB.get('hist')) || null; }
-  if (Object.keys(TABLES).length) construirBase();
-  render();
-  const h = location.hash.slice(1); if (['painel', 'alertas', 'filtros', 'busca', 'domic', 'evol', 'como'].includes(h)) go(h);
+    const ordem = [];
+    for (const f of window.__PEC_FILES__) { const rows = linesFromText(f.text).map(splitSemi); let t, nome; if (String(rows[0] && rows[0][0] || '').startsWith(HIST_MARCA)) { t = { k: 'historico', hist: csvParaHist(rows) }; nome = t.hist.equipe; } else { t = parseTable(rows, f.name); if (!t) continue; nome = t.meta.equipe; }
+      const k = chaveEquipe(nome) || 'equipe'; if (!TEAMS[k]) { TEAMS[k] = { chave: k, nome: nome || 'Equipe', ine: '', tables: {}, hist: null, resumo: null }; ordem.push(k); }
+      if (t.k === 'historico') TEAMS[k].hist = mergeHist(TEAMS[k].hist, t.hist); else TEAMS[k].tables[t.k] = t; }
+    ordem.slice(1).forEach(k => selecionarEquipe(k, true)); CUR = ordem[0] || null;
+  } else await restaurarEquipes();
+  selecionarEquipe(CUR, true);
+  render(); renderSeletor();
+  const h = location.hash.slice(1); if (['painel', 'alertas', 'filtros', 'busca', 'domic', 'evol', 'municipio', 'como'].includes(h) && (h !== 'municipio' || !$('#tabMun').hidden)) go(h);
 })();
 </script>
 </body>
