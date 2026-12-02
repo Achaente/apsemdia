@@ -38,6 +38,28 @@
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
+/* ===== alinhamento padrão de cartões (vale para o site inteiro) =====
+   1) título e etiqueta na mesma linha; o título quebra, a etiqueta não desce;
+   2) espaço de 2 linhas reservado para títulos/rótulos: números e barras ficam na mesma altura em cada fileira;
+   3) número grande centralizado verticalmente com o texto ao lado. */
+.ind>.row:first-child,.evc>.row:first-child{flex-wrap:nowrap!important;align-items:flex-start;gap:8px;min-height:2.6em}
+.ind>.row:first-child h3,.evc>.row:first-child>b{flex:1;min-width:0;line-height:1.3}
+.ind>.row:first-child>.cls,.ind>.row:first-child>.chip,.ind>.row:first-child>.small,.evc>.row:first-child>.cls{flex:none;white-space:nowrap}
+.ind>.row:first-child>.sp{display:none}
+.ind .score{align-items:center!important}
+.ind .score>span{line-height:1.35}
+/* blocos de números: texto à esquerda, conteúdo alinhado ao meio na vertical */
+.kpi{display:flex;flex-direction:column;justify-content:center}
+.kpi .lbl{line-height:1.25}
+/* cabeçalhos de tabela: títulos de 1 e 2 linhas alinhados ao meio */
+th{vertical-align:middle}
+.mtbl th{vertical-align:middle!important}
+.ind h3,.evc b,.kpi .lbl,.acard h4{overflow-wrap:break-word;hyphens:auto}
+/* cartões estreitos da Evolução: título (2 linhas reservadas) e, embaixo, a etiqueta — sempre na mesma posição */
+.evc>.row:first-child{flex-direction:column;align-items:flex-start!important;gap:5px;min-height:0}
+.evc>.row:first-child>b{min-height:2.6em;flex:none;width:100%}
+.evc .v{display:flex;align-items:center;gap:4px}
+body.modo-mun .tab:not([data-v="municipio"]),body.modo-mun #btnCfg,body.modo-mun #btnMask{display:none!important}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 button,input,select{font:inherit;color:inherit}
@@ -226,6 +248,10 @@ dialog::backdrop{background:rgba(15,23,42,.55)}
 .dlg-f{padding:14px 22px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
 .drop{display:block;border:2px dashed var(--line-2);border-radius:14px;padding:22px 18px;text-align:center;cursor:pointer;background:var(--surface-2);line-height:1.5}
 .drop:hover{border-color:var(--brand)}
+.cfggrid{display:grid;gap:14px 16px;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));align-items:start}
+.cfggrid .fld input{width:100%;padding:8px 10px;border:1px solid var(--line-2);border-radius:10px;background:var(--surface)}
+.ficha .idg .idrow{display:grid;grid-template-columns:1.1fr 1.35fr 1fr .8fr .9fr;gap:6px 14px;border-bottom:0;padding-bottom:0}
+@media (max-width:640px){.ficha .idg .idrow{grid-template-columns:1fr 1fr}}
 .dlg-sec{margin-top:18px}.dlg-sec>h4{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
 .eqlist{display:grid;gap:6px}
 .eqrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13.5px}
@@ -233,7 +259,10 @@ dialog::backdrop{background:rgba(15,23,42,.55)}
 .eqrow .nm{flex:1;min-width:180px}
 .tsel{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#e2e8f0;border-radius:10px;padding:7px 10px;font-size:13.5px;max-width:280px}
 .tsel option{color:#0f172a;background:#fff}
-.mtbl td,.mtbl th{white-space:nowrap;font-size:13px;padding:6px 8px}
+.mtbl td,.mtbl th{white-space:nowrap;font-size:13px;padding:6px 7px}
+.mtbl th{white-space:normal;vertical-align:bottom;line-height:1.25}
+.linkbtn{background:none;border:0;padding:0;font:inherit;font-weight:700;color:inherit;cursor:pointer;text-align:left}.linkbtn:hover{color:var(--brand);text-decoration:underline}
+.mtbl.bp{table-layout:auto}.mtbl.bp th{font-size:11px;text-transform:none;letter-spacing:0;min-width:62px;max-width:112px;text-align:center}.mtbl.bp td{padding:6px 4px;text-align:center}.mtbl.bp td:first-child,.mtbl.bp th:first-child{text-align:left;min-width:170px;max-width:none}.mtbl.bp .cls{padding:2px 7px}
 .mtbl td:first-child{white-space:normal;min-width:200px}
 .mtbl tr.tot td{border-top:2px solid var(--line-2);font-weight:700;background:var(--surface-2)}
 .mtbl th[data-ord]{cursor:pointer}.mtbl th[data-ord]:hover{color:var(--brand)}
@@ -325,6 +354,13 @@ svg.lc .gl{stroke:var(--line);stroke-width:1}
   #print-root .plista th{background:#e2e8f0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;color:#111;font-size:8px;padding:2px 4px;text-transform:uppercase;letter-spacing:.03em}
   #print-root .plista td{font-size:8.6px;padding:2px 4px;border-bottom:1px solid #d4d4d4;line-height:1.25;color:#111}
   #print-root .plista tr{break-inside:avoid}
+  #print-root .plista .sub{font-size:8px;color:#444;margin-top:1px}
+  #print-root .plista td.casa1{border-right:1px solid #d4d4d4}
+  #print-root .plista .lcasas{table-layout:fixed}
+  #print-root .plista .lcasas th:nth-child(1){width:18%}#print-root .plista .lcasas th:nth-child(2){width:24%}#print-root .plista .lcasas th:nth-child(3){width:11%}#print-root .plista .lcasas th:nth-child(5){width:7%}#print-root .plista .lcasas th:nth-child(6){width:4%}
+  #print-root .plista tr:not(.novacasa) td.casa1{border-bottom-color:transparent}
+  #print-root .plista tr.novacasa td{border-top:1.5px solid #64748b}
+  #print-root .ficha .idg .idrow{grid-template-columns:1.1fr 1.35fr 1fr .8fr .9fr}
   #print-root .plista .foot{margin-top:4px;font-size:8px;color:#555}
   #print-root .casa{box-shadow:none;border:1px solid #94a3b8;border-radius:6px;break-inside:avoid;margin-bottom:8px;background:#fff;color:#111}
   #print-root .casa .ch{background:#f1f5f9!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;padding:6px 10px}
@@ -508,7 +544,8 @@ function usarCfg(team) {
   CFG = Object.assign({}, CFG_DEF, CFG_ALL[CFG_TEAM]); CFG.acs = Object.assign({}, CFG.acs);
 }
 function saveCfg() { CFG_ALL[CFG_TEAM] = CFG; try { localStorage.setItem(CFG_KEY, JSON.stringify(CFG_ALL)); } catch (e) { } }
-const equipeNome = () => CFG.equipe || (BASE && BASE.meta.equipe) || 'Equipe';
+// nome da equipe sempre como vem no cabeçalho do relatório do PEC (ex.: "ESF BOM SUCESSO 407")
+const equipeNome = () => (BASE && BASE.meta.equipe) || (CUR && TEAMS[CUR] && TEAMS[CUR].nome) || 'Equipe';
 
 /* =====================================================================
    1) INGESTÃO
@@ -627,11 +664,18 @@ async function readFileObj(file) {
 }
 
 /* armazenamento local (IndexedDB) */
+// Armazenamento local (IndexedDB). Uma conexão só e uma FILA: as gravações acontecem
+// na ordem em que foram pedidas (antes, gravações simultâneas podiam se sobrepor).
 const IDB = {
-  db() { return new Promise((res, rej) => { const r = indexedDB.open('aps-em-dia', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
-  async set(k, v) { try { const db = await this.db(); await new Promise((res, rej) => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); } catch (e) { } },
-  async get(k) { try { const db = await this.db(); return await new Promise((res, rej) => { const r = db.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); } catch (e) { return null; } },
-  async del(k) { try { const db = await this.db(); await new Promise(res => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').delete(k); tx.oncomplete = res; }); } catch (e) { } },
+  _db: null, _fila: Promise.resolve(), avisou: false,
+  db() { if (!this._db) this._db = new Promise((res, rej) => { const r = indexedDB.open('aps-em-dia', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); return this._db; },
+  _fazer(fn) { const p = this._fila.then(fn, fn); this._fila = p.catch(() => { }); return p; },
+  _tx(modo, op) { return this.db().then(db => new Promise((res, rej) => { const tx = db.transaction('kv', modo); const r = op(tx.objectStore('kv')); tx.oncomplete = () => res(r && r.result); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); })); },
+  _falha(e) { console.warn('IndexedDB', e); if (!this.avisou) { this.avisou = true; try { toast('⚠ O navegador não deixou guardar os dados (falta de espaço?). Eles somem ao fechar a página.'); } catch (x) { } } },
+  set(k, v) { return this._fazer(() => this._tx('readwrite', s => s.put(v, k)).catch(e => this._falha(e))); },
+  get(k) { return this._fazer(() => this._tx('readonly', s => s.get(k)).catch(() => null)); },
+  del(k) { return this._fazer(() => this._tx('readwrite', s => s.delete(k)).catch(() => { })); },
+  keys() { return this._fazer(() => this._tx('readonly', s => s.getAllKeys()).catch(() => [])); },
 };
 
 /* =====================================================================
@@ -724,7 +768,30 @@ function construirBase() {
   for (const d of doms.values()) { const c = {}; d.pessoas.forEach(p => { if (p.ma !== 'NI') c[p.ma] = (c[p.ma] || 0) + 1; }); d.ma = Object.entries(c).sort((a, b) => b[1] - a[1])[0]; d.ma = d.ma ? d.ma[0] : 'NI'; d.ultVis = maxDate(...d.pessoas.map(p => p.ultVis)); }
   BASE = { ref, pessoas: validas, meta, excluidos, doms, porTel };
   aplicarRegras(BASE);
+  BASE.avisos = avisosRelatorios(TABLES, ref);
   atualizarHistorico();
+}
+// Confere se os relatórios são da mesma data e têm as colunas que as regras usam.
+// (Ex.: um relatório antigo ou de outra versão do PEC derruba a nota sem dar erro.)
+const COLS_OBRIG = {
+  vinculo: ['microarea', 'cpf cns', 'data de nascimento'],
+  has: ['data da ultima consulta', 'data da ultima medicao de pressao arterial', 'data da ultima medicao de peso', 'data da ultima medicao de altura', 'ultimas visitas domiciliares'],
+  dm: ['data da ultima consulta', 'data da ultima medicao de pressao arterial', 'data da ultima medicao de peso', 'data da avaliacao dos pes', 'data da ultima avaliacao de hemoglobina glicada', 'ultimas visitas domiciliares'],
+  gestacao: ['dum', 'quantidade de atendimentos no pre natal', 'quantidade de atendimentos ate 12 semanas no pre natal'],
+  crianca: ['data da primeira consulta', 'quantidade de consultas ate 24 meses', 'data da primeira visita domiciliar'],
+  idoso: ['influenza ultimos 12 meses', 'registros de peso e altura simultaneos nos ultimos 12 meses', 'ultimas visitas domiciliares'],
+  mulher: ['data da ultima consulta de saude sexual e reprodutiva', 'exame de rastreamento de cancer de colo de utero data ultima avaliacao'],
+  bucal: ['primeira consulta', 'tratamento odontologico concluido'],
+};
+function avisosRelatorios(tables, ref) {
+  const av = [];
+  for (const t of TIPOS) {
+    const tb = tables[t.k]; if (!tb) continue;
+    if (tb.meta.gerado && Math.abs(diffDays(ref, tb.meta.gerado)) > 7) av.push(`<b>${t.nome}</b> foi gerado em ${fmt(tb.meta.gerado)}, ${Math.abs(diffDays(ref, tb.meta.gerado))} dias antes dos outros relatórios (${fmt(ref)}). Exporte de novo para a nota ficar certa.`);
+    const cols = new Set(Object.keys(tb.recs[0] || {})); const falta = (COLS_OBRIG[t.k] || []).filter(c => !cols.has(c));
+    if (tb.recs.length && falta.length) av.push(`<b>${t.nome}</b> não tem ${falta.length === 1 ? 'a coluna' : 'as colunas'} “${falta.join('”, “')}”: pode ser outra versão ou outro filtro do PEC. As boas práticas que dependem ${falta.length === 1 ? 'dela' : 'delas'} vão aparecer como "nunca atendido".`);
+  }
+  return av;
 }
 function domKey(p) {
   if (!p.endereco) return 'sem#' + (digits(p.tels[0]).slice(-8) || p.id);
@@ -1216,19 +1283,19 @@ function renderPainel() {
   const maxN = Math.max(750, ...Object.values(mas).map(m => m.n)) * 1.05;
   const pnab = V.length >= 2000 && V.length <= 3500 ? 'ok' : V.length > 3500 ? 'atrasado' : 'alerta';
   const p2 = v => v.toFixed(1).replace('.', ',');
-  const prof = [CFG.enfermeira && 'Enfermagem: <b>' + esc(CFG.enfermeira) + '</b>', CFG.medico && 'Medicina: <b>' + esc(CFG.medico) + '</b>'].filter(Boolean);
+  const prof = [CFG.enfermeira && '<span style="white-space:nowrap">Enfermagem: <b>' + esc(CFG.enfermeira) + '</b></span>', CFG.medico && '<span style="white-space:nowrap">Medicina: <b>' + esc(CFG.medico) + '</b></span>'].filter(Boolean);
   const nInc = inc.filter(x => x.id !== 'teste' && x.n).length;
   const listaMini = l => `<div class="tablewrap"><table class="minitbl"><thead><tr><th>Nome</th><th>Nascimento</th><th>Micro área</th><th>Cadastro atualizado</th><th>Origem</th></tr></thead><tbody>${l.map(p => `<tr><td class="pn">${esc(nomeShow(p.nome))}</td><td>${fmt(p.nasc)}</td><td>${esc(maLabel(p.ma))}</td><td>${fmt(p.atualizacao)}</td><td>${esc(p.origem || '—')}</td></tr>`).join('')}</tbody></table></div>`;
   const conds = [['has', 'Hipertensos'], ['dm', 'Diabéticos'], ['gestante', 'Gestantes'], ['puerpera', 'Puérperas'], ['crianca', 'Crianças < 2 anos'], ['idoso', 'Pessoas idosas'], ['mulher', 'Mulheres 9–69 anos'], ['bucal', 'Saúde bucal (atendidos)']];
 
-  $('#v-painel').innerHTML = `
+  $('#v-painel').innerHTML = (B.avisos && B.avisos.length ? `<div class="lgpd" style="margin-bottom:16px;border-color:var(--bad);background:var(--bad-bg)"><span style="font-size:22px">⚠</span><div><b>Confira os relatórios desta equipe antes de usar os números:</b><ul style="margin:6px 0 0;padding-left:18px">${B.avisos.map(a => `<li>${a}</li>`).join('')}</ul></div></div>` : '') + `
   <div class="sec-title"><h2>Painel · ${esc(equipeNome())}</h2><span class="chip">📅 Dados de ${fmt(ref)}</span></div>
-  <p class="lead" style="margin-bottom:12px">${esc([B.meta.unidade, B.meta.municipio].filter(Boolean).join(' · '))}${prof.length ? ' · ' + prof.join(' · ') : ' · <a href="#" data-cfg>informe enfermeira(o), médica(o) e ACS em Configurações</a>'}</p>
+  <p class="lead" style="margin-bottom:12px;max-width:none">${esc([B.meta.unidade, B.meta.municipio].filter(Boolean).join(' · '))}${prof.length ? ' · ' + prof.join(' · ') : ' · <a href="#" data-cfg>informe enfermeira(o), médica(o) e ACS em Configurações</a>'}</p>
 
   <div class="kpis">
     <div class="card kpi mini" data-tip="Referência PNAB: 2.000 a 3.500 pessoas por equipe"><div class="lbl">Pessoas vinculadas</div><div class="val">${nf(V.length)}</div><div class="sub">${stTag(pnab, pnab === 'ok' ? 'PNAB adequado' : pnab === 'alerta' ? 'abaixo de 2.000' : 'acima de 3.500')}</div></div>
     <div class="card kpi mini"><div class="lbl">Atendidas em 12 meses</div><div class="val">${pct(at12, V.length)}%</div><div class="sub">${nf(at12)} pessoas</div></div>
-    <div class="card kpi mini"><div class="lbl">Nunca atendidas (36 m)</div><div class="val">${nf(V.length - at36)}</div><div class="sub">${pct(V.length - at36, V.length)}% das vinculadas</div></div>
+    <div class="card kpi mini" data-tip="Pessoas vinculadas sem nenhum atendimento nos últimos 36 meses"><div class="lbl">Nunca atendidas</div><div class="val">${nf(V.length - at36)}</div><div class="sub">${pct(V.length - at36, V.length)}% das vinculadas · em 36 meses</div></div>
     <div class="card kpi mini"><div class="lbl">Domicílios</div><div class="val">${nf(domTotal)}</div><div class="sub">${maValidas.length} micro áreas · média ${nf(media)} pessoas</div></div>
     <div class="card kpi mini" data-tip="Meta: até 5% dos cadastros sem micro área"><div class="lbl">Sem micro área</div><div class="val">${pct(semMA, V.length)}%</div><div class="sub">${stTag(pct(semMA, V.length) <= 5 ? 'ok' : 'atrasado', nf(semMA) + ' cadastros')}</div></div>
     <div class="card kpi mini" style="cursor:pointer" data-open="det-corr"><div class="lbl">Cadastros a corrigir</div><div class="val" style="color:var(--bad-ink)">${nInc}</div><div class="sub">tipos de erro encontrados ›</div></div>
@@ -1500,9 +1567,9 @@ function filtroResumo() {
 // Lista única da equipe (A4 paisagem): nome, CPF, nascimento, endereço, telefone, micro área, ACS e pendências
 function listaHTML(res) {
   const rows = res.map((x, k) => { const p = x.p; const pend = {}; x.a.forEach(i => (pend[i.cond] = pend[i.cond] || []).push((i.status === 'alerta' ? '!' : '') + nomeCurto(i.nome)));
-    return `<tr><td>${k + 1}</td><td><b>${esc(p.nome)}</b></td><td>${esc(docFmt(p))}</td><td>${fmt(p.nasc)}</td><td>${esc(endCurto(p.endereco) || '—')}</td><td>${esc(telFmt(p))}</td><td>${esc(p.ma === 'NI' ? '—' : p.ma === 'FA' ? 'Fora' : p.ma)}</td><td>${esc(acsDe(p.ma))}</td><td>${Object.entries(pend).map(([c, l]) => `<b>${esc(REGRAS[c].curto)}:</b> ${esc(l.join(', '))}`).join('; ')}</td><td>☐</td></tr>`; }).join('');
+    return `<tr><td><b>${esc(p.nome)}</b><div class="sub">${esc(docFmt(p))}</div></td><td>${esc(endCurto(p.endereco) || '—')}</td><td>${esc(telFmt(p))}</td><td><b>${esc(maLabel(p.ma))}</b><div class="sub">${esc(acsDe(p.ma) || '—')}</div></td><td>${Object.entries(pend).map(([c, l]) => `<b>${esc(REGRAS[c].curto)}:</b> ${esc(l.join(', '))}`).join('; ')}</td><td>☐</td></tr>`; }).join('');
   return `<section class="plista"><div class="ph"><div><h1>Lista de busca ativa · ${esc(equipeNome())}</h1>${esc([BASE.meta.unidade, BASE.meta.municipio].filter(Boolean).join(' · '))}</div><div style="text-align:right">Dados de ${fmt(BASE.ref)} · ${nf(res.length)} pessoa(s)<br>Filtro: ${esc(filtroResumo())}</div></div>
-  <table><thead><tr><th>#</th><th>Nome</th><th>CPF / CNS</th><th>Nasc.</th><th>Endereço</th><th>Telefone</th><th>MA</th><th>ACS</th><th>Pendências (! = em alerta)</th><th>Feito</th></tr></thead><tbody>${rows}</tbody></table>
+  <table><thead><tr><th>Nome · CPF / CNS</th><th>Endereço</th><th>Telefone</th><th>Micro área · ACS</th><th>Pendências (! = em alerta)</th><th>Feito</th></tr></thead><tbody>${rows}</tbody></table>
   <div class="foot">Documento com dados pessoais e de saúde (LGPD — Lei 13.709/2018). Uso exclusivo da equipe; não deixar exposto e descartar de forma segura. · APS em Dia</div></section>`;
 }
 let LIM_FIL = 100;
@@ -1557,9 +1624,7 @@ function fichaHTML(p, its) {
     <div class="fh"><div><div class="t">Ficha de Busca Ativa · ${esc(equipeNome())}</div><h3>${esc(p.nome)}</h3></div>
       <div style="text-align:right;font-size:11px;color:#475569">${esc(BASE.meta.unidade || '')}<br>Dados de ${fmt(ref)}<br><b>${its.filter(i => i.status === 'atrasado').length} atrasado(s) · ${its.filter(i => i.status === 'alerta').length} em alerta</b></div></div>
     <div class="idg">
-      <div><span>CPF</span>${p.cpf ? esc(docFmt(p)) : '—'}</div>
-      <div><span>CNS</span>${esc(p.cns || '—')}</div>
-      <div><span>Nascimento · idade · sexo</span>${fmt(p.nasc)} · ${esc(idadeTxt(p.nasc, ref))} · ${esc(p.sexo || '—')}</div>
+      <div class="full idrow"><div><span>CPF</span>${p.cpf ? esc(docFmt(p)) : '—'}</div><div><span>CNS</span>${esc(p.cns || '—')}</div><div><span>Nascimento</span>${fmt(p.nasc)}</div><div><span>Idade</span>${esc(idadeTxt(p.nasc, ref))}</div><div><span>Sexo</span>${esc(p.sexo || '—')}</div></div>
       <div class="full"><span>Endereço</span>${esc(endFmt(p.endereco) || '—')}</div>
       <div><span>Telefone(s)</span>${esc(p.tels.join(' · ') || 'Sem telefone cadastrado')}</div>
       <div><span>Micro área · ACS</span><b>${esc(maLabel(ma))}</b> · ${esc(acsDe(ma) || '________________')}</div>
@@ -1650,6 +1715,21 @@ function casaHTML(x) {
       <td>${fmt(m.p.ultVis)}</td></tr>`).join('')}
     </tbody></table></div></article>`;
 }
+// Lista única da busca domiciliar (A4 deitado): uma linha por morador com pendência, agrupada por casa
+function listaCasasHTML(res) {
+  const pendTxt = its => { const g = {}; its.forEach(i => (g[i.cond] = g[i.cond] || []).push((i.status === 'alerta' ? '!' : '') + nomeCurto(i.nome))); return Object.entries(g).map(([c, l]) => `<b>${esc(REGRAS[c].curto)}:</b> ${esc(l.join(', '))}`).join('; '); };
+  let nMor = 0;
+  const rows = res.map(x => {
+    const d = x.d; const com = x.mor.filter(m => m.its.length); const lista = com.length ? com : x.mor; const outros = x.mor.length - lista.length; nMor += lista.length;
+    // sem rowspan: célula "esticada" não pode ser partida entre páginas (gerava páginas em branco)
+    return lista.map((m, i) => `<tr${i === 0 ? ' class="novacasa"' : ''}>${i === 0 ? `<td class="casa1"><b>${esc(endCurto(d.endereco) || 'Endereço não informado')}</b><div class="sub">${esc(maLabel(d.ma))} · ${esc(acsDe(d.ma) || 'ACS não informado')}</div><div class="sub">${x.mor.length} morador(es)${outros ? ` · ${outros} sem pendência` : ''} · última visita ${fmt(d.ultVis)}</div></td>` : '<td class="casa1"></td>'}
+      <td><b>${esc(m.p.nome)}</b><div class="sub">${esc(docFmt(m.p))} · ${esc(idadeTxt(m.p.nasc, BASE.ref))}</div></td><td>${esc(telFmt(m.p))}</td><td>${m.its.length ? pendTxt(m.its) : '<span class="sub">sem pendência</span>'}</td><td>${fmt(m.p.ultVis)}</td><td>☐</td></tr>`).join('');
+  }).join('');
+  const filtro = [T.ma !== 'todas' ? maLabel(T.ma) : '', T.acs !== 'todos' ? 'ACS ' + T.acs : '', T.end ? 'endereço "' + T.end + '"' : '', T.nome ? 'morador "' + T.nome + '"' : '', { pendente: 'casas com pendência', atrasado: 'casas com algo atrasado', todas: 'todas as casas' }[T.sit]].filter(Boolean).join(' · ');
+  return `<section class="plista"><div class="ph"><div><h1>Lista de busca domiciliar · ${esc(equipeNome())}</h1>${esc([BASE.meta.unidade, BASE.meta.municipio].filter(Boolean).join(' · '))}</div><div style="text-align:right">Dados de ${fmt(BASE.ref)} · ${nf(res.length)} casa(s) · ${nf(nMor)} morador(es)<br>Filtro: ${esc(filtro)}</div></div>
+  <table class="lcasas"><thead><tr><th>Domicílio · micro área · ACS</th><th>Morador · CPF / CNS</th><th>Telefone</th><th>Pendências (! = em alerta)</th><th>Última visita</th><th>Feito</th></tr></thead><tbody>${rows}</tbody></table>
+  <div class="foot">Documento com dados pessoais e de saúde (LGPD — Lei 13.709/2018). Uso exclusivo da equipe; não deixar exposto e descartar de forma segura. · APS em Dia</div></section>`;
+}
 function renderDomic() {
   const root = $('#v-domic'); const sel = (v, o) => v === o ? 'selected' : '';
   const mas = [...new Set([...BASE.doms.values()].map(d => d.ma))].sort((a, b) => (a === 'NI' || a === 'FA') - (b === 'NI' || b === 'FA') || a.localeCompare(b));
@@ -1664,7 +1744,7 @@ function renderDomic() {
     <div class="fld"><label>Morador (nome ou CPF)</label><input type="search" data-t="nome" value="${esc(T.nome)}" placeholder="Parte do nome ou CPF"></div>
     <div class="fld"><label>Mostrar</label><select data-t="sit">${[['pendente', 'Casas com pendência'], ['atrasado', 'Casas com algo atrasado'], ['todas', 'Todas as casas']].map(([v, t]) => `<option value="${v}" ${sel(T.sit, v)}>${t}</option>`).join('')}</select></div>
     <div class="fld"><label>Ordenar por</label><select data-t="ordem">${[['pend', 'Mais pendências'], ['visita', 'Visita mais antiga'], ['endereco', 'Micro área e endereço']].map(([v, t]) => `<option value="${v}" ${sel(T.ordem, v)}>${t}</option>`).join('')}</select></div>
-  </div><div class="row" style="margin-top:12px"><span class="small muted">${nf(res.reduce((s, x) => s + x.d.pessoas.length, 0))} moradores · ${nf(res.reduce((s, x) => s + x.atr, 0))} itens atrasados · ${nf(res.reduce((s, x) => s + x.al, 0))} em alerta</span><span class="sp"></span><button class="btn pri" id="printCasas" ${res.length ? '' : 'disabled'}>🖨 Imprimir ${nf(Math.min(res.length, 300))} casa(s)</button></div></div>
+  </div><div class="row" style="margin-top:12px"><span class="small muted">${nf(res.reduce((s, x) => s + x.d.pessoas.length, 0))} moradores · ${nf(res.reduce((s, x) => s + x.atr, 0))} itens atrasados · ${nf(res.reduce((s, x) => s + x.al, 0))} em alerta</span><span class="sp"></span><button class="btn" id="printListaCasas" ${res.length ? '' : 'disabled'} title="Uma lista só, em A4 deitado: casa, moradores com pendência, CPF/CNS, telefone e pendências">🖨 Lista única (A4)</button><button class="btn pri" id="printCasas" ${res.length ? '' : 'disabled'}>🖨 Imprimir ${nf(Math.min(res.length, 300))} casa(s)</button></div></div>
   <div class="casas">${res.slice(0, LIM_DOM).map(casaHTML).join('') || '<div class="empty card">Nenhum domicílio com esses filtros.</div>'}</div>
   ${res.length > LIM_DOM ? `<div class="row mt" style="justify-content:center"><button class="btn" id="moreDom">Mostrar mais 20 (de ${nf(res.length)})</button></div>` : ''}`;
   $$('[data-t]', root).forEach(el => el.addEventListener(el.type === 'search' ? 'input' : 'change', () => {
@@ -1675,6 +1755,7 @@ function renderDomic() {
   const mb = $('#moreDom'); if (mb) mb.onclick = () => { LIM_DOM += 20; renderDomic(); };
   const cab = n => `<div class="phdr"><b>Busca domiciliar · ${esc(equipeNome())}</b><span>${esc(BASE.meta.unidade || '')} · dados de ${fmt(BASE.ref)} · ${n} casa(s)</span></div>`;
   const imp = l => { const m = MASK; MASK = false; $('#print-root').innerHTML = cab(l.length) + l.map(casaHTML).join('') + '<p style="font-size:8px;color:#555">Documento com dados pessoais e de saúde (LGPD). Uso exclusivo da equipe.</p>'; MASK = m; setTimeout(() => window.print(), 50); };
+  $('#printListaCasas').onclick = () => { const m = MASK; MASK = false; $('#print-root').innerHTML = listaCasasHTML(res); MASK = m; setTimeout(() => window.print(), 50); };
   $('#printCasas').onclick = () => { const l = res.slice(0, 300); if (l.length > 60 && !confirm(`Imprimir ${l.length} casas?`)) return; imp(l); };
   $$('[data-pcasa]', root).forEach(b => b.onclick = () => imp(res.filter(x => x.d.key === b.dataset.pcasa)));
 }
@@ -2078,8 +2159,13 @@ function renderComo() {
 
 /* ---------- navegação / diálogos ---------- */
 function go(v) {
+  // modo comparação: some com as abas da equipe; o cabeçalho passa a falar do conjunto
+  const mun = v === 'municipio'; document.body.classList.toggle('modo-mun', mun);
+  if (mun) { const n = Object.values(TEAMS).filter(t => t.resumo).length; $('#hdrEquipe').textContent = 'Comparação entre equipes'; $('#hdrSub').textContent = n + ' equipe(s) carregada(s) neste computador'; }
+  else if (BASE) { $('#hdrEquipe').textContent = equipeNome(); $('#hdrSub').textContent = [BASE.meta.unidade || 'Unidade de Saúde', BASE.meta.municipio, 'dados de ' + fmt(BASE.ref)].filter(Boolean).join(' · '); }
   $$('.tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.v === v)));
   $$('section.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
+  const sel = $('#selEquipe'); if (sel && !sel.hidden) sel.value = mun ? '__mun__' : (CUR || ''); // menu do topo acompanha a aba
   if (location.hash !== '#' + v) history.replaceState(null, '', '#' + v);
   window.scrollTo({ top: 0 });
 }
@@ -2125,21 +2211,28 @@ async function salvarTabelas(k) {
 }
 const reviveTabelas = s => { const out = {}; for (const [kk, t] of Object.entries(s || {})) { t.meta.gerado = t.meta.gerado ? new Date(t.meta.gerado) : null; out[kk] = t; } return out; };
 async function restaurarEquipes() {
-  const ix = await IDB.get('equipes');
-  if (!ix) { // versão anterior: uma equipe só, em 'tables' + 'hist'
-    const s = await IDB.get('tables'); if (!s) return;
+  const ix = (await IDB.get('equipes')) || { cur: null, lista: [] };
+  // procura TODAS as equipes guardadas (não depende só do índice, que pode estar desatualizado)
+  const chaves = new Set(ix.lista.map(e => e.chave));
+  for (const key of await IDB.keys()) { const m = String(key).match(/^eq:([^:]+)(:hist|:resumo)?$/); if (m) chaves.add(m[1]); }
+  for (const k of chaves) {
+    const d = await IDB.get('eq:' + k); const h = await IDB.get('eq:' + k + ':hist');
+    if (!d && !h) continue;
+    const e = ix.lista.find(x => x.chave === k) || {};
+    TEAMS[k] = { chave: k, nome: (d && d.nome) || e.nome || (h && h.equipe) || k, ine: (d && d.ine) || e.ine || '', tables: d ? reviveTabelas(d.tables) : {}, hist: h || null, resumo: (await IDB.get('eq:' + k + ':resumo')) || null };
+  }
+  // versão anterior (uma equipe só, em 'tables' + 'hist'): converte sem sobrescrever o que já existe
+  const s = await IDB.get('tables');
+  if (s) {
     const tables = reviveTabelas(s); const meta = (tables.vinculo || Object.values(tables)[0]).meta;
     const nome = meta.equipe || 'Equipe'; const k = chaveEquipe(nome) || 'equipe';
-    TEAMS[k] = { chave: k, nome, ine: meta.ine || '', tables, hist: (await IDB.get('hist')) || null, resumo: null }; CUR = k;
-    await salvarTabelas(k); if (TEAMS[k].hist) await IDB.set('eq:' + k + ':hist', TEAMS[k].hist);
-    await IDB.del('tables'); await IDB.del('hist'); await salvarIndice(); return;
-  }
-  for (const e of ix.lista) {
-    const d = await IDB.get('eq:' + e.chave); const h = await IDB.get('eq:' + e.chave + ':hist');
-    if (!d && !h) continue;
-    TEAMS[e.chave] = { chave: e.chave, nome: e.nome, ine: e.ine, tables: d ? reviveTabelas(d.tables) : {}, hist: h || null, resumo: (await IDB.get('eq:' + e.chave + ':resumo')) || null };
+    if (!TEAMS[k]) { TEAMS[k] = { chave: k, nome, ine: meta.ine || '', tables, hist: (await IDB.get('hist')) || null, resumo: null }; await salvarTabelas(k); if (TEAMS[k].hist) await IDB.set('eq:' + k + ':hist', TEAMS[k].hist); }
+    await IDB.del('tables'); await IDB.del('hist');
   }
   CUR = TEAMS[ix.cur] ? ix.cur : (Object.keys(TEAMS)[0] || null);
+  await salvarIndice();
+  // pede ao navegador para não apagar estes dados sozinho quando faltar espaço
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { }
 }
 // números de uma equipe para a comparação do município (só totais)
 function resumoEquipe(B) {
@@ -2149,6 +2242,7 @@ function resumoEquipe(B) {
     vinculados: V.length, semMA: V.filter(p => p.ma === 'NI').length, at12: V.filter(p => p.atendido12).length, nunca36: V.filter(p => !p.atendido36).length, comAtraso: B.pessoas.filter(p => p.nAtr > 0).length,
     blocos: Object.fromEntries(regulador(B).map(r => [r.bl.id, { pts: r.pts, n: r.n, itens: r.itens.map(i => ({ id: i.cond + '.' + i.def.id, peso: i.def.peso, total: i.total, certo: i.certo })) }])),
     bucal: TABLES.bucal ? Object.fromEntries(indicadoresBucal(B).filter(x => ['B1', 'B2', 'B4'].includes(x.id)).map(x => [x.id, { val: x.val, cls: x.cls }])) : null,
+    avisos: (B.avisos || []).map(a => a.replace(/<[^>]+>/g, '')),
   };
 }
 // abre uma equipe: monta a base, registra a foto do histórico e atualiza o resumo
@@ -2228,7 +2322,7 @@ async function ingest(fileObjs) {
   const alvo = tocadas.length === 1 ? tocadas[0] : (tocadas.includes(CUR) ? CUR : (tocadas[0] || CUR));
   if (alvo) selecionarEquipe(alvo); else { render(); renderSeletor(); }
   if (tocadas.length > 1 && Object.values(TEAMS).filter(t => t.resumo).length >= 2) { go('municipio'); renderSeletor(); }
-  const linhas = tocadas.map(k => { const t = TEAMS[k]; const n = nTabs(t); return `${n === 9 ? '✓' : '⚠'} <b>${esc(t.nome)}</b>: ${n} de 9 relatórios${n < 9 ? ' (faltam: ' + TIPOS.filter(x => !t.tables[x.k]).map(x => x.nome).join(', ') + ')' : ''}${t.resumo && t.hist && t.hist.fotos[t.resumo.ref] ? ' · foto do histórico registrada' : ''}`; });
+  const linhas = tocadas.map(k => { const t = TEAMS[k]; const n = nTabs(t); const av = (t.resumo && t.resumo.avisos) || []; return `${n === 9 && !av.length ? '✓' : '⚠'} <b>${esc(t.nome)}</b>: ${n} de 9 relatórios${n < 9 ? ' (faltam: ' + TIPOS.filter(x => !t.tables[x.k]).map(x => x.nome).join(', ') + ')' : ''}${t.resumo && t.hist && t.hist.fotos[t.resumo.ref] ? ' · foto do histórico registrada' : ''}${av.length ? `<div style="color:var(--bad-ink);margin:2px 0 4px 18px">${av.map(a => '⚠ ' + esc(a)).join('<br>')}</div>` : ''}`; });
   $('#loadMsg').innerHTML = (linhas.length ? linhas.join('<br>') : 'Nenhum relatório novo.') + (msgs.length ? `<div class="muted" style="margin-top:6px">${msgs.join('<br>')}</div>` : '') +
     (HISTX && BASE && HISTX.fotos[isoD(BASE.ref)] ? `<div class="row" style="margin-top:10px"><button class="btn sm pri" data-exphist="${esc(CUR)}">⤓ Baixar histórico resumido de ${esc(TEAMS[CUR].nome)}</button><span class="small muted">Guarde o arquivo: ele vai junto com os relatórios do próximo mês.</span></div>` : (HIST_MSG ? `<div class="muted" style="margin-top:6px">${esc(HIST_MSG)}</div>` : ''));
   renderDlgEquipes();
@@ -2277,7 +2371,57 @@ document.addEventListener('click', e => {
 });
 
 // ---------- aba Município: comparação entre as equipes carregadas ----------
-const MUN = { ordem: 'nome' };
+const MUN = { ordem: 'nome', bloco: 'has', evInd: 'media', per: 'mes' };
+const corFaixa = { Regular: 'var(--bad)', Suficiente: 'var(--warn)', Bom: 'var(--ok)', 'Ótimo': 'var(--brand)' };
+const itemDe = (r, blocoId, id) => ((r.blocos[blocoId] || {}).itens || []).find(i => i.id === id);
+// ---- comparação por boa prática (dentro do indicador escolhido) ----
+function secBoasPraticas(eqs) {
+  const bl = BLOCOS.find(b => b.id === MUN.bloco) || BLOCOS[0];
+  const itens = bl.conds.flatMap(c => REGRAS[c].itens.map(d => ({ id: c + '.' + d.id, c, d })));
+  const pctEq = (e, id) => { const it = itemDe(e.resumo, bl.id, id); return it && it.total ? it.certo / it.total * 100 : null; };
+  const pctMun = id => { let t = 0, c = 0; eqs.forEach(e => { const it = itemDe(e.resumo, bl.id, id); if (it) { t += it.total; c += it.certo; } }); return t ? c / t * 100 : null; };
+  const celP = v => v == null ? '<span class="muted">—</span>' : `<span class="cls ${clsCss(classe(v))}">${Math.round(v)}%</span>`;
+  const nomeIt = x => (bl.conds.length > 1 ? REGRAS[x.c].curto + ': ' : '') + nomeCurto(x.d.nome);
+  const abrev = x => (x.c === 'puerpera' ? 'Puerpério: ' : '') + nomeCurto(x.d.nome).replace(/^1ª consulta de pré-natal até 12 semanas$/, '1ª consulta até 12 sem.').replace(/^7 medições de peso e altura$/, '7 pesos e alturas').replace(/^7 aferições de pressão arterial$/, '7 aferições de PA').replace(/^3 visitas do ACS$/, '3 visitas do ACS').replace(/^Vacina dTpa.*/, 'Vacina dTpa').replace(/^Testes rápidos no 1º trimestre$/, 'Testes 1º trimestre').replace(/^Testes rápidos no 3º trimestre$/, 'Testes 3º trimestre').replace(/^Atendimento em saúde bucal$/, 'Saúde bucal');
+  return `<h2 class="mt2" id="mun-bp">Comparação por boa prática</h2>
+  <div class="row" style="margin:6px 0 12px"><p class="lead" style="margin:0;flex:1;min-width:260px">Escolha o indicador para ver o <b>% de pessoas em dia</b> em cada boa prática, equipe por equipe.</p>
+    <div class="fld" style="min-width:240px"><label>Indicador</label><select data-mun="bloco">${BLOCOS.map(b => `<option value="${b.id}" ${MUN.bloco === b.id ? 'selected' : ''}>${esc(b.nome)}</option>`).join('')}</select></div></div>
+  <div class="grid g3">${itens.map(x => { const v = pctMun(x.id); const cnt = { Regular: 0, Suficiente: 0, Bom: 0, 'Ótimo': 0 }; eqs.forEach(e => { const p = pctEq(e, x.id); if (p != null) cnt[classe(p)]++; }); const tot = Object.values(cnt).reduce((s, n) => s + n, 0);
+    return `<div class="card ind" style="cursor:default"><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><h3 style="font-size:15px;flex:1;min-width:0;min-height:2.6em;line-height:1.3">${esc(nomeIt(x))}</h3><span class="small muted" style="white-space:nowrap;flex:none;margin-top:2px">peso ${x.d.peso}</span></div>
+      <div class="score" style="align-items:center"><b>${v == null ? '—' : Math.round(v) + '%'}</b><span class="muted" style="line-height:1.35">em dia · todas as equipes somadas</span></div>
+      <div class="distr" data-tip="${Object.entries(cnt).map(([c, n]) => c + ': ' + n + ' equipe(s)').join('\n')}">${tot ? Object.entries(cnt).filter(([, n]) => n).map(([c, n]) => `<span style="width:${n / tot * 100}%;background:${corFaixa[c]}"></span>`).join('') : ''}</div>
+      <div class="small muted">${Object.entries(cnt).filter(([, n]) => n).map(([c, n]) => `${n} ${c}`).join(' · ') || 'sem dados'}</div></div>`; }).join('')}</div>
+  <div class="card mt tablewrap"><table class="mtbl bp"><thead><tr><th>Equipe</th>${itens.map(x => `<th title="${esc(REGRAS[x.c].nome + ' · ' + x.d.nome)}">${esc(abrev(x))}</th>`).join('')}</tr></thead>
+    <tbody>${[...eqs].sort((a, b) => a.resumo.nome.localeCompare(b.resumo.nome)).map(e => `<tr${e.chave === CUR ? ' style="background:var(--brand-bg)"' : ''}><td><b>${esc(e.resumo.nome)}</b></td>${itens.map(x => `<td class="n">${celP(pctEq(e, x.id))}</td>`).join('')}</tr>`).join('')}
+      <tr class="tot"><td>Município (equipes somadas)</td>${itens.map(x => `<td class="n">${celP(pctMun(x.id))}</td>`).join('')}</tr></tbody></table></div>
+  <p class="small muted mt">% em dia = pessoas em dia (inclui "em alerta") ÷ total de cidadãos da boa prática. As cores usam as mesmas faixas da nota (até 25%, 50%, 75% e acima) só como referência visual.</p>`;
+}
+// ---- evolução: cada equipe num gráfico e a média das equipes noutro (vem do histórico de cada equipe) ----
+function secEvolucaoMun(eqs) {
+  const per = MUN.per, datas = new Set();
+  eqs.forEach(e => e.hist && Object.keys(e.hist.fotos || {}).forEach(d => datas.add(d)));
+  const sel = (v, o) => v === o ? 'selected' : '';
+  const filtros = `<div class="row" style="margin:6px 0 12px;gap:12px">
+    <div class="fld" style="min-width:230px"><label>Indicador (gráfico por equipe)</label><select data-mun="evInd"><option value="media" ${sel(MUN.evInd, 'media')}>Média dos 6 indicadores</option>${BLOCOS.map(b => `<option value="${b.id}" ${sel(MUN.evInd, b.id)}>${esc(b.nome)}</option>`).join('')}</select></div>
+    <div class="fld" style="min-width:180px"><label>Agrupar por</label><select data-mun="per">${PERIODOS.map(([v, t]) => `<option value="${v}" ${sel(per, v)}>${t}</option>`).join('')}</select></div></div>`;
+  if (!datas.size) return `<h2 class="mt2">Evolução das equipes</h2><div class="empty card">Ainda não há histórico registrado.</div>`;
+  const pm = new Map(); [...datas].sort().forEach(d => { const k = perKey(pDate(d), per); if (!pm.has(k.key)) pm.set(k.key, k); });
+  const pers = [...pm.values()].sort((a, b) => a.key.localeCompare(b.key)).slice(-12), labels = pers.map(p => p.label);
+  const valEq = (e, key) => pers.map(p => { const f = e.hist ? e.hist.fotos : {}; const ds = Object.keys(f).filter(d => perKey(pDate(d), per).key === p.key).sort(); if (!ds.length) return null; const v = f[ds[ds.length - 1]].m[key]; return typeof v === 'number' ? v : null; });
+  const kInd = id => `indicador|${id}||pontos`;
+  const mediaEq = e => { const ss = BLOCOS.map(b => valEq(e, kInd(b.id))); return pers.map((_, i) => { const vs = ss.map(s => s[i]).filter(v => v != null); return vs.length ? vs.reduce((s, v) => s + v, 0) / vs.length : null; }); };
+  const serieEq = e => MUN.evInd === 'media' ? mediaEq(e) : valEq(e, kInd(MUN.evInd));
+  let lista = eqs.map(e => ({ e, vals: serieEq(e) })).map(x => Object.assign(x, { ult: ultimos(x.vals).atual }));
+  let nota = '';
+  if (lista.length > 8) { const ord = lista.filter(x => x.ult != null).sort((a, b) => a.ult - b.ult); lista = [...ord.slice(0, 4), ...ord.slice(-4)]; nota = `<p class="small muted">Com ${eqs.length} equipes, o gráfico mostra as 4 piores e as 4 melhores no último período; as demais estão nas tabelas acima.</p>`; }
+  const ind = MUN.evInd === 'media' ? 'média dos 6 indicadores' : BLOCOS.find(b => b.id === MUN.evInd).nome;
+  const medias = BLOCOS.map(b => ({ name: b.nome, vals: pers.map((_, i) => { const vs = eqs.map(e => valEq(e, kInd(b.id))[i]).filter(v => v != null); return vs.length ? vs.reduce((s, v) => s + v, 0) / vs.length : null; }) }));
+  const opt = { yMax: 100, ticks: [0, 25, 50, 75, 100], fy: t => t, fv: v => f1(v) + ' pontos' };
+  return `<h2 class="mt2">Evolução das equipes</h2>${filtros}
+  ${pers.length < 2 ? '<p class="small" style="margin:0 0 10px">Só há um período registrado: os pontos abaixo são o <b>ponto de partida</b>. As linhas aparecem a partir da próxima carga de cada equipe.</p>' : ''}
+  <div class="card pad"><h3>Cada equipe · ${esc(ind)}</h3>${nota}${lineChart(lista.map(x => ({ name: x.e.resumo.nome, vals: x.vals })), labels, Object.assign({ title: 'Evolução por equipe' }, opt))}</div>
+  <div class="card pad mt"><h3>Média das equipes · por indicador</h3><p class="small muted" style="margin:2px 0 6px">Média simples das equipes que têm histórico em cada período.</p>${lineChart(medias, labels, Object.assign({ title: 'Média das equipes' }, opt))}</div>`;
+}
 function notaAgregada(eqs, blocoId) { // todas as equipes somadas, como se fossem uma só
   const it = {};
   for (const e of eqs) for (const i of (e.resumo.blocos[blocoId] || { itens: [] }).itens) { const x = it[i.id] || (it[i.id] = { peso: i.peso, total: 0, certo: 0 }); x.total += i.total; x.certo += i.certo; }
@@ -2319,14 +2463,16 @@ function renderMunicipio() {
     <div class="fld" style="min-width:220px"><select data-mun="ordem">${[['nome', 'Ordenar por nome'], ...BLOCOS.map(b => [b.id, 'Pior nota primeiro: ' + b.nome]), ['vinculados', 'Mais pessoas vinculadas'], ['semMA', 'Mais cadastros sem micro área']].map(([v, t]) => `<option value="${v}" ${MUN.ordem === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
     <button class="btn" id="munPrint">🖨 Imprimir comparação</button></div>
   <div class="card mt tablewrap"><table class="mtbl">
-    <thead><tr><th data-ord="nome">Equipe</th><th class="n" data-ord="vinculados">Vinculados</th>${BLOCOS.map(b => `<th class="n" data-ord="${b.id}" title="${esc(b.nome)}">${esc(b.id === 'gest' ? 'Gestante' : b.id === 'crianca' ? 'Infantil' : b.id === 'mulher' ? 'Mulher' : b.id === 'idoso' ? 'Idoso' : b.id.toUpperCase())}</th>`).join('')}<th class="n">B1</th><th class="n">B2</th><th class="n">B4</th><th class="n" data-ord="semMA">Sem MA</th><th class="n">Atend. 12 m</th><th>Dados de</th><th></th></tr></thead>
-    <tbody>${ord.map(e => { const r = R(e); return `<tr${e.chave === CUR ? ' style="background:var(--brand-bg)"' : ''}><td><b>${esc(r.nome)}</b><div class="small muted">${esc(r.unidade || '')}${r.relatorios < 9 ? ` · <span style="color:var(--warn-ink)">${r.relatorios}/9 relatórios</span>` : ''}</div></td><td class="n">${nf(r.vinculados)}</td>
+    <thead><tr><th data-ord="nome">Equipe</th><th class="n" data-ord="vinculados">Vinculados</th>${BLOCOS.map(b => `<th class="n" data-ord="${b.id}" title="${esc(b.nome)}">${esc(b.id === 'gest' ? 'Gestante' : b.id === 'crianca' ? 'Infantil' : b.id === 'mulher' ? 'Mulher' : b.id === 'idoso' ? 'Idoso' : b.id.toUpperCase())}</th>`).join('')}<th class="n">B1</th><th class="n">B2</th><th class="n">B4</th><th class="n" data-ord="semMA">Sem MA</th><th class="n">Atend. 12 m</th><th>Dados de</th></tr></thead>
+    <tbody>${ord.map(e => { const r = R(e); return `<tr${e.chave === CUR ? ' style="background:var(--brand-bg)"' : ''}><td><button class="linkbtn" data-abrireq="${esc(e.chave)}" title="Abrir esta equipe">${esc(r.nome)}</button>${r.avisos && r.avisos.length ? ` <span class="cls Regular" data-tip="${esc(r.avisos.join('\n'))}">⚠ conferir relatórios</span>` : ''}<div class="small muted">${esc(r.unidade || '')}${r.relatorios < 9 ? ` · <span style="color:var(--warn-ink)">${r.relatorios}/9 relatórios</span>` : ''}</div></td><td class="n">${nf(r.vinculados)}</td>
       ${BLOCOS.map(b => `<td class="n">${cel(r.blocos[b.id] && r.blocos[b.id].n ? r.blocos[b.id].pts : null)}</td>`).join('')}
       <td class="n">${celB(r.bucal && r.bucal.B1)}</td><td class="n">${celB(r.bucal && r.bucal.B2)}</td><td class="n">${celB(r.bucal && r.bucal.B4)}</td>
-      <td class="n">${pct(r.semMA, r.vinculados)}%</td><td class="n">${pct(r.at12, r.vinculados)}%</td><td>${fmt(pDate(r.ref))}</td><td><button class="btn sm" data-abrireq="${esc(e.chave)}">Abrir</button></td></tr>`; }).join('')}
-      <tr class="tot"><td>Município (equipes somadas)</td><td class="n">${nf(vinc)}</td>${BLOCOS.map(b => `<td class="n">${cel(notaAgregada(eqs, b.id))}</td>`).join('')}<td colspan="3"></td><td class="n">${pct(soma(r => r.semMA), vinc)}%</td><td class="n">${pct(soma(r => r.at12), vinc)}%</td><td colspan="2"></td></tr>
+      <td class="n">${pct(r.semMA, r.vinculados)}%</td><td class="n">${pct(r.at12, r.vinculados)}%</td><td>${fmt(pDate(r.ref))}</td></tr>`; }).join('')}
+      <tr class="tot"><td>Município (equipes somadas)</td><td class="n">${nf(vinc)}</td>${BLOCOS.map(b => `<td class="n">${cel(notaAgregada(eqs, b.id))}</td>`).join('')}<td colspan="3"></td><td class="n">${pct(soma(r => r.semMA), vinc)}%</td><td class="n">${pct(soma(r => r.at12), vinc)}%</td><td></td></tr>
     </tbody></table></div>
-  <p class="small muted mt">Notas de 0 a 100 do Regulador (cor = faixa: Regular, Suficiente, Bom, Ótimo). B1, B2 e B4 = saúde bucal (% ao mês, % e % ao mês). "Sem MA" = cadastros sem micro área.</p>`;
+  <p class="small muted mt">Notas de 0 a 100 do Regulador (cor = faixa: Regular, Suficiente, Bom, Ótimo). B1, B2 e B4 = saúde bucal (% ao mês, % e % ao mês). "Sem MA" = cadastros sem micro área.</p>
+  ${secBoasPraticas(eqs)}
+  ${secEvolucaoMun(eqs)}`;
   $$('[data-mun]', root).forEach(el => el.onchange = () => { MUN[el.dataset.mun] = el.value; renderMunicipio(); });
   $$('th[data-ord]', root).forEach(th => th.onclick = () => { MUN.ordem = th.dataset.ord; renderMunicipio(); });
   $$('[data-mord]', root).forEach(c => c.onclick = () => { MUN.ordem = c.dataset.mord; renderMunicipio(); root.querySelector('.mtbl').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
@@ -2343,12 +2489,11 @@ $('#btnCfg').onclick = () => {
   if (BASE) { const c = {}; BASE.pessoas.filter(p => p.vinc).forEach(p => c[p.ma] = (c[p.ma] || 0) + 1); mas = Object.keys(c).filter(m => m !== 'NI' && m !== 'FA' && c[m] > 5).sort(); }
   const M = BASE ? BASE.meta : {};
   $('#cfgBody').innerHTML = `<p class="small muted" style="margin:0 0 12px">Reconhecido automaticamente nos relatórios: <b>${esc(M.equipe || '—')}</b> · ${esc(M.unidade || '—')} · ${esc(M.municipio || '—')}. As configurações ficam guardadas <b>por equipe</b> neste navegador.</p>
-  <div class="fbar" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
-    <div class="fld"><label>Nome da equipe (exibição)</label><input type="text" id="cEq" value="${esc(CFG.equipe)}" placeholder="${esc(M.equipe || 'Automático')}"></div>
+  <div class="cfggrid">
     <div class="fld"><label>Enfermeira(o) responsável</label><input type="text" id="cEnf" value="${esc(CFG.enfermeira)}"></div>
     <div class="fld"><label>Médica(o) responsável</label><input type="text" id="cMed" value="${esc(CFG.medico)}"></div>
-    <div class="fld"><label>Data de referência</label><input type="date" id="cRef" value="${CFG.dataRef ? esc(CFG.dataRef) : ''}"><div class="small muted">Vazio = data "Gerado em" dos relatórios</div></div>
-    <div class="fld"><label>Dias para "em alerta"</label><input type="number" id="cAl" min="1" max="120" value="${+CFG.alertaDias || 30}"></div>
+    <div class="fld"><label>Data de referência</label><input type="date" id="cRef" value="${CFG.dataRef ? esc(CFG.dataRef) : ''}"><div class="small muted" style="margin-top:4px">Deixe vazio para usar a data "Gerado em" dos relatórios</div></div>
+    <div class="fld"><label>Dias para "em alerta"</label><input type="number" id="cAl" min="1" max="120" value="${+CFG.alertaDias || 30}"><div class="small muted" style="margin-top:4px">Itens que vencem dentro desse prazo</div></div>
   </div>
   <h3 class="mt">ACS responsável por micro área</h3><p class="small muted" style="margin:4px 0 10px">Os relatórios do PEC não trazem o nome do ACS. Preencha para aparecer no painel, nas fichas, na lista e na busca domiciliar.</p>
   <div class="fbar" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">${mas.map(m => `<div class="fld"><label>${esc(maLabel(m))}</label><input type="text" data-acs="${esc(m)}" value="${esc(acsDe(m))}" placeholder="Nome do ACS"></div>`).join('') || '<p class="small muted">Carregue o relatório de vínculo para listar as micro áreas.</p>'}</div>
@@ -2357,7 +2502,7 @@ $('#btnCfg').onclick = () => {
   $('#dlgCfg').showModal();
 };
 $('#cfgSave').onclick = () => {
-  CFG.equipe = $('#cEq').value.trim(); CFG.enfermeira = $('#cEnf').value.trim(); CFG.medico = $('#cMed').value.trim();
+  CFG.equipe = ''; CFG.enfermeira = $('#cEnf').value.trim(); CFG.medico = $('#cMed').value.trim();
   CFG.dataRef = $('#cRef').value; CFG.alertaDias = Math.max(1, +$('#cAl').value || 30); CFG.excluir = $('#cExc').value;
   CFG.acs = Object.assign({}, CFG.acs); $$('[data-acs]').forEach(i => { const v = i.value.trim(); if (v) CFG.acs[i.dataset.acs] = v; else delete CFG.acs[i.dataset.acs]; });
   saveCfg(); $('#dlgCfg').close(); selecionarEquipe(CUR); toast('Configurações salvas');
