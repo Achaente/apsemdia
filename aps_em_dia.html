@@ -335,6 +335,10 @@ svg.lc .gl{stroke:var(--line);stroke-width:1}
 .pbtbl .tg{font-size:11px;font-weight:700;border-radius:6px;padding:0 6px;background:var(--surface-2);border:1px solid var(--line);margin-right:4px}
 .pbleg{display:inline-block;width:12px;height:12px;border-radius:4px;background:var(--brand-bg);border:1px solid var(--brand);vertical-align:-2px}
 /* mapa oficial (impressão, A4 deitado) */
+/* tudo no mesmo tipo de página (A4 deitado): sobra de margem do fim não abre uma página em pé em branco */
+html:has(#print-root .mapa),html:has(#print-root .mapa) body,#print-root:has(.mapa),
+html:has(#print-root .plista),html:has(#print-root .plista) body,#print-root:has(.plista){page:lista}
+@media print{html:has(#print-root .mapa) body,html:has(#print-root .plista) body{margin:0;padding:0}}
 #print-root .mapa{page:lista;break-after:page;page-break-after:always;font:8.5px/1.15 Arial,Helvetica,sans-serif;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 #print-root .mapa:last-child{break-after:auto;page-break-after:auto}
 .mapa .mh{display:flex;justify-content:space-between;align-items:flex-end;font-weight:700;margin-bottom:2px}
