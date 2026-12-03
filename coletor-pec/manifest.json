@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "APS em Dia – Coletor do PEC",
+  "version": "1.0.0",
+  "description": "Gera e baixa os 9 relatórios do e-SUS APS (PEC) usados pelo APS em Dia, com o seu próprio login. Nada é enviado para fora do seu computador.",
+  "permissions": ["storage", "downloads", "scripting", "activeTab"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "APS em Dia – Coletor do PEC", "default_popup": "popup.html" }
+}
