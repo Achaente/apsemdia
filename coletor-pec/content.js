@@ -82,51 +82,102 @@
   function diagnostico() {
     const fora = el => !el.closest('table,[role=table],[role=grid]');
     const lista = sel => [...new Set([...document.querySelectorAll(sel)].filter(vis).filter(fora).map(el => txt(el).slice(0, 50)).filter(Boolean))].slice(0, 80);
-    const d = { versao: chrome.runtime.getManifest().version, caminho: location.pathname, botoes: lista('button,[role=button]'), rotulos: lista('label,legend,h1,h2,h3'), dialogos: document.querySelectorAll('[role=dialog],dialog').length, linhasTabela: document.querySelectorAll('tr,[role=row]').length };
+    const radios = [...document.querySelectorAll('input[type=radio],[role=radio]')].filter(fora).slice(0, 20).map(r => { const l = rotuloDe(r) || r; return { tag: r.tagName.toLowerCase() + (r.getAttribute('role') ? '[' + r.getAttribute('role') + ']' : ''), texto: limpa(norm(l.innerText || r.getAttribute('aria-label') || r.value || '')).slice(0, 40), marcado: !!(r.checked || r.getAttribute('aria-checked') === 'true'), visivel: vis(r), rotulo: l.tagName.toLowerCase() }; });
+    const c = corpo(), m = c.match(/lista tematica: [^|]{0,40}/);
+    const ex = botao(/exportar csv/);
+    const d = { versao: chrome.runtime.getManifest().version, caminho: location.pathname, botoes: lista('button,[role=button]'), rotulos: lista('label,legend,h1,h2,h3'), radios, resultado: m ? m[0] : '', processando: c.includes('e possivel cancelar'), exportar: ex ? (desab(ex) ? 'desabilitado' : 'habilitado') : 'não achado', dialogos: document.querySelectorAll('[role=dialog],dialog').length, linhasTabela: document.querySelectorAll('tr,[role=row]').length };
     navigator.clipboard.writeText(JSON.stringify(d, null, 1)).then(() => alert('Diagnóstico copiado. Cole na conversa com quem mantém o APS em Dia.'), () => prompt('Copie o diagnóstico:', JSON.stringify(d)));
   }
 
   // ---------------- passos ----------------
   function ir(job, path) { setPasso('Abrindo ' + path + '…'); location.assign(job.origin + path); return 'nav'; }
 
-  function radioLista(nome) {
+  // ---- lista temática: acha a opção, clica como um mouse de verdade e confere se ficou marcada ----
+  const limpa = t => String(t || '').replace(/\b60\s*\+/, '').trim();
+  const rotuloDe = r => r.closest('label') || (r.id && document.querySelector(`label[for="${CSS.escape(r.id)}"]`)) || r.closest('[role=radio]') || r.parentElement;
+  function alvosLista(nome) {
+    const alvo = norm(nome), ok = [];
+    for (const el of document.querySelectorAll('label,[role=radio],input[type=radio]')) {
+      const t = el.tagName === 'INPUT' ? limpa(norm(el.getAttribute('aria-label') || el.value || (rotuloDe(el) ? rotuloDe(el).innerText : ''))) : limpa(txt(el));
+      if ((t === alvo || t.startsWith(alvo + ' ')) && (el.tagName === 'INPUT' || vis(el))) ok.push(el);
+    }
+    if (!ok.length) for (const el of document.querySelectorAll('span,div,p')) { // texto solto: sobe até o elemento clicável
+      if (!vis(el) || el.children.length > 3) continue;
+      if (limpa(txt(el)) === alvo) ok.push(el.closest('label,[role=radio],button,[tabindex]') || el);
+    }
+    return ok;
+  }
+  function marcada(nome) {
     const alvo = norm(nome);
-    const ls = [...document.querySelectorAll('label')].filter(vis).filter(l => { const t = txt(l).replace(/\b60\s*\+/, '').trim(); return t === alvo || t.startsWith(alvo); });
-    ls.sort((a, b) => txt(a).length - txt(b).length);
-    const l = ls[0]; if (!l) return null;
-    return l.querySelector('input[type=radio]') || (l.htmlFor && document.getElementById(l.htmlFor)) || l;
+    for (const r of document.querySelectorAll('input[type=radio]:checked,[role=radio][aria-checked="true"]')) {
+      const l = rotuloDe(r) || r;
+      if (limpa(norm((l.innerText || '') + ' ' + (r.getAttribute('aria-label') || '') + ' ' + (r.value || ''))).includes(alvo)) return true;
+    }
+    return false;
+  }
+  function clicar(el) {
+    try { el.scrollIntoView({ block: 'center' }); } catch (e) { }
+    const o = { bubbles: true, cancelable: true, view: window };
+    try { el.dispatchEvent(new PointerEvent('pointerdown', o)); } catch (e) { }
+    el.dispatchEvent(new MouseEvent('mousedown', o));
+    try { el.dispatchEvent(new PointerEvent('pointerup', o)); } catch (e) { }
+    el.dispatchEvent(new MouseEvent('mouseup', o));
+    el.click();
+  }
+  async function selecionarLista(nome) {
+    for (let t = 0; t < 4; t++) {
+      if (marcada(nome)) return 'ok';
+      const els = alvosLista(nome); if (!els.length) { await sleep(1500); continue; }
+      for (const el of els) {
+        const inp = el.tagName === 'INPUT' ? el : el.querySelector('input[type=radio]');
+        for (const x of [el, inp, el.closest('label')].filter(Boolean)) { clicar(x); await sleep(500); if (marcada(nome)) return 'ok'; }
+      }
+      await sleep(1200);
+    }
+    return marcada(nome) ? 'ok' : (alvosLista(nome).length ? 'incerto' : 'nao-achou');
   }
 
   async function gerar(job, id) {
     const nome = LISTAS[id];
     setPasso(`Gerando: ${nome}`);
-    await esperar(() => botao(/^buscar( cidadaos)?$/), 90000, 'A tela do PEC não carregou o botão "Buscar". Confira se está logado e na lotação certa.');
+    // uma busca anterior ainda rodando (ex.: depois de "pular") prende o botão Buscar: cancela antes
+    const cb = botao(/^cancelar busca$/); if (cb) { setPasso('Cancelando a busca anterior…'); cb.click(); await sleep(3000); }
+    await esperar(() => botao(/^buscar( cidadaos)?$/), 90000, 'A tela do PEC não mostrou o botão "Buscar" (pode estar processando outra busca). Espere terminar ou clique em "Cancelar busca" no PEC e depois em "Tentar de novo".');
     if (id !== 'vinculo') {
-      const r = await esperar(() => radioLista(nome), 30000, `Não achei a lista temática "${nome}". Marque-a à mão e clique em "Tentar de novo", ou exporte à mão e clique em "Já fiz".`);
-      r.click(); await sleep(800);
+      setPasso(`Marcando a lista ${nome}…`);
+      const sel = await selecionarLista(nome);
+      if (sel === 'nao-achou') throw new Pausa(`Não achei a lista temática "${nome}" na tela. Marque-a à mão e clique em "Tentar de novo" (ou use "Copiar diagnóstico" e mande para quem mantém o APS em Dia).`);
+      await sleep(800);
     }
     const obrigAntes = (corpo().match(/obrigatorio/g) || []).length;
-    botao(/^buscar( cidadaos)?$/).click();
-    setPasso(`Buscando ${nome} no PEC (pode levar alguns minutos)…`);
-    await sleep(2500);
-    if ((corpo().match(/obrigatorio/g) || []).length > obrigAntes) throw new Pausa('O PEC pediu um campo obrigatório (geralmente a equipe responsável). Preencha e clique em "Tentar de novo".');
-    const t0 = Date.now(); let viuProc = false, travado = 0;
+    // "Tentar de novo" com a busca desta lista já na tela: só continua esperando (não começa outra busca)
+    const jaNaTela = id !== 'vinculo' ? corpo().includes('lista tematica: ' + norm(nome)) : (corpo().includes('resultados encontrados') && processando());
+    if (!jaNaTela) {
+      botao(/^buscar( cidadaos)?$/).click();
+      setPasso(`Buscando ${nome} no PEC (pode levar alguns minutos)…`);
+      await sleep(2500);
+      if ((corpo().match(/obrigatorio/g) || []).length > obrigAntes) throw new Pausa('O PEC pediu um campo obrigatório (geralmente a equipe responsável). Preencha e clique em "Tentar de novo".');
+    }
+    const t0 = Date.now(); let viuProc = false, travado = 0, outra = 0;
     while (true) {
       checar();
       const c = corpo();
-      const proc = c.includes('e possivel cancelar') || !!botao(/^cancelar busca$/);
+      const proc = processando();
       if (proc) viuProc = true;
       const ex = botao(/exportar csv/);
       const listaOk = id === 'vinculo' || c.includes('lista tematica: ' + norm(nome));
+      // o resultado é de outra lista: a opção não foi marcada
+      const mOutra = id !== 'vinculo' && !listaOk && !proc && c.match(/lista tematica: ([^|]{1,40})/);
+      if (mOutra) { if (!outra) outra = Date.now(); else if (Date.now() - outra > 12000) throw new Pausa(`O PEC mostrou a lista "${mOutra[1].trim()}" em vez de "${nome}": não consegui marcar a opção. Marque "${nome}" à mão e clique em "Tentar de novo".`); } else outra = 0;
       if (!proc && listaOk && ex && !desab(ex) && (viuProc || Date.now() - t0 > 8000)) {
         ex.click(); const tp = id === 'vinculo' ? 'vinc' : 'cond'; job.exp = job.exp || {}; job.exp[tp] = (job.exp[tp] || 0) + 1; break;
       }
       if (!proc && listaOk && (viuProc || Date.now() - t0 > 8000) && (!ex || desab(ex))) {
         if (!travado) travado = Date.now();
-        else if (Date.now() - travado > 30000) throw new Pausa(`O PEC não liberou "Exportar CSV" de ${nome}. Se a lista estiver vazia, clique em "Já fiz / pular"; senão, exporte à mão e depois clique em "Já fiz / pular".`);
+        else if (Date.now() - travado > 180000) throw new Pausa(`O PEC ainda não liberou "Exportar CSV" de ${nome}. Se ainda estiver carregando, clique em "Tentar de novo" (continua esperando a mesma busca). Se a lista estiver vazia, clique em "Já fiz / pular".`);
       } else travado = 0;
       if (Date.now() - t0 > 30 * 60000) throw new Pausa(`A busca de ${nome} passou de 30 minutos. Clique em "Tentar de novo" ou exporte à mão.`);
-      setPasso(`Buscando ${nome} no PEC… ${Math.round((Date.now() - t0) / 1000)} s`);
+      setPasso(`Buscando ${nome} no PEC… ${Math.round((Date.now() - t0) / 1000)} s${id === 'geral' ? ' (a lista Geral é a maior e costuma levar vários minutos; não pule)' : ''}`);
       await sleep(1000);
     }
     setPasso(`Pedindo o arquivo de ${nome}…`);
@@ -136,6 +187,12 @@
     if (conf) { conf.click(); await sleep(2000); }
   }
 
+  // o PEC ainda está buscando? (texto "É possível cancelar", botão "Cancelar busca" ou indicador de carregamento)
+  function processando() {
+    const c = corpo();
+    if (c.includes('e possivel cancelar') || botao(/^cancelar busca$/)) return true;
+    return [...document.querySelectorAll('[aria-busy="true"],[role=progressbar]')].some(vis);
+  }
   async function esperar(fn, ms, msgPausa) {
     const t0 = Date.now();
     while (Date.now() - t0 < ms) { checar(); const v = fn(); if (v) return v; await sleep(700); }
