@@ -321,6 +321,36 @@ svg.lc .gl{stroke:var(--line);stroke-width:1}
 .evtool .fld{margin:0}.evfil{position:sticky;top:46px;z-index:5}
 #print-root .prel .evcards{grid-template-columns:repeat(4,1fr);gap:6px}#print-root .prel .evc{padding:6px 8px;border:1px solid #cbd5e1;box-shadow:none}#print-root .prel .evc .v{font-size:16px}#print-root .prel .kpis{grid-template-columns:repeat(6,1fr);gap:6px}#print-root .prel .kpi{padding:5px 8px;border:1px solid #cbd5e1;box-shadow:none}#print-root .prel .kpi .val{font-size:14px}#print-root .prel h2,#print-root .prel h3.mt{font-size:11px;margin:6px 0 2px}
 #print-root{display:none}
+/* ---- Bolsa Família ---- */
+.pbtbl{table-layout:fixed;min-width:1020px}
+.pbtbl td{vertical-align:middle}
+.pbtbl input,.pbtbl select{width:100%;min-width:0;padding:5px 7px;border:1px solid var(--line-2);border-radius:8px;background:var(--surface);font:inherit;font-size:13.5px;color:inherit}
+.pbtbl input.auto,.pbtbl select.auto{background:var(--brand-bg);border-color:var(--brand)}
+.pbtbl input:disabled,.pbtbl select:disabled{opacity:.35}
+.pbtbl .c-d{min-width:132px}.pbtbl .c-n{min-width:78px;width:84px}.pbtbl .c-s{min-width:70px;width:74px}
+.pbtbl .pbst{font-size:12.5px}
+.pbtbl .c-d,.pbtbl .c-n,.pbtbl .c-s{width:100%;min-width:0}
+.pbtbl .tg{font-size:11px;font-weight:700;border-radius:6px;padding:0 6px;background:var(--surface-2);border:1px solid var(--line);margin-right:4px}
+.pbleg{display:inline-block;width:12px;height:12px;border-radius:4px;background:var(--brand-bg);border:1px solid var(--brand);vertical-align:-2px}
+/* mapa oficial (impressão, A4 deitado) */
+#print-root .mapa{page:lista;break-after:page;page-break-after:always;font:8.5px/1.15 Arial,Helvetica,sans-serif;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#print-root .mapa:last-child{break-after:auto;page-break-after:auto}
+.mapa .mh{display:flex;justify-content:space-between;align-items:flex-end;font-weight:700;margin-bottom:2px}
+.mapa .mh .t{font-size:9.5px}.mapa .mh .s{font-size:8px;font-weight:400;text-align:right}
+.mapa table{width:100%;border-collapse:collapse;table-layout:fixed}
+.mapa th,.mapa td{border:1px solid #000;padding:1px 3px;overflow:hidden;background:#fff;color:#000;text-transform:none;letter-spacing:normal;box-shadow:none}
+.mapa thead th{position:static}
+.mapa .gr th{font-size:7px;font-weight:700;height:3.2mm;padding:0 2px}
+.mapa .nu th{font-size:7px;font-weight:700;height:3.2mm;padding:0}
+.mapa .lb th{height:30mm;font-size:8.5px;font-weight:700;vertical-align:bottom}
+.mapa .lb th.v>div{writing-mode:vertical-rl;transform:rotate(180deg);white-space:normal;max-height:29mm;margin:0 auto;text-align:left}
+.mapa .lb th.big{font-size:11px;vertical-align:middle}
+.mapa .lb th.big small{display:block;font-weight:400;font-size:9px}
+.mapa .fh td{background:#eee;height:6.5mm;font-weight:700;vertical-align:top;font-size:8px}
+.mapa .fh td span{font-weight:400}
+.mapa .pr td{height:8.3mm;vertical-align:middle;font-size:9px;white-space:nowrap;text-overflow:ellipsis}
+.mapa .pr td i{font-style:normal;font-size:5.5px;color:#444;margin-right:2px;vertical-align:top}
+.mapa .ft{font-size:6.5px;color:#333;margin-top:2px;display:flex;justify-content:space-between}
 /* ---- Recepção ---- */
 body.na-rec #emptyState{display:none!important}
 body.modo-acs .tab:not([data-v="recepcao"]):not([data-v="como"]),body.modo-acs #btnMask,body.modo-acs #btnCfg{display:none!important}
@@ -442,6 +472,7 @@ a.btn{text-decoration:none;color:inherit}
     <button class="tab" role="tab" data-v="filtros">🔎 Filtros</button>
     <button class="tab" role="tab" data-v="busca">📋 Busca Ativa</button>
     <button class="tab" role="tab" data-v="domic">🏠 Busca domiciliar</button>
+    <button class="tab" role="tab" data-v="bolsa">🤝 Bolsa Família</button>
     <button class="tab" role="tab" data-v="evol">📈 Evolução</button>
     <button class="tab" role="tab" data-v="municipio" id="tabMun" hidden>🏙️ Município</button>
     <button class="tab" role="tab" data-v="recepcao">🛎️ Recepção <span class="badge" id="recBadge" hidden></span></button>
@@ -467,6 +498,7 @@ a.btn{text-decoration:none;color:inherit}
   <section class="view" id="v-filtros"></section>
   <section class="view" id="v-busca"></section>
   <section class="view" id="v-domic"></section>
+  <section class="view" id="v-bolsa"></section>
   <section class="view" id="v-evol"></section>
   <section class="view" id="v-municipio"></section>
   <section class="view" id="v-recepcao"></section>
@@ -1461,7 +1493,7 @@ function render() {
   $('#hdrEquipe').textContent = equipeNome();
   $('#hdrSub').textContent = [BASE.meta.unidade || 'Unidade de Saúde', BASE.meta.municipio, 'dados de ' + fmt(BASE.ref)].filter(Boolean).join(' · ');
   document.title = 'APS em Dia · ' + equipeNome();
-  renderPainel(); renderAlertas(); renderFiltros(); renderBusca(); renderDomic(); renderEvol(); renderMunicipio(); renderComo();
+  renderPainel(); renderAlertas(); renderFiltros(); renderBusca(); renderDomic(); renderBolsa(); renderEvol(); renderMunicipio(); renderComo();
 }
 
 /* ---------- PAINEL (Regulador) ---------- */
@@ -2350,12 +2382,13 @@ function renderComo() {
       <li>Pacientes de teste/treinamento são excluídos automaticamente de todas as análises.</li>
       <li>Em computador compartilhado, use <i>Apagar dados deste computador</i> ao terminar.</li>
     </ul></div></details>
-  <details class="acc"><summary>${chev}<h3>6. Recepção e coletor do PEC</h3></summary><div class="body small">
+  <details class="acc"><summary>${chev}<h3>6. Recepção, Bolsa Família e coletor do PEC</h3></summary><div class="body small">
     <ul style="display:grid;gap:6px;margin:0">
       <li><b>Recepção</b> é a única aba que usa internet. Os pedidos (consulta, renovação de receita) e os resultados a entregar ficam numa planilha Google <b>da própria unidade</b>, criada uma vez com o código que o site gera (aba Recepção › Conexão e links). Nada passa por servidores do APS em Dia.</li>
       <li>Cada aparelho entra por um <b>link</b> (recepção ou ACS), sem senha. O link carrega uma chave; quem não tem o link não lê nem escreve na planilha. Se um link vazar, configure de novo para gerar chaves novas.</li>
       <li>A planilha guarda só nome, CPF/CNS, micro área, tipo, observação curta e datas, e <b>apaga sozinha</b>: agendados 1 dia depois da data marcada; entregues e cancelados em 2 dias; pedidos em aberto em 3 meses. Telefone e endereço nunca vão para a planilha: o botão WhatsApp usa o telefone do vínculo carregado no próprio aparelho.</li>
       <li>Com os relatórios do PEC carregados, cada pedido mostra se o CPF ou o nome <b>confere com o vínculo</b> da equipe, para a recepção conferir antes de agendar.</li>
+      <li><b>Bolsa Família:</b> os beneficiários vêm da coluna "Beneficiário do programa Bolsa Família" das listas temáticas (só aparece quem teve atendimento no período do relatório; os demais podem ser incluídos à mão, inclusive pessoas de outra unidade que vieram só pesar). Peso e estatura do PEC dentro da vigência, gestação, DUM, pré-natal e vacinas (menores de 2 anos) vêm preenchidos. Os lançamentos ficam só neste navegador, por equipe, até 2 meses depois do fim da vigência, e o PDF sai no formato do Mapa de acompanhamento.</li>
       <li>O <b>Coletor do PEC</b> (extensão do Chrome) gera e baixa os 9 relatórios com o login de quem está usando; os arquivos ficam no computador. Veja <a href="#" data-coletor>como instalar e usar</a>.</li>
     </ul></div></details>`;
 }
@@ -2395,7 +2428,7 @@ document.addEventListener('mousemove', e => {
 // tema
 (function () { let t = null; try { t = localStorage.getItem('apsemdia.theme'); } catch (e) { } if (t) document.documentElement.dataset.theme = t; })();
 $('#btnTheme').onclick = () => { const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); const nx = cur === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = nx; try { localStorage.setItem('apsemdia.theme', nx); } catch (e) { } };
-$('#btnMask').onclick = e => { MASK = !MASK; e.currentTarget.setAttribute('aria-pressed', String(MASK)); if (BASE) { renderPainel(); renderAlertas(); renderFiltros(); renderDomic(); } toast(MASK ? 'Modo reunião: nomes reduzidos às iniciais' : 'Nomes completos visíveis'); };
+$('#btnMask').onclick = e => { MASK = !MASK; e.currentTarget.setAttribute('aria-pressed', String(MASK)); if (BASE) { renderPainel(); renderAlertas(); renderFiltros(); renderDomic(); renderBolsa(); } recRender(); toast(MASK ? 'Modo reunião: nomes reduzidos às iniciais' : 'Nomes completos visíveis'); };
 // ===================== VÁRIAS EQUIPES =====================
 // Cada equipe é identificada pelo nome no cabeçalho dos relatórios ("Equipe responsável").
 // Guardado neste navegador (IndexedDB): 'equipes' (índice), 'eq:<chave>' (relatórios),
@@ -2454,7 +2487,7 @@ function resumoEquipe(B) {
 function selecionarEquipe(k, semRender) {
   CUR = TEAMS[k] ? k : null; const t = TEAMS[CUR];
   TABLES = t ? t.tables : {}; HIST = t ? t.hist : null; HISTX = HIST; BASE = null; HIST_MSG = '';
-  LIM_FIL = 100; LIM_BA = 20; LIM_DOM = 20;
+  LIM_FIL = 100; LIM_BA = 20; LIM_DOM = 20; LIM_PBF = 30;
   if (t && Object.keys(TABLES).length) {
     construirBase(); t.resumo = resumoEquipe(BASE);
     if (!TEST_MODE) IDB.set('eq:' + k + ':resumo', t.resumo);
@@ -2712,6 +2745,270 @@ $('#cfgSave').onclick = () => {
   CFG.acs = Object.assign({}, CFG.acs); $$('[data-acs]').forEach(i => { const v = i.value.trim(); if (v) CFG.acs[i.dataset.acs] = v; else delete CFG.acs[i.dataset.acs]; });
   saveCfg(); $('#dlgCfg').close(); selecionarEquipe(CUR); toast('Configurações salvas');
 };
+
+/* ===================== BOLSA FAMÍLIA: acompanhamento das condicionalidades de saúde =====================
+   Quem é beneficiário vem da coluna "Beneficiário do programa Bolsa Família" das listas temáticas do PEC
+   (só aparece quem teve algum atendimento no período do relatório; os demais são incluídos à mão).
+   Público acompanhado: crianças < 7 anos (peso, estatura, vacinação), mulheres de 14 a 44 anos e gestantes
+   (peso, estatura, informação gestacional, pré-natal e DUM).
+   Vigências: 1ª = janeiro a junho, 2ª = julho a dezembro. Os lançamentos ficam guardados neste navegador
+   até 2 meses depois do fim da vigência (31/08 e fim de fevereiro) e depois são apagados sozinhos.
+   O PDF sai no formato do "Mapa de acompanhamento" (A4 deitado, 3 famílias por página, 4 pessoas por família). */
+const PBF = {};                     // chave da equipe -> { vigs: { '2026-2': { lanc, fam, extras, incl, prof } } }
+const PBF_F = { vig: '', ma: 'todas', sit: 'todos', q: '', todos: false, imp: 'feitos' };
+let LIM_PBF = 30;
+const PB_CAMPOS = ['data', 'peso', 'alt', 'vac', 'gest', 'pn', 'dum'];
+const hojeISO = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const vigDe = d => d.getFullYear() + '-' + (d.getMonth() < 6 ? 1 : 2);
+function vigInfo(v) {
+  const [y, s] = v.split('-').map(Number);
+  return { v, y, s, ini: D(y, s === 1 ? 0 : 6, 1), fim: D(y, s === 1 ? 5 : 11, s === 1 ? 30 : 31), guarda: s === 1 ? D(y, 7, 31) : D(y + 1, 2, 0), nome: `${s}ª vigência de ${y}`, meses: s === 1 ? 'janeiro a junho' : 'julho a dezembro' };
+}
+function vigsAbertas() { // a atual e, durante os 2 meses seguintes ao fim, a anterior
+  const h = new Date(), hoje = D(h.getFullYear(), h.getMonth(), h.getDate()), at = vigDe(h);
+  const [y, s] = at.split('-').map(Number); const ant = s === 1 ? (y - 1) + '-2' : y + '-1';
+  return hoje <= vigInfo(ant).guarda ? [at, ant] : [at];
+}
+async function pbfCarregar(k) {
+  if (PBF[k]) return PBF[k];
+  let s = TEST_MODE ? null : await IDB.get('eq:' + k + ':pbf'); s = s && s.vigs ? s : { vigs: {} };
+  const h = new Date(), hoje = D(h.getFullYear(), h.getMonth(), h.getDate());
+  for (const v of Object.keys(s.vigs)) if (vigInfo(v).guarda < hoje) delete s.vigs[v]; // passou do prazo de guarda: apaga
+  PBF[k] = s; return s;
+}
+function pbfSalvar() { const k = CUR; clearTimeout(pbfSalvar._t); pbfSalvar._t = setTimeout(() => { if (!TEST_MODE && PBF[k]) IDB.set('eq:' + k + ':pbf', PBF[k]); }, 400); }
+function pbfVig() { const s = PBF[CUR]; return s.vigs[PBF_F.vig] || (s.vigs[PBF_F.vig] = { lanc: {}, fam: {}, extras: [], incl: [], prof: '' }); }
+const pkDe = p => p.cpf || p.cns || ('n:' + p.nomeN + '|' + (p.nasc ? isoD(p.nasc) : ''));
+const ehBenef = p => nkey(p.bolsa) === 'sim';
+const numBR = v => { const n = num(v); return n == null ? '' : n.toLocaleString('pt-BR', { maximumFractionDigits: 2 }); };
+function pbfPerfil(nasc, sexo, gestante) {
+  const a = nasc ? anos(nasc, BASE.ref) : null, fem = /^f/i.test(String(sexo || ''));
+  const crianca = a != null && a < 7, mulher = fem && a != null && a >= 14 && a <= 44;
+  return { a, fem, crianca, mulher: mulher || !!gestante, gestante: !!gestante, publico: crianca || mulher || !!gestante };
+}
+// o que dá para preencher com o PEC (valores dentro da vigência)
+function pbfAuto(p, vi, perf) {
+  const o = {}, dica = [];
+  const r = Object.values(p.src).find(x => g(x, 'data da ultima medicao de peso', 'data da ultima medicao de altura'));
+  if (r) {
+    const dp = pDate(r['data da ultima medicao de peso']), da = pDate(r['data da ultima medicao de altura']);
+    const vp = num(r['ultima medicao de peso']), va = num(r['ultima medicao de altura']);
+    const dentro = d => d && d >= vi.ini && d <= vi.fim;
+    if (dentro(dp) && vp) { o.data = isoD(dp); o.peso = numBR(vp); }
+    if (va && (dentro(da) || (o.peso && perf.a >= 20))) o.alt = numBR(va); // adulto: estatura anterior vale
+    if (!o.peso && vp) dica.push(`último peso no PEC ${numBR(vp)} kg em ${fmt(dp)} (fora desta vigência)`);
+    if (o.peso && !o.alt && va) dica.push(`última estatura ${numBR(va)} cm em ${fmt(da)}`);
+  }
+  if (perf.crianca && p.conds.crianca) { const v = p.conds.crianca.items.find(i => i.id === 'vacinas'); if (v) o.vac = v.status === 'atrasado' ? 'N' : 'S'; }
+  if (perf.mulher) {
+    if (p.conds.gestante) {
+      o.gest = 'S'; if (p.gest && p.gest.dum) o.dum = isoD(p.gest.dum);
+      const q = num(p.src.gestacao && p.src.gestacao['quantidade de atendimentos no pre natal']); o.pn = q > 0 ? 'S' : 'N';
+    } else o.gest = 'N';
+  }
+  return { o, dica };
+}
+function pbfStatus(e, perf) {
+  const falta = [];
+  if (!e.data) falta.push('data'); if (!e.peso) falta.push('peso'); if (!e.alt) falta.push('estatura');
+  if (perf.crianca && !e.vac) falta.push('vacinação');
+  if (perf.mulher && !e.gest) falta.push('inf. gestacional');
+  if (perf.mulher && e.gest === 'S') { if (!e.pn) falta.push('pré-natal'); if (!e.dum) falta.push('DUM'); }
+  return { feito: !falta.length, falta, nada: !e.data && !e.peso && !e.alt };
+}
+// monta pessoas e famílias da vigência escolhida
+function pbfDados() {
+  const vg = pbfVig(), vi = vigInfo(PBF_F.vig), incl = new Set(vg.incl);
+  const membros = [];
+  for (const p of BASE.pessoas) {
+    const k = pkDe(p), manual = incl.has(k); if (!ehBenef(p) && !manual) continue;
+    const perf = pbfPerfil(p.nasc, p.sexo, p.conds.gestante); if (!perf.publico && !PBF_F.todos && !manual) continue;
+    const a = pbfAuto(p, vi, perf), L = vg.lanc[k] || {}, e = {}, deAuto = {};
+    for (const f of PB_CAMPOS) { if (f in L) e[f] = L[f]; else { e[f] = a.o[f] || ''; deAuto[f] = !!a.o[f]; } }
+    membros.push({ k, p, nome: p.nome, nasc: p.nasc, doc: p.cns || '', docTxt: docFmt(p), perf, e, deAuto, dica: a.dica, st: pbfStatus(e, perf), manual: manual && !ehBenef(p), fk: p.dom, end: p.endereco, ma: p.ma });
+  }
+  for (const x of vg.extras) {
+    const nasc = x.nasc ? pDate(x.nasc) : null, perf = pbfPerfil(nasc, x.sexo, x.gest === 'S'), e = {};
+    for (const f of PB_CAMPOS) e[f] = x[f] || '';
+    membros.push({ k: 'x:' + x.id, x, nome: x.nome, nasc, doc: x.nis || '', docTxt: x.nis ? 'NIS/CNS ' + x.nis : 'sem NIS/CNS', perf, e, deAuto: {}, dica: [], st: pbfStatus(e, perf), extra: true, fk: 'x:' + (nkey(x.codfam) || nkey(x.endereco) || x.id), end: x.endereco, ma: 'FA', codfam: x.codfam || '' });
+  }
+  const fams = new Map();
+  for (const m of membros) {
+    if (!fams.has(m.fk)) fams.set(m.fk, { key: m.fk, end: m.end || '', ma: m.ma, extra: !!m.extra, cod: vg.fam[m.fk] || m.codfam || '', membros: [] });
+    fams.get(m.fk).membros.push(m);
+  }
+  for (const f of fams.values()) f.membros.sort((a, b) => (a.nasc || 0) - (b.nasc || 0));
+  const lista = [...fams.values()].sort((a, b) => b.extra - a.extra || String(a.ma).localeCompare(String(b.ma)) || String(a.end).localeCompare(String(b.end)));
+  return { vg, vi, membros, fams: lista };
+}
+function pbfFiltrar(fams) {
+  const q = nkey(PBF_F.q), qd = digits(PBF_F.q);
+  return fams.map(f => {
+    if (PBF_F.ma !== 'todas' && f.ma !== PBF_F.ma) return null;
+    const ms = f.membros.filter(m => (PBF_F.sit === 'todos' || (PBF_F.sit === 'feitos') === m.st.feito)
+      && (!q || nkey(m.nome).includes(q) || nkey(f.end).includes(q) || (qd.length >= 3 && String(m.doc + (m.p ? m.p.cpf : '')).includes(qd))));
+    return ms.length ? Object.assign({}, f, { membros: ms }) : null;
+  }).filter(Boolean);
+}
+const pbSel = (f, v, dis, auto) => `<select class="c-s${auto ? ' auto' : ''}" data-pb="${f}" ${dis ? 'disabled' : ''}><option value=""></option><option value="S" ${v === 'S' ? 'selected' : ''}>Sim</option><option value="N" ${v === 'N' ? 'selected' : ''}>Não</option></select>`;
+function pbfStTxt(m) { return m.st.feito ? stTag('ok', 'Feito') : m.st.nada ? `<span class="small muted">Pendente</span>` : stTag('alerta', 'Falta: ' + m.st.falta.join(', ')); }
+function pbfLinha(m) {
+  const e = m.e, au = f => m.deAuto[f] && e[f] ? ' auto' : '', P = m.perf, gs = e.gest === 'S';
+  const tags = [P.crianca ? 'Criança < 7' : '', P.gestante || gs ? 'Gestante' : P.mulher ? 'Mulher 14–44' : '', !P.crianca && !P.mulher ? 'Fora do público' : '', m.extra ? 'Incluída à mão' : m.manual ? 'Incluída (vínculo)' : ''].filter(Boolean);
+  return `<tr data-pk="${esc(m.k)}"><td style="min-width:220px"><b class="pn">${esc(nomeShow(m.nome))}</b>
+      <div class="small muted">${m.nasc ? fmt(m.nasc) + ' · ' + esc(idadeTxt(m.nasc, BASE.ref)) : 'nascimento não informado'} · <span class="pii">${esc(pii(m.docTxt))}</span></div>
+      <div style="margin-top:2px">${tags.map(t => `<span class="tg">${esc(t)}</span>`).join('')}${m.extra || m.manual ? `<button class="btn sm" data-pbrem="${esc(m.k)}" style="padding:0 6px;font-size:11px">remover</button>` : ''}</div>
+      ${m.dica.length ? `<div class="small muted">${esc(m.dica.join(' · '))}</div>` : ''}</td>
+    <td><input type="date" class="c-d${au('data')}" data-pb="data" value="${esc(e.data)}"></td>
+    <td><input type="text" inputmode="decimal" class="c-n${au('peso')}" data-pb="peso" value="${esc(e.peso)}" placeholder="kg"></td>
+    <td><input type="text" inputmode="decimal" class="c-n${au('alt')}" data-pb="alt" value="${esc(e.alt)}" placeholder="cm"></td>
+    <td>${P.crianca ? pbSel('vac', e.vac, false, au('vac')) : '<span class="muted">—</span>'}</td>
+    <td>${P.mulher ? pbSel('gest', e.gest, false, au('gest')) : '<span class="muted">—</span>'}</td>
+    <td>${P.mulher ? pbSel('pn', e.pn, !gs, au('pn')) : '<span class="muted">—</span>'}</td>
+    <td>${P.mulher ? `<input type="date" class="c-d${au('dum')}" data-pb="dum" value="${esc(e.dum)}" ${gs ? '' : 'disabled'}>` : '<span class="muted">—</span>'}</td>
+    <td class="pbst">${pbfStTxt(m)}</td></tr>`;
+}
+function pbfFamilia(f) {
+  return `<article class="casa"><div class="ch"><div style="flex:1;min-width:min(240px,100%)"><h3>${f.extra ? '➕' : '🏠'} ${esc(pii(endCurto(f.end) || (f.extra ? 'Endereço não informado' : 'Endereço não informado')))}</h3>
+      <div class="small muted">${f.extra ? 'Incluída à mão (fora da UBS ou não está nas planilhas)' : esc(maLabel(f.ma)) + ' · ACS ' + esc(acsDe(f.ma) || 'não informado')} · ${f.membros.length} pessoa(s) · ${f.membros.filter(m => m.st.feito).length} feita(s)</div></div>
+      <div class="fld" style="min-width:180px;margin:0"><label>15 · Código familiar</label><input type="text" data-pbfam="${esc(f.key)}" value="${esc(f.cod)}" placeholder="do CadÚnico (opcional)"></div></div>
+    <div class="tablewrap"><table class="pbtbl"><colgroup><col style="width:25%"><col style="width:13%"><col style="width:8%"><col style="width:8%"><col style="width:8.5%"><col style="width:8.5%"><col style="width:8.5%"><col style="width:12%"><col style="width:8.5%"></colgroup><thead><tr><th>Pessoa</th><th>Data do acompanhamento</th><th>Peso (kg)</th><th>Estatura (cm)</th><th>Vacinação em dia?</th><th>Gestante?</th><th>Fez pré-natal?</th><th>DUM</th><th>Situação</th></tr></thead>
+    <tbody>${f.membros.map(pbfLinha).join('')}</tbody></table></div></article>`;
+}
+function renderBolsa() {
+  const root = $('#v-bolsa'); if (!root || !BASE) return;
+  if (!PBF[CUR]) { root.innerHTML = '<div class="empty card">Carregando…</div>'; pbfCarregar(CUR).then(() => renderBolsa()); return; }
+  const abertas = vigsAbertas(); if (!abertas.includes(PBF_F.vig)) PBF_F.vig = abertas[0];
+  const { vg, vi, membros, fams } = pbfDados();
+  const vis = pbfFiltrar(fams), sel = (v, o) => v === o ? 'selected' : '';
+  const feitos = membros.filter(m => m.st.feito).length, auto = membros.filter(m => m.st.feito && !vg.lanc[m.k] && !m.extra).length;
+  const mas = [...new Set(fams.map(f => f.ma))].sort((a, b) => (a === 'NI' || a === 'FA') - (b === 'NI' || b === 'FA') || a.localeCompare(b));
+  const semBenef = !BASE.pessoas.some(ehBenef);
+  root.innerHTML = `<div class="sec-title"><h2>Bolsa Família · acompanhamento de saúde</h2><span class="chip">${esc(vi.nome)} (${vi.meses})</span></div>
+  <p class="lead">Beneficiários que aparecem nos relatórios do PEC, agrupados por família (mesmo endereço). O que o PEC já tem <b>dentro da vigência</b> vem preenchido <span class="pbleg"></span>; complete o resto e gere o PDF no formato do <b>Mapa de acompanhamento</b>. Público: crianças menores de 7 anos, mulheres de 14 a 44 anos e gestantes. Os lançamentos ficam só neste navegador até <b>${fmt(vi.guarda)}</b> (2 meses depois do fim da vigência) e depois são apagados sozinhos.</p>
+  ${semBenef ? `<div class="card pad" style="border-color:var(--warn)"><b>Nenhum beneficiário encontrado nos relatórios.</b> <span class="small">As listas temáticas do PEC trazem a coluna "Beneficiário do programa Bolsa Família"; confira se os relatórios são da versão atual. Você ainda pode incluir pessoas à mão abaixo.</span></div>` : ''}
+  <div class="kpis" id="pbfKpis">${pbfKpis(membros, feitos, auto)}</div>
+  <div class="card pad mt"><div class="fbar">
+    <div class="fld"><label>Vigência</label><select data-pbf="vig">${abertas.map(v => `<option value="${v}" ${sel(PBF_F.vig, v)}>${esc(vigInfo(v).nome)}${v !== abertas[0] ? ' (fechando)' : ''}</option>`).join('')}</select></div>
+    <div class="fld"><label>Micro área</label><select data-pbf="ma"><option value="todas">Todas</option>${mas.map(m => `<option value="${esc(m)}" ${sel(PBF_F.ma, m)}>${esc(m === 'FA' ? 'Incluídas à mão / fora da área' : maLabel(m))}</option>`).join('')}</select></div>
+    <div class="fld"><label>Mostrar</label><select data-pbf="sit">${[['todos', 'Todos'], ['pendentes', 'Só pendentes'], ['feitos', 'Só feitos']].map(([v, t]) => `<option value="${v}" ${sel(PBF_F.sit, v)}>${t}</option>`).join('')}</select></div>
+    <div class="fld"><label>Procurar</label><input type="search" data-pbf="q" value="${esc(PBF_F.q)}" placeholder="Nome, CPF/CNS ou endereço"></div>
+    <div class="fld"><label>18 · Profissional (vai no mapa)</label><input type="text" data-pbprof value="${esc(vg.prof || CFG.enfermeira || '')}" placeholder="Nome do profissional"></div>
+  </div><div class="row" style="margin-top:12px">
+    <label class="small"><input type="checkbox" data-pbf="todos" ${PBF_F.todos ? 'checked' : ''}> Mostrar também beneficiários fora do público (homens ≥ 7 anos, mulheres ≥ 45)</label>
+    <span class="sp"></span>
+    <div class="fld" style="min-width:200px;margin:0"><select data-pbf="imp"><option value="feitos" ${sel(PBF_F.imp, 'feitos')}>PDF: só os feitos</option><option value="todos" ${sel(PBF_F.imp, 'todos')}>PDF: todos (pendentes em branco)</option></select></div>
+    <button class="btn pri" id="pbfPrint">🖨 Gerar mapa (PDF A4)</button></div></div>
+  <details class="card pad mt" ${vg.extras.length ? '' : ''}><summary style="cursor:pointer;font-weight:700">➕ Incluir pessoa de fora da UBS ou que não aparece nas planilhas</summary>
+    <p class="small muted" style="margin:8px 0">Se a pessoa estiver no vínculo da equipe, escolha o nome na lista: os dados vêm do PEC. Se não estiver (veio de outra unidade só para pesar), preencha à mão; ela sai no mesmo PDF.</p>
+    <div class="rform">
+      <div class="fld"><label>Nome completo</label><input type="text" id="pbxNome" list="pbxLista" autocomplete="off"></div>
+      <div class="fld"><label>NIS ou Cartão SUS</label><input type="text" id="pbxNis" inputmode="numeric"></div>
+      <div class="fld"><label>Data de nascimento</label><input type="date" id="pbxNasc"></div>
+      <div class="fld"><label>Sexo</label><select id="pbxSexo"><option value="">—</option><option value="F">Feminino</option><option value="M">Masculino</option></select></div>
+      <div class="fld"><label>Endereço</label><input type="text" id="pbxEnd"></div>
+      <div class="fld"><label>Código familiar</label><input type="text" id="pbxCod"></div>
+      <div><button class="btn pri" id="pbxAdd">Incluir</button></div>
+    </div>${MASK ? '' : `<datalist id="pbxLista">${BASE.pessoas.filter(p => !ehBenef(p)).map(p => `<option value="${esc(p.nome + ' — ' + (p.nasc ? fmt(p.nasc) : 's/ nasc.'))}">`).join('')}</datalist>`}
+  </details>
+  <div class="casas mt">${vis.slice(0, LIM_PBF).map(pbfFamilia).join('') || '<div class="empty card">Nenhuma pessoa com esses filtros.</div>'}</div>
+  ${vis.length > LIM_PBF ? `<div class="row mt" style="justify-content:center"><button class="btn" id="morePbf">Mostrar mais 30 famílias (de ${nf(vis.length)})</button></div>` : ''}`;
+  $$('[data-pbf]', root).forEach(el => el.addEventListener(el.type === 'search' ? 'input' : 'change', () => {
+    const k = el.dataset.pbf; PBF_F[k] = el.type === 'checkbox' ? el.checked : el.value; if (k !== 'imp') LIM_PBF = 30;
+    const fn = () => { renderBolsa(); const n = $(`#v-bolsa [data-pbf="${k}"]`); if (n && n.type === 'search') { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } };
+    if (el.type === 'search') { clearTimeout(renderBolsa._t); renderBolsa._t = setTimeout(fn, 250); } else fn();
+  }));
+  const mb = $('#morePbf'); if (mb) mb.onclick = () => { LIM_PBF += 30; renderBolsa(); };
+  $('#pbfPrint').onclick = pbfImprimir;
+  $('#pbxAdd').onclick = pbfIncluir;
+}
+function pbfKpis(membros, feitos, auto) {
+  const n = membros.length, cri = membros.filter(m => m.perf.crianca).length, mul = membros.filter(m => m.perf.mulher).length;
+  return `<div class="card kpi"><div class="lbl">No acompanhamento</div><div class="val">${nf(n)}</div><div class="sub">${nf(cri)} criança(s) · ${nf(mul)} mulher(es)</div></div>
+    <div class="card kpi"><div class="lbl">Feitos</div><div class="val">${pct(feitos, n)}%</div><div class="sub">${nf(feitos)} de ${nf(n)}</div></div>
+    <div class="card kpi"><div class="lbl">Vieram prontos do PEC</div><div class="val">${nf(auto)}</div><div class="sub">peso e estatura já registrados na vigência</div></div>
+    <div class="card kpi"><div class="lbl">Pendentes</div><div class="val">${nf(n - feitos)}</div><div class="sub">${nf(membros.filter(m => !m.st.feito && !m.st.nada).length)} com dados faltando</div></div>`;
+}
+function pbfAtualizarLinha(tr) {
+  const { membros } = pbfDados(); const m = membros.find(x => x.k === tr.dataset.pk); if (!m) return;
+  const gs = m.e.gest === 'S';
+  $$('[data-pb="pn"],[data-pb="dum"]', tr).forEach(el => { el.disabled = !gs; });
+  const dt = $('[data-pb="data"]', tr); if (dt && dt.value !== m.e.data) dt.value = m.e.data;
+  tr.querySelector('.pbst').innerHTML = pbfStTxt(m);
+  const feitos = membros.filter(x => x.st.feito).length, auto = membros.filter(x => x.st.feito && !pbfVig().lanc[x.k] && !x.extra).length;
+  $('#pbfKpis').innerHTML = pbfKpis(membros, feitos, auto);
+}
+document.addEventListener('change', e => {
+  const el = e.target; if (!el.closest || !el.closest('#v-bolsa')) return;
+  const vg = PBF[CUR] && pbfVig(); if (!vg) return;
+  if (el.dataset.pbfam != null) { vg.fam[el.dataset.pbfam] = el.value.trim(); pbfSalvar(); return; }
+  if (el.dataset.pbprof != null) { vg.prof = el.value.trim(); pbfSalvar(); return; }
+  const f = el.dataset.pb, tr = el.closest('[data-pk]'); if (!f || !tr) return;
+  let v = el.value.trim();
+  if (f === 'peso' || f === 'alt') {
+    v = v.replace(/\s*(kg|cm)$/i, '').replace('.', ',');
+    if (v && !/^\d{1,3}(,\d{1,3})?$/.test(v)) { toast((f === 'peso' ? 'Peso' : 'Estatura') + ' inválido: use só números, ex.: 54,3'); el.value = ''; v = ''; }
+    const n = num(v); if (n != null && (f === 'peso' ? (n < 1 || n > 250) : (n < 30 || n > 220))) toast('Confira: ' + (f === 'peso' ? n + ' kg' : n + ' cm') + ' parece fora do esperado');
+    el.value = v;
+  }
+  el.classList.remove('auto');
+  const k = tr.dataset.pk, alvo = k.startsWith('x:') ? vg.extras.find(x => 'x:' + x.id === k) : (vg.lanc[k] = vg.lanc[k] || {});
+  if (!alvo) return;
+  alvo[f] = v;
+  if ((f === 'peso' || f === 'alt') && v) { // primeira medida lançada sem data: usa hoje
+    const dEl = $('[data-pb="data"]', tr); if (dEl && !dEl.value) { alvo.data = hojeISO(); dEl.classList.remove('auto'); }
+  }
+  pbfSalvar(); pbfAtualizarLinha(tr);
+});
+document.addEventListener('click', e => {
+  const r = e.target.closest('[data-pbrem]'); if (!r) return;
+  const vg = pbfVig(), k = r.dataset.pbrem;
+  if (!confirm('Remover esta pessoa da lista do Bolsa Família desta vigência?')) return;
+  if (k.startsWith('x:')) vg.extras = vg.extras.filter(x => 'x:' + x.id !== k); else { vg.incl = vg.incl.filter(x => x !== k); delete vg.lanc[k]; }
+  pbfSalvar(); renderBolsa();
+});
+function pbfIncluir() {
+  const vg = pbfVig(), nome = $('#pbxNome').value.trim();
+  const m = nome.match(/^(.*\S)\s+—\s+(\d{2}\/\d{2}\/\d{4}|s\/ nasc\.)$/);
+  if (m) { // pessoa do vínculo
+    const nasc = pDate(m[2]); const p = BASE.pessoas.find(x => nkey(x.nome) === nkey(m[1]) && (!nasc || (x.nasc && fmt(x.nasc) === fmt(nasc))));
+    if (p) { const k = pkDe(p); if (!vg.incl.includes(k)) vg.incl.push(k); pbfSalvar(); toast('Incluída com os dados do PEC'); renderBolsa(); return; }
+  }
+  const x = { id: Date.now().toString(36), nome: nome.toUpperCase(), nis: digits($('#pbxNis').value), nasc: $('#pbxNasc').value, sexo: $('#pbxSexo').value, endereco: $('#pbxEnd').value.trim(), codfam: $('#pbxCod').value.trim() };
+  if (x.nome.split(/\s+/).length < 2) { toast('Escreva o nome completo'); return; }
+  if (!x.nasc || !x.sexo) { toast('Informe a data de nascimento e o sexo (definem o que é acompanhado)'); return; }
+  vg.extras.push(x); pbfSalvar(); toast('Pessoa incluída: preencha o acompanhamento'); PBF_F.ma = 'todas'; renderBolsa();
+}
+// ---- PDF no formato do "Mapa de acompanhamento Sistema Bolsa Família - BFA" ----
+function pbfImprimir() {
+  const { vg, vi, fams } = pbfDados();
+  const prof = vg.prof || CFG.enfermeira || '';
+  const blocos = [];
+  for (const f of fams) {
+    if (PBF_F.ma !== 'todas' && f.ma !== PBF_F.ma) continue;
+    const ms = PBF_F.imp === 'feitos' ? f.membros.filter(m => m.st.feito) : f.membros; if (!ms.length) continue;
+    for (let i = 0; i < ms.length; i += 4) blocos.push({ f, ms: ms.slice(i, i + 4) });
+  }
+  if (!blocos.length) { toast(PBF_F.imp === 'feitos' ? 'Nenhum acompanhamento completo para imprimir' : 'Nenhuma pessoa na lista'); return; }
+  const dBR = s => s ? fmt(pDate(s)) : '';
+  const c = (n, v) => `<td><i>${n} -</i>${esc(v || '')}</td>`;
+  const linha = m => { const e = m.e, P = m.perf, gs = e.gest === 'S';
+    return `<tr class="pr">${c(1, m.doc)}${c(2, m.nome)}${c(3, m.nasc ? fmt(m.nasc) : '')}${c(4, dBR(e.data))}${c(6, e.peso)}${c(7, e.alt)}${c(9, P.crianca ? e.vac : '')}${c(11, P.mulher ? e.gest : '')}${c(12, P.mulher && gs ? e.pn : '')}${c(14, P.mulher && gs ? dBR(e.dum) : '')}</tr>`; };
+  const vazia = `<tr class="pr">${[1, 2, 3, 4, 6, 7, 9, 11, 12, 14].map(n => c(n, '')).join('')}</tr>`;
+  const bloco = b => `<tr class="fh"><td>15 - Código Familiar: <span>${esc(b.f.cod || '')}</span></td><td colspan="3">Endereço <span>${esc(endFmt(String(b.f.end || '').split('|')[0]))}</span></td><td colspan="3"></td><td colspan="3">18 - Profissional: <span>${esc(prof)}</span></td></tr>${b.ms.map(linha).join('')}${vazia.repeat(4 - b.ms.length)}`;
+  const cab = `<colgroup><col style="width:15%"><col style="width:39%"><col style="width:7.5%"><col style="width:7.5%"><col style="width:6%"><col style="width:6.5%"><col style="width:3%"><col style="width:3%"><col style="width:3.5%"><col style="width:9%"></colgroup>
+    <thead><tr class="gr"><th colspan="6">TODOS</th><th></th><th colspan="3">MULHER</th></tr>
+    <tr class="nu">${[1, 2, 3, 4, 6, 7, 9, 11, 12, 14].map(n => `<th>${n}</th>`).join('')}</tr>
+    <tr class="lb"><th class="big">NIS ou CARTÃO SUS<small>(Número de Identificação Social)</small></th><th class="big">Nome</th>${['Data de nascimento', 'Data de acompanhamento (A)', 'Peso em kg (B)', 'Estatura em cm (B)', 'Vacinação em dia? (B)', 'Informação Gestacional (C)', 'Se gestante - Realizou o Pré-Natal? (D)', 'DUM (D)'].map(t => `<th class="v"><div>${t}</div></th>`).join('')}</tr></thead>`;
+  const pags = []; for (let i = 0; i < blocos.length; i += 3) pags.push(blocos.slice(i, i + 3));
+  const local = [BASE.meta.unidade, equipeNome()].filter(Boolean).join(' · ');
+  const m0 = MASK; MASK = false;
+  $('#print-root').innerHTML = pags.map((pg, i) => `<section class="mapa"><div class="mh"><div class="t">MAPA DE ACOMPANHAMENTO SISTEMA BOLSA FAMÍLIA - BFA<br>Município: ${esc(BASE.meta.municipio || '')}</div><div class="s">${esc(local)}<br>${esc(vi.nome)} (${vi.meses}) · página ${i + 1} de ${pags.length}</div></div>
+    <table>${cab}<tbody>${pg.map(bloco).join('')}</tbody></table>
+    <div class="ft"><span>(A) todos · (B) crianças menores de 7 anos · (C) mulheres de 14 a 44 anos · (D) gestantes · S = sim, N = não</span><span>Dados pessoais e de saúde (LGPD). Gerado pelo APS em Dia em ${fmt(D(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()))}.</span></div></section>`).join('');
+  MASK = m0;
+  setTimeout(() => window.print(), 50);
+}
 
 /* ===================== RECEPÇÃO: pedidos e entrega de resultados =====================
    Única parte do site que usa internet: conversa com a planilha Google da própria unidade
@@ -3076,7 +3373,7 @@ $('#dirIn').onchange = () => { const fs = [...$('#dirIn').files].filter(f => /\.
   const veioLink = recImportarLink();
   selecionarEquipe(CUR, true);
   render(); renderSeletor();
-  const h = veioLink ? 'recepcao' : location.hash.slice(1); if (['painel', 'alertas', 'filtros', 'busca', 'domic', 'evol', 'municipio', 'recepcao', 'como'].includes(h) && (h !== 'municipio' || !$('#tabMun').hidden)) go(h);
+  const h = veioLink ? 'recepcao' : location.hash.slice(1); if (['painel', 'alertas', 'filtros', 'busca', 'domic', 'bolsa', 'evol', 'municipio', 'recepcao', 'como'].includes(h) && (h !== 'municipio' || !$('#tabMun').hidden)) go(h);
   else if (document.body.classList.contains('modo-acs')) go('recepcao');
   if (recOn()) recAtualizar(true);
 })();
