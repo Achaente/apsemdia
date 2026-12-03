@@ -78,7 +78,7 @@ a{color:var(--brand)}
 .tbtn[aria-pressed="true"]{background:#38bdf8;color:#0f172a;border-color:#38bdf8}
 .tabs{background:var(--navy-2);position:sticky;top:0;z-index:20;border-bottom:1px solid rgba(255,255,255,.06)}
 .tabs .wrap{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
-.tab{background:none;border:0;color:#94a3b8;padding:12px 14px;cursor:pointer;font-weight:600;font-size:14px;border-bottom:3px solid transparent;white-space:nowrap;display:flex;align-items:center;gap:7px}
+.tab{background:none;border:0;color:#94a3b8;padding:12px 12px;cursor:pointer;font-weight:600;font-size:14px;border-bottom:3px solid transparent;white-space:nowrap;display:flex;align-items:center;gap:7px}
 .tab:hover{color:#e2e8f0}
 .tab[aria-selected="true"]{color:#fff;border-bottom-color:#38bdf8}
 .tab .badge{background:#d03b3b;color:#fff;border-radius:99px;font-size:11.5px;padding:0 7px;line-height:18px}
@@ -322,7 +322,9 @@ svg.lc .gl{stroke:var(--line);stroke-width:1}
 #print-root .prel .evcards{grid-template-columns:repeat(4,1fr);gap:6px}#print-root .prel .evc{padding:6px 8px;border:1px solid #cbd5e1;box-shadow:none}#print-root .prel .evc .v{font-size:16px}#print-root .prel .kpis{grid-template-columns:repeat(6,1fr);gap:6px}#print-root .prel .kpi{padding:5px 8px;border:1px solid #cbd5e1;box-shadow:none}#print-root .prel .kpi .val{font-size:14px}#print-root .prel h2,#print-root .prel h3.mt{font-size:11px;margin:6px 0 2px}
 #print-root{display:none}
 /* ---- Bolsa Família ---- */
-.pbtbl{table-layout:fixed;min-width:1020px}
+.pbtbl{table-layout:fixed;min-width:860px}
+.pbtbl td{overflow:hidden}
+.pbtbl .pbst .st{white-space:normal;line-height:1.25;padding:2px 8px 2px 6px}
 .pbtbl td{vertical-align:middle}
 .pbtbl input,.pbtbl select{width:100%;min-width:0;padding:5px 7px;border:1px solid var(--line-2);border-radius:8px;background:var(--surface);font:inherit;font-size:13.5px;color:inherit}
 .pbtbl input.auto,.pbtbl select.auto{background:var(--brand-bg);border-color:var(--brand)}
@@ -467,8 +469,8 @@ a.btn{text-decoration:none;color:inherit}
 </header>
 <nav class="tabs" aria-label="Seções">
   <div class="wrap" role="tablist">
-    <button class="tab" role="tab" data-v="painel" aria-selected="true">📊 Painel (Regulador)</button>
-    <button class="tab" role="tab" data-v="alertas">🚨 Alertas urgentes <span class="badge" id="alertBadge" hidden></span></button>
+    <button class="tab" role="tab" data-v="painel" aria-selected="true">📊 Painel</button>
+    <button class="tab" role="tab" data-v="alertas">🚨 Alertas <span class="badge" id="alertBadge" hidden></span></button>
     <button class="tab" role="tab" data-v="filtros">🔎 Filtros</button>
     <button class="tab" role="tab" data-v="busca">📋 Busca Ativa</button>
     <button class="tab" role="tab" data-v="domic">🏠 Busca domiciliar</button>
@@ -476,7 +478,7 @@ a.btn{text-decoration:none;color:inherit}
     <button class="tab" role="tab" data-v="evol">📈 Evolução</button>
     <button class="tab" role="tab" data-v="municipio" id="tabMun" hidden>🏙️ Município</button>
     <button class="tab" role="tab" data-v="recepcao">🛎️ Recepção <span class="badge" id="recBadge" hidden></span></button>
-    <button class="tab" role="tab" data-v="como">📘 Como funciona</button>
+    <button class="tab" role="tab" data-v="como">📘 Funcionamento</button>
   </div>
 </nav>
 
