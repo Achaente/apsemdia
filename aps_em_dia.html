@@ -300,7 +300,20 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
 .cbar .cb-hoje.acima{background:var(--bad-ink)}.cbar .cb-hoje.abaixo{background:var(--warn-ink)}
 .cbar .cb-sug{top:4px;bottom:4px;border:2px dashed var(--ink-2);border-left:0;border-radius:0 4px 4px 0;background:transparent}
 .ctbl td,.ctbl th{vertical-align:middle}
-/* recepção dentro das análises */
+/* painel: sub-abas */
+.subtabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px;padding:4px;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;width:fit-content;max-width:100%}
+.subtabs button{border:0;background:none;color:var(--ink-2);font:inherit;font-weight:650;padding:8px 14px;border-radius:9px;cursor:pointer}
+.subtabs button[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.tcards{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr))}
+.tcard h3{font-size:15px}.tcard.warn{border-color:var(--warn)}.tcard.bad{border-color:var(--bad)}
+.fbars{display:grid;gap:10px}
+.frow{display:grid;grid-template-columns:110px 1fr 150px;gap:10px;align-items:center}
+.frow .fl{display:flex;flex-direction:column;line-height:1.2}
+.ftrack{height:16px;background:var(--rest,#cbd5e1);border-radius:4px;overflow:hidden;position:relative}
+.ftrack .ffoi{position:absolute;left:0;top:0;bottom:0;background:var(--brand)}
+.frow .fv{line-height:1.25}
+@media (max-width:640px){.frow{grid-template-columns:90px 1fr}.frow .fv{grid-column:1/-1}}
+.acomp td .stag,.acomp td .st{white-space:nowrap}/* recepção dentro das análises */
 .rchip{background:var(--brand-bg);color:var(--brand-ink);border-color:transparent;font-weight:600}
 .ficha .recbox{border:1.5px solid #0369a1;border-radius:8px;padding:6px 10px;margin:0 0 10px;font-size:12px}
 .ficha .recbox h4{margin:0 0 4px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#0369a1}
@@ -498,7 +511,6 @@ a.btn{text-decoration:none;color:inherit}
     <button class="tab" role="tab" data-v="filtros">🔎 Filtros</button>
     <button class="tab" role="tab" data-v="busca">📋 Busca Ativa</button>
     <button class="tab" role="tab" data-v="domic">🏠 Busca domiciliar</button>
-    <button class="tab" role="tab" data-v="carga" title="Distribuição entre os ACS, pessoas sem micro área e uso da UBS">👥 Carga</button>
     <button class="tab" role="tab" data-v="bolsa">🤝 Bolsa Família</button>
     <button class="tab" role="tab" data-v="evol">📈 Evolução</button>
     <button class="tab" role="tab" data-v="municipio" id="tabMun" hidden>🏙️ Município</button>
@@ -526,7 +538,6 @@ a.btn{text-decoration:none;color:inherit}
   <section class="view" id="v-filtros"></section>
   <section class="view" id="v-busca"></section>
   <section class="view" id="v-domic"></section>
-  <section class="view" id="v-carga"></section>
   <section class="view" id="v-bolsa"></section>
   <section class="view" id="v-evol"></section>
   <section class="view" id="v-municipio"></section>
@@ -1575,7 +1586,7 @@ function render() {
   $('#hdrEquipe').textContent = equipeNome();
   $('#hdrSub').textContent = [BASE.meta.unidade || 'Unidade de Saúde', BASE.meta.municipio, 'dados de ' + fmt(BASE.ref)].filter(Boolean).join(' · ');
   document.title = 'APS em Dia · ' + equipeNome();
-  renderPainel(); renderAlertas(); renderFiltros(); renderBusca(); renderDomic(); renderCarga(); renderBolsa(); renderEvol(); renderMunicipio(); renderComo();
+  renderPainel(); renderAlertas(); renderFiltros(); renderBusca(); renderDomic(); renderBolsa(); renderEvol(); renderMunicipio(); renderComo();
 }
 
 /* ---------- PAINEL (Regulador) ---------- */
@@ -1597,8 +1608,9 @@ function renderPainel() {
   const listaMini = l => `<div class="tablewrap"><table class="minitbl"><thead><tr><th>Nome</th><th>Nascimento</th><th>Micro área</th><th>Cadastro atualizado</th><th>Origem</th></tr></thead><tbody>${l.map(p => `<tr><td class="pn">${esc(nomeShow(p.nome))}</td><td>${fmt(p.nasc)}</td><td>${esc(maLabel(p.ma))}</td><td>${fmt(p.atualizacao)}</td><td>${esc(p.origem || '—')}</td></tr>`).join('')}</tbody></table></div>`;
   const conds = [['has', 'Hipertensos'], ['dm', 'Diabéticos'], ['gestante', 'Gestantes'], ['puerpera', 'Puérperas'], ['crianca', 'Crianças < 2 anos'], ['idoso', 'Pessoas idosas'], ['mulher', 'Mulheres 9–69 anos'], ['bucal', 'Saúde bucal (atendidos)']];
 
-  $('#v-painel').innerHTML = (B.avisos && B.avisos.length ? `<div class="lgpd" style="margin-bottom:16px;border-color:var(--bad);background:var(--bad-bg)"><span style="font-size:22px">⚠</span><div><b>Confira os relatórios desta equipe antes de usar os números:</b><ul style="margin:6px 0 0;padding-left:18px">${B.avisos.map(a => `<li>${a}</li>`).join('')}</ul></div></div>` : '') + `
-  <div class="sec-title"><h2>Painel · ${esc(equipeNome())}</h2><span class="chip">📅 Dados de ${fmt(ref)}</span></div>
+  painelShell(); renderTerritorio(); renderAcomp();
+  $('#pn-ind').innerHTML = (B.avisos && B.avisos.length ? `<div class="lgpd" style="margin-bottom:16px;border-color:var(--bad);background:var(--bad-bg)"><span style="font-size:22px">⚠</span><div><b>Confira os relatórios desta equipe antes de usar os números:</b><ul style="margin:6px 0 0;padding-left:18px">${B.avisos.map(a => `<li>${a}</li>`).join('')}</ul></div></div>` : '') + `
+  <div class="sec-title"><h2>Indicadores · ${esc(equipeNome())}</h2><span class="chip">📅 Dados de ${fmt(ref)}</span></div>
   <p class="lead" style="margin-bottom:12px;max-width:none">${esc([B.meta.unidade, B.meta.municipio].filter(Boolean).join(' · '))}${prof.length ? ' · ' + prof.join(' · ') : ' · <a href="#" data-cfg>informe enfermeira(o), médica(o) e ACS em Configurações</a>'}</p>
 
   <div class="kpis">
@@ -1676,21 +1688,6 @@ function renderPainel() {
       <div class="param">${stTag(pct(at12, V.length) >= 50 ? 'ok' : 'alerta', pct(at12, V.length) + '%')}<div>das vinculadas atendidas nos <b>últimos 12 meses</b></div></div>
       </div></div>
   </div>
-
-  <details class="acc" id="det-ma"><summary>${chev}<h3>Cadastros e atendimentos por micro área</h3><span class="sp"></span><span class="small muted">${maValidas.length} micro áreas válidas</span></summary><div class="body">
-    <div class="legend" style="margin-top:0"><span><i class="sw" style="background:var(--s1)"></i>Atendidas (36 m)</span><span><i class="sw" style="background:var(--rest)"></i>Sem atendimento</span><span><i class="sw" style="border-left:2px dashed var(--bad);border-radius:0;width:2px"></i>750 pessoas (limite por ACS)</span></div>
-    <div class="mabars">${maOrd.map(m => { const x = mas[m]; return `
-      <div class="mabar" data-tip="${esc(maLabel(m))}${acsDe(m) ? ' · ACS ' + esc(acsDe(m)) : ''}\nCadastrados: ${x.n}\nAtendidos 36 m: ${x.at36} (${pct(x.at36, x.n)}%)\nAtendidos 12 m: ${x.at12}\nSem atendimento: ${x.n - x.at36}\nDomicílios: ${x.dom.size}">
-        <div class="lbl">${esc(maLabel(m))}<small>${esc(acsDe(m) ? 'ACS ' + acsDe(m) : (m === 'NI' || m === 'FA') ? 'sem ACS' : 'ACS não informado')}</small></div>
-        <div class="track"><div class="seg a" style="left:0;width:${x.at36 / maxN * 100}%"></div><div class="seg b" style="left:${x.at36 / maxN * 100}%;width:${(x.n - x.at36) / maxN * 100}%"></div><div class="ref" style="left:${750 / maxN * 100}%"></div></div>
-        <div class="v">${nf(x.n)} · ${pct(x.at36, x.n)}% atendidos</div>
-      </div>`; }).join('')}</div>
-    <div class="tablewrap mt"><table class="minitbl">
-      <thead><tr><th>Micro área</th><th>ACS</th><th class="n">Cadastrados</th><th class="n">Atendidos 36 m</th><th class="n">Atendidos 12 m</th><th class="n">Sem atendimento</th><th class="n">Domicílios</th></tr></thead>
-      <tbody>${maOrd.map(m => { const x = mas[m]; return `<tr><td>${esc(maLabel(m))}</td><td>${esc(acsDe(m) || '—')}</td><td class="n">${nf(x.n)}</td><td class="n">${nf(x.at36)}</td><td class="n">${nf(x.at12)}</td><td class="n">${nf(x.n - x.at36)}</td><td class="n">${nf(x.dom.size)}</td></tr>`; }).join('')}
-      <tr><td><b>Total</b></td><td></td><td class="n"><b>${nf(V.length)}</b></td><td class="n"><b>${nf(at36)}</b></td><td class="n"><b>${nf(at12)}</b></td><td class="n"><b>${nf(V.length - at36)}</b></td><td class="n"><b>${nf(domTotal)}</b></td></tr></tbody>
-    </table></div>
-  </div></details>
 
   <details class="acc" id="det-corr"><summary>${chev}<h3>Cadastros para corrigir</h3><span class="chip" style="color:var(--bad-ink)">${nInc} tipos de erro</span><span class="sp"></span><span class="small muted">corrija no PEC e exporte de novo</span></summary><div class="body">
     ${inc.map(x => `<div class="inc"><div class="num ${x.n ? '' : 'z'}">${nf(x.n)}</div><div><b>${esc(x.t)}</b><p>${esc(x.d)}</p>
@@ -2086,132 +2083,242 @@ function renderDomic() {
   $$('[data-pcasa]', root).forEach(b => b.onclick = () => imp(res.filter(x => x.d.key === b.dataset.pcasa)));
 }
 
-/* ---------- CARGA: distribuição entre ACS, pessoas sem micro área e uso da UBS ----------
-   Base territorial = relatório de vínculo (quem é da equipe). "Usa a UBS" = consulta médica, de enfermagem
-   ou odontológica nos últimos 12 meses (atendimento individual). Vacina e visita do ACS NÃO contam.
-   Pessoa prioritária (pede mais tempo do ACS) = hipertensão, diabetes, gestante/puérpera, criança < 2 anos ou idoso ≥ 60. */
-const FAIXAS_ID = [['Bebês', '0–1', 0, 1], ['Crianças', '2–9', 2, 9], ['Adolescentes', '10–19', 10, 19], ['Jovens', '20–29', 20, 29], ['Adultos', '30–59', 30, 59], ['Idosos', '60+', 60, 999]];
+/* ---------- PAINEL: sub-abas Indicadores · Territorialização · Acompanhamento dos ACS ---------- */
+let PN_SUB = 'ind'; try { PN_SUB = localStorage.getItem('apsemdia.pnsub') || 'ind'; } catch (e) { }
+const PN_SUBS = [['ind', '📊 Indicadores'], ['ter', '🗺️ Territorialização'], ['acomp', '👥 Acompanhamento dos ACS']];
+function painelShell() {
+  const root = $('#v-painel');
+  if (!root.querySelector('#pn-ind')) root.innerHTML = `<div class="subtabs" role="tablist" aria-label="Partes do painel">${PN_SUBS.map(([k, t]) => `<button role="tab" data-pn="${k}">${t}</button>`).join('')}</div><div id="pn-ind" class="pnsub"></div><div id="pn-ter" class="pnsub"></div><div id="pn-acomp" class="pnsub"></div>`;
+  mostrarSub();
+}
+function mostrarSub() {
+  if (!PN_SUBS.some(s => s[0] === PN_SUB)) PN_SUB = 'ind';
+  $$('#v-painel [data-pn]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.pn === PN_SUB)));
+  $$('#v-painel .pnsub').forEach(d => d.hidden = d.id !== 'pn-' + PN_SUB);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-pn]'); if (!b) return;
+  PN_SUB = b.dataset.pn; try { localStorage.setItem('apsemdia.pnsub', PN_SUB); } catch (x) { }
+  if (!$('#v-painel').classList.contains('on')) go('painel');
+  mostrarSub(); window.scrollTo({ top: 0 });
+});
+
+/* ---------- TERRITORIALIZAÇÃO: pessoas por ACS e destino das pessoas sem micro área ----------
+   Base territorial = relatório de vínculo. Faixa por ACS em "pessoas-equivalentes": pessoa prioritária
+   (hipertensão, diabetes, gestante/puérpera, criança < 2 anos, idoso ≥ 60) pede mais tempo do ACS.
+   A sugestão NUNCA passa do limite da micro área: casa ou rua que aponta para uma MA cheia fica para decisão da equipe. */
+const FAIXAS_ID = [['Bebês', '0 a 1 ano', 0, 1], ['Crianças', '2 a 9', 2, 9], ['Adolescentes', '10 a 19', 10, 19], ['Jovens', '20 a 29', 20, 29], ['Adultos', '30 a 59', 30, 59], ['Idosos', '60 ou mais', 60, 999]];
 function cargaPar() {
   const n = (v, d) => v === '' || v == null || isNaN(+v) ? d : +v;
   return { min: n(CFG.acsMin, 650), max: n(CFG.acsMax, 750), rural: n(CFG.ruralPct, 30) / 100, peso: n(CFG.pesoPrio, 0.5), med: Math.max(1, n(CFG.nMed, 1)), enf: Math.max(1, n(CFG.nEnf, 1)) };
 }
 const ehRural = ma => !!(CFG.rural && CFG.rural[ma]);
 const prioritaria = (p, ref) => !!(p.conds.has || p.conds.dm || p.conds.gestante || p.conds.puerpera || (p.nasc && diffDays(ref, p.nasc) < 730) || anos(p.nasc, ref) >= 60);
-const ruaDe = e => nkey(String(e || '').split('|')[0].split(',')[0].split(' - ')[0]);
-// consultas mínimas por ano que as boas práticas pedem (demanda programada)
+const ruaTxt = e => String(e || '').split('|')[0].split(',')[0].split(' - ')[0].trim();
+const ruaDe = e => nkey(ruaTxt(e));
+const ruaNome = e => { const s = ruaTxt(e); if (!nkey(s)) return '(cadastro sem rua)'; return s.toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase()).replace(/\b(De|Da|Do|Das|Dos|E)\b/g, w => w.toLowerCase()); };
 const consultasAno = (p, ref) => ((p.conds.has || p.conds.dm) ? 2 : 0) + (p.conds.gestante ? 7 : 0) + (p.conds.puerpera ? 1 : 0) + (p.nasc && diffDays(ref, p.nasc) < 730 ? 4.5 : 0) + (anos(p.nasc, ref) >= 60 && !p.conds.has && !p.conds.dm ? 1 : 0);
-function analiseCarga() {
-  const B = BASE, ref = B.ref, P = cargaPar(), d12 = addMonths(ref, -12);
+const faixaDe = (p, ref) => { const a = anos(p.nasc, ref); return a == null ? -1 : FAIXAS_ID.findIndex(f => a >= f[2] && a <= f[3]); };
+function analiseTerritorio() {
+  const B = BASE, ref = B.ref, P = cargaPar();
   const V = B.pessoas.filter(p => p.vinc);
-  const faixa = p => { const a = anos(p.nasc, ref); return a == null ? -1 : FAIXAS_ID.findIndex(f => a >= f[2] && a <= f[3]); };
-  const novoG = () => ({ n: 0, prio: 0, ativos: 0, med: 0, enf: 0, odo: 0, ativPrio: 0, cons: 0, doms: new Set(), fx: FAIXAS_ID.map(() => 0), fxAt: FAIXAS_ID.map(() => 0) });
-  const soma = (g, p) => {
-    const pr = prioritaria(p, ref), at = p.atendido12, f = faixa(p);
-    g.n++; g.doms.add(p.dom); if (pr) g.prio++; g.cons += consultasAno(p, ref);
-    if (p.ultMed && p.ultMed >= d12) g.med++; if (p.ultEnf && p.ultEnf >= d12) g.enf++; if (p.ultOdo && p.ultOdo >= d12) g.odo++;
-    if (at) { g.ativos++; if (pr) g.ativPrio++; }
-    if (f >= 0) { g.fx[f]++; if (at) g.fxAt[f]++; }
-  };
-  const porMA = new Map(), eq = novoG(), semMA = [], fora = [];
+  const peso = p => 1 + (prioritaria(p, ref) ? P.peso : 0);
+  const porMA = new Map(); const semMA = [], fora = [];
   for (const p of V) {
-    soma(eq, p);
     if (p.ma === 'NI') { semMA.push(p); continue; }
     if (p.ma === 'FA') { fora.push(p); continue; }
-    if (!porMA.has(p.ma)) porMA.set(p.ma, novoG()); soma(porMA.get(p.ma), p);
+    if (!porMA.has(p.ma)) porMA.set(p.ma, { n: 0, prio: 0, doms: new Set() });
+    const g = porMA.get(p.ma); g.n++; g.doms.add(p.dom); if (prioritaria(p, ref)) g.prio++;
   }
-  // micro áreas de verdade (código com poucos cadastros = provável erro de digitação, ver Alertas)
-  const mas = [...porMA.entries()].filter(([, g]) => g.n > 5).sort((a, b) => a[0].localeCompare(b[0]));
-  // sugestão para quem está sem micro área: 1º o domicílio (outro morador tem MA), 2º a rua (MA predominante)
+  const mas = [...porMA.entries()].filter(([, g]) => g.n > 5).sort((a, b) => a[0].localeCompare(b[0])); // código com até 5 cadastros = erro de digitação
+  const valida = new Set(mas.map(m => m[0]));
+  const L = new Map(mas.map(([m, g]) => { const fat = ehRural(m) ? 1 - P.rural : 1; const lo = Math.round(P.min * fat), hi = Math.round(P.max * fat), pond = g.n + P.peso * g.prio;
+    return [m, { m, g, lo, hi, pond, cap: hi - pond, rec: [], recPond: 0, ruas: new Map(), rural: ehRural(m) }]; }));
+  // em que micro área está cada rua (só pessoas com MA válida)
   const ruas = new Map();
-  for (const p of V) if (p.ma !== 'NI' && p.ma !== 'FA' && porMA.has(p.ma) && porMA.get(p.ma).n > 5) { const r = ruaDe(p.endereco); if (!r) continue; if (!ruas.has(r)) ruas.set(r, {}); const c = ruas.get(r); c[p.ma] = (c[p.ma] || 0) + 1; }
-  const sug = new Map(mas.map(([m]) => [m, { n: 0, pond: 0 }])); const semRef = new Map(); let porDom = 0, porRua = 0;
-  const ruasNI = new Map();
-  for (const p of semMA) {
-    const dm = B.doms.get(p.dom); let alvo = dm && dm.ma !== 'NI' && dm.ma !== 'FA' && sug.has(dm.ma) ? dm.ma : null; let como = alvo ? 'dom' : '';
-    const r = ruaDe(p.endereco);
-    if (!alvo && r && ruas.has(r)) { const c = Object.entries(ruas.get(r)).sort((a, b) => b[1] - a[1]); const tot = c.reduce((s, x) => s + x[1], 0); if (c[0][1] >= 3 && c[0][1] / tot >= 0.6) { alvo = c[0][0]; como = 'rua'; } }
-    const k = r || '(sem endereço)'; if (!ruasNI.has(k)) ruasNI.set(k, { rua: String(p.endereco || '').split('|')[0].split(',')[0].split(' - ')[0].trim() || '(sem endereço)', n: 0, alvo: {}, sem: 0 });
-    const ru = ruasNI.get(k); ru.n++;
-    if (alvo) { const s = sug.get(alvo); s.n++; s.pond += 1 + (prioritaria(p, ref) ? P.peso : 0); if (como === 'dom') porDom++; else porRua++; ru.alvo[alvo] = (ru.alvo[alvo] || 0) + 1; }
-    else { ru.sem++; semRef.set(k, (semRef.get(k) || 0) + 1); }
+  for (const p of V) if (valida.has(p.ma)) { const r = ruaDe(p.endereco); if (!r) continue; if (!ruas.has(r)) ruas.set(r, {}); ruas.get(r)[p.ma] = (ruas.get(r)[p.ma] || 0) + 1; }
+  // casas inteiras (moradores sem MA da mesma casa vão juntos)
+  const casas = new Map(); for (const p of semMA) { if (!casas.has(p.dom)) casas.set(p.dom, []); casas.get(p.dom).push(p); }
+  const lista = [...casas.entries()].map(([k, ps]) => {
+    const d = B.doms.get(k), r = ruaDe(ps[0].endereco); const cands = [];
+    if (d && valida.has(d.ma)) cands.push({ m: d.ma, como: 'casa' });
+    if (r && ruas.has(r)) { const c = Object.entries(ruas.get(r)).sort((a, b) => b[1] - a[1]); const tot = c.reduce((s, x) => s + x[1], 0);
+      c.forEach(([m, n], i) => { if (n >= 3 && (i > 0 || n / tot >= 0.6) && !cands.some(x => x.m === m)) cands.push({ m, como: i === 0 ? 'rua' : 'rua2' }); }); }
+    return { ps, k, rua: ruaNome(ps[0].endereco), cands, w: ps.reduce((s, p) => s + peso(p), 0) };
+  }).sort((a, b) => (a.cands[0] ? (a.cands[0].como === 'casa' ? 0 : 1) : 2) - (b.cands[0] ? (b.cands[0].como === 'casa' ? 0 : 1) : 2));
+  const cheia = [], semRef = [];
+  for (const c of lista) {
+    const alvo = c.cands.find(x => L.get(x.m).cap >= c.w);
+    if (alvo) { const l = L.get(alvo.m); l.cap -= c.w; l.recPond += c.w; c.ps.forEach(p => l.rec.push({ p, como: alvo.como })); l.ruas.set(c.rua, (l.ruas.get(c.rua) || 0) + c.ps.length); }
+    else if (c.cands.length) c.ps.forEach(p => cheia.push({ p, rua: c.rua, m: c.cands[0].m }));
+    else c.ps.forEach(p => semRef.push({ p, rua: c.rua }));
   }
-  const linhas = mas.map(([m, g]) => {
-    const fat = ehRural(m) ? 1 - P.rural : 1; const lo = Math.round(P.min * fat), hi = Math.round(P.max * fat);
-    const pond = g.n + P.peso * g.prio; const s = sug.get(m); const depois = pond + s.pond;
-    const sit = v => v < lo ? 'abaixo' : v > hi ? 'acima' : 'ok';
-    return { m, g, lo, hi, pond, sugN: s.n, depois, sit: sit(pond), sitD: sit(depois), rural: ehRural(m) };
-  });
-  const nSemRef = semMA.length - porDom - porRua;
-  const fracPrio = semMA.length ? semMA.filter(p => prioritaria(p, ref)).length / semMA.length : 0;
-  const pondSemRef = nSemRef * (1 + P.peso * fracPrio);
-  const capMax = linhas.reduce((s, l) => s + l.hi, 0), capMin = linhas.reduce((s, l) => s + l.lo, 0);
-  const demanda = linhas.reduce((s, l) => s + l.depois, 0) + pondSemRef;
-  const excesso = linhas.reduce((s, l) => s + Math.max(0, l.depois - l.hi), 0) + pondSemRef;
+  const linhas = [...L.values()].map(l => { const depois = l.pond + l.recPond; const sit = v => v < l.lo ? 'abaixo' : v > l.hi ? 'acima' : 'ok'; return Object.assign(l, { depois, sit: sit(l.pond), sitD: sit(depois) }); });
+  const pesoMedioNI = semMA.length ? semMA.reduce((s, p) => s + peso(p), 0) / semMA.length : 1;
+  const sobra = (cheia.length + semRef.length) * pesoMedioNI;
+  const demanda = linhas.reduce((s, l) => s + l.depois, 0) + sobra;
+  const capMax = linhas.reduce((s, l) => s + l.hi, 0);
   const folga = linhas.reduce((s, l) => s + Math.max(0, l.hi - l.depois), 0);
-  const novos = Math.max(0, Math.ceil((demanda - capMax) / P.max));
-  const media = linhas.length ? demanda / linhas.length : 0, idealMin = Math.ceil(demanda / P.max), idealMax = Math.max(idealMin, Math.floor(demanda / P.min));
-  return { P, eq, media, idealMin, idealMax, linhas, semMA, fora, porDom, porRua, nSemRef, ruasNI: [...ruasNI.values()].sort((a, b) => b.n - a.n), capMax, capMin, demanda, excesso, folga, novos };
+  return { P, V, ref, linhas, semMA, fora, cheia, semRef, sobra, demanda, capMax, folga,
+    media: linhas.length ? demanda / linhas.length : 0, idealMin: Math.ceil(demanda / P.max), idealMax: Math.max(Math.ceil(demanda / P.max), Math.floor(demanda / P.min)),
+    acsFederal: Math.ceil(V.length / 750), novos: Math.max(0, Math.ceil((demanda - capMax) / P.max)) };
 }
-function renderCarga() {
-  const root = $('#v-carga'); if (!BASE) { root.innerHTML = ''; return; }
-  const A = analiseCarga(), P = A.P, E = A.eq, ref = BASE.ref;
+const agrupaRuas = l => { const m = new Map(); l.forEach(x => m.set(x.rua, (m.get(x.rua) || 0) + 1)); return [...m.entries()].sort((a, b) => b[1] - a[1]); };
+const ruasTxt = (arr, max = 6) => arr.slice(0, max).map(([r, n]) => `${esc(r)} <b>(${nf(n)})</b>`).join(' · ') + (arr.length > max ? ` · <span class="muted">+${arr.length - max} ruas</span>` : '');
+// lista nominal (A4) para o ACS atualizar o cadastro: dados pessoais, uso exclusivo da equipe
+function listaTerritorio(titulo, itens) {
+  const m = MASK; MASK = false;
+  const rows = itens.slice().sort((a, b) => (a.rua || '').localeCompare(b.rua || '') || a.p.dom.localeCompare(b.p.dom)).map(x => `<tr><td><b>${esc(x.p.nome)}</b><div class="sub">${esc(docFmt(x.p))} · nasc. ${fmt(x.p.nasc)}</div></td><td>${esc(endCurto(x.p.endereco) || '—')}</td><td>${esc(telFmt(x.p))}</td><td>${esc(x.obs || '')}</td><td>☐</td></tr>`).join('');
+  $('#print-root').innerHTML = `<section class="plista"><div class="ph"><div><h1>${esc(titulo)}</h1>${esc(equipeNome())} · ${esc(BASE.meta.unidade || '')}</div><div style="text-align:right">Dados de ${fmt(BASE.ref)} · ${nf(itens.length)} pessoa(s)<br>Conferir no território e corrigir a micro área no cadastro do PEC</div></div>
+    <table><thead><tr><th>Nome · CPF/CNS</th><th>Endereço</th><th>Telefone</th><th>Observação</th><th>Feito</th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="foot">Documento com dados pessoais e de saúde (LGPD — Lei 13.709/2018). Uso exclusivo da equipe; descartar de forma segura. · APS em Dia</div></section>`;
+  MASK = m; setTimeout(() => window.print(), 50);
+}
+function renderTerritorio() {
+  const root = $('#pn-ter'); if (!root || !BASE) return;
+  const A = analiseTerritorio(), P = A.P;
   const f0 = v => Math.round(v).toLocaleString('pt-BR');
-  const SIT = { abaixo: ['Cabe mais', 'Suficiente'], ok: ['Adequado', 'Bom'], acima: ['Sobrecarregado', 'Regular'] };
+  const SIT = { abaixo: ['Cabe mais', 'Suficiente'], ok: ['Na faixa', 'Bom'], acima: ['Acima do limite', 'Regular'] };
   const sitTag = s => `<span class="cls ${SIT[s][1]}">${SIT[s][0]}</span>`;
-  const maxEsc = Math.max(P.max * 1.25, ...A.linhas.map(l => l.depois)) || 1;
-  const barra = l => { const w = v => Math.min(100, v / maxEsc * 100);
-    return `<div class="cbar" data-tip="${esc(maLabel(l.m))}: ${f0(l.pond)} hoje${l.sugN ? ' · ' + f0(l.depois) + ' com as sugestões' : ''}\nFaixa ${l.rural ? '(rural) ' : ''}${f0(l.lo)}–${f0(l.hi)}">
-      <span class="cb-faixa" style="left:${w(l.lo)}%;width:${w(l.hi) - w(l.lo)}%"></span>
-      <span class="cb-hoje ${l.sit}" style="width:${w(l.pond)}%"></span>${l.sugN ? `<span class="cb-sug" style="left:${w(l.pond)}%;width:${w(l.depois) - w(l.pond)}%"></span>` : ''}</div>`; };
-  // recomendação em texto simples
-  const acima = A.linhas.filter(l => l.sitD === 'acima'), abaixo = A.linhas.filter(l => l.sitD === 'abaixo');
+  const maxEsc = Math.max(P.max * 1.2, ...A.linhas.map(l => l.depois)) || 1;
+  const w = v => Math.min(100, v / maxEsc * 100);
+  const barra = l => `<div class="cbar" data-tip="${esc(maLabel(l.m))}: ${f0(l.pond)} hoje${l.rec.length ? ' → ' + f0(l.depois) + ' recebendo ' + l.rec.length + ' pessoas' : ''}\nFaixa ${l.rural ? '(rural) ' : ''}${f0(l.lo)} a ${f0(l.hi)}"><span class="cb-faixa" style="left:${w(l.lo)}%;width:${w(l.hi) - w(l.lo)}%"></span><span class="cb-hoje ${l.sit}" style="width:${w(l.pond)}%"></span>${l.rec.length ? `<span class="cb-sug" style="left:${w(l.pond)}%;width:${w(l.depois) - w(l.pond)}%"></span>` : ''}</div>`;
+  const nDest = A.linhas.reduce((s, l) => s + l.rec.length, 0);
+  const acima = A.linhas.filter(l => l.sit === 'acima'), baixo = A.linhas.filter(l => l.sitD === 'abaixo');
   const rec = [];
-  if (A.semMA.length) rec.push(`<b>${nf(A.semMA.length)}</b> pessoas vinculadas estão <b>sem micro área</b> (${pct(A.semMA.length, E.n)}%): nenhum ACS recebe o nome delas. O site sugere a micro área de <b>${nf(A.porDom + A.porRua)}</b> (${nf(A.porDom)} pelo domicílio, onde outro morador já tem MA; ${nf(A.porRua)} pela rua, onde a maioria é de uma MA). ${A.nSemRef ? `<b>${nf(A.nSemRef)}</b> não têm referência e precisam de territorialização (ver ruas abaixo).` : ''}`);
-  if (A.novos <= 0 && A.media < P.min) rec.push(`Com todos distribuídos, a média é de <b>${f0(A.media)}</b> pessoas-equivalentes por ACS, abaixo de ${f0(P.min)}: <b>não faltam ACS</b>, o que falta é equilibrar as áreas. Pela faixa, a demanda comporta ${A.idealMin === A.idealMax ? A.idealMin : A.idealMin + ' a ' + A.idealMax} ACS (hoje ${A.linhas.length}). Antes de pensar em mudar o número de ACS, distribuir as pessoas sem micro área e ampliar as micro áreas menores.`);
-  if (A.novos > 0) rec.push(`Mesmo distribuindo todos, a demanda (${f0(A.demanda)} pessoas-equivalentes) passa da capacidade dos ${A.linhas.length} ACS atuais (${f0(A.capMax)}). <b>Faltam cerca de ${A.novos} ACS</b> (ou uma nova micro área) para universalizar a visita.`);
-  else if (acima.length && A.folga >= A.excesso) rec.push(`A capacidade total dá conta. <b>Redistribuir ruas</b> de ${acima.map(l => maLabel(l.m)).join(', ')} (acima da faixa) para ${abaixo.length ? abaixo.map(l => maLabel(l.m)).join(', ') : 'as micro áreas com folga'}.`);
-  else if (acima.length) rec.push(`${acima.map(l => maLabel(l.m)).join(', ')} ficam acima da faixa e a folga das outras não cobre: avaliar <b>mais um ACS</b> ou reduzir área.`);
-  if (abaixo.length) rec.push(`${abaixo.map(l => `${maLabel(l.m)} (${f0(l.depois)})`).join(', ')} ${abaixo.length > 1 ? 'ficam' : 'fica'} abaixo de ${f0(P.min)}${abaixo.some(l => l.rural) ? ' (ou da faixa rural)' : ''}: podem receber ruas vizinhas ou parte das pessoas sem micro área.`);
+  if (A.semMA.length) rec.push(`<b>${nf(A.semMA.length)}</b> pessoas vinculadas estão sem micro área: nenhum ACS visita. <b>${nf(nDest)}</b> já têm destino (a casa ou a rua delas é de uma micro área com vaga). Imprima a lista de cada ACS abaixo.`);
+  if (A.cheia.length) rec.push(`<b>${nf(A.cheia.length)}</b> moram em casa ou rua de micro área que <b>já está no limite</b> (${[...new Set(A.cheia.map(x => x.m))].map(maLabel).join(', ')}). A equipe decide: passar ruas da borda dessa micro área para o ACS vizinho com vaga, ou abrir nova micro área.`);
+  if (A.semRef.length) rec.push(`<b>${nf(A.semRef.length)}</b> moram em ruas onde <b>ninguém tem micro área</b>: é território ainda não mapeado. Definir no mapa a qual ACS cada rua pertence.`);
+  if (acima.length) rec.push(`${acima.map(l => maLabel(l.m)).join(', ')} já ${acima.length > 1 ? 'passam' : 'passa'} do limite hoje: transferir ruas da borda para micro áreas vizinhas com vaga.`);
+  if (A.novos > 0) rec.push(`Mesmo distribuindo todos, faltam vagas: <b>cerca de ${A.novos} ACS a mais</b> para cobrir 100% da população.`);
+  else if (A.media < P.min) rec.push(`Com todos distribuídos, a média fica em <b>${f0(A.media)}</b> por ACS (abaixo de ${f0(P.min)}): <b>não faltam ACS</b>; falta equilibrar as áreas. ${baixo.length ? baixo.map(l => `${maLabel(l.m)} (${f0(l.depois)})`).join(', ') + ' podem crescer recebendo ruas vizinhas.' : ''}`);
+  else if (baixo.length) rec.push(`${baixo.map(l => `${maLabel(l.m)} (${f0(l.depois)})`).join(', ')} ficam abaixo de ${f0(P.min)}: podem receber ruas vizinhas.`);
   if (!rec.length) rec.push('Todas as micro áreas estão dentro da faixa e não há pessoas sem micro área.');
-  // uso da UBS por faixa etária e carga dos profissionais
-  const consDia = E.cons / 220;
-  const ativosPct = pct(E.ativos, E.n);
-  root.innerHTML = `<div class="sec-title"><h2>Carga da equipe e dos ACS</h2><span class="chip">${fmt(ref)}</span><span class="sp"></span><button class="btn sm" data-cfg>⚙ Parâmetros e áreas rurais</button><button class="btn sm" id="printCarga">🖨 Imprimir</button></div>
-  <p class="lead">Quantas pessoas cada ACS acompanha, quem está <b>sem micro área</b> e para onde poderia ir, e quanto a população <b>realmente usa a UBS</b>. Conta como uso só <b>consulta</b> (médica, de enfermagem ou odontológica) nos últimos 12 meses; vacina e visita do ACS não contam. Somente totais, sem nomes.</p>
+  const cheiaR = agrupaRuas(A.cheia), semR = agrupaRuas(A.semRef);
+  root.innerHTML = `<div class="sec-title"><h2>Territorialização</h2><span class="chip">${fmt(A.ref)}</span><span class="sp"></span><button class="btn sm" data-cfg>⚙ Faixa por ACS e áreas rurais</button><button class="btn sm" id="printTer">🖨 Imprimir resumo</button></div>
+  <p class="lead">Quantas pessoas cada ACS acompanha e <b>para qual ACS vai cada pessoa sem micro área</b>. A sugestão nunca passa do limite da micro área.</p>
   <div class="kpis">
-    <div class="card kpi mini"><div class="lbl">Vinculados</div><div class="val">${nf(E.n)}</div><div class="sub">${nf(E.doms.size)} domicílios · PNAB: 2.000 a 3.500 por equipe</div></div>
-    <div class="card kpi mini"><div class="lbl">Sem micro área</div><div class="val" style="color:var(--bad-ink)">${nf(A.semMA.length)}</div><div class="sub">${pct(A.semMA.length, E.n)}% · fora da área: ${nf(A.fora.length)}</div></div>
-    <div class="card kpi mini"><div class="lbl">Usam a UBS (12 meses)</div><div class="val">${nf(E.ativos)}</div><div class="sub">${ativosPct}% dos vinculados · ${nf(E.ativPrio)} prioritários</div></div>
-    <div class="card kpi mini"><div class="lbl">Média por ACS</div><div class="val" style="color:${A.media < P.min ? 'var(--warn-ink)' : A.media > P.max ? 'var(--bad-ink)' : 'var(--ok-ink)'}">${f0(A.media)}</div><div class="sub">${A.linhas.length} ACS hoje · a faixa comporta ${A.idealMin === A.idealMax ? A.idealMin : A.idealMin + '–' + A.idealMax}${A.novos ? ` · <b style="color:var(--bad-ink)">faltam ${A.novos}</b>` : ''}</div></div>
+    <div class="card kpi mini"><div class="lbl">Vinculados</div><div class="val">${nf(A.V.length)}</div><div class="sub">${nf(A.linhas.length)} micro áreas com ACS</div></div>
+    <div class="card kpi mini"><div class="lbl">Sem micro área</div><div class="val" style="color:var(--bad-ink)">${nf(A.semMA.length)}</div><div class="sub">${pct(A.semMA.length, A.V.length)}% · meta até 5% · fora da área: ${nf(A.fora.length)}</div></div>
+    <div class="card kpi mini"><div class="lbl">Média por ACS</div><div class="val" style="color:${A.media < P.min ? 'var(--warn-ink)' : A.media > P.max ? 'var(--bad-ink)' : 'var(--ok-ink)'}">${f0(A.media)}</div><div class="sub">com todos distribuídos · faixa ${f0(P.min)}–${f0(P.max)}</div></div>
+    <div class="card kpi mini" data-tip="Regra federal: no máximo 750 pessoas por ACS. ${nf(A.V.length)} ÷ 750 = ${A.acsFederal} ACS para cobrir 100%."><div class="lbl">ACS indicados</div><div class="val">${A.acsFederal}${A.idealMax > A.acsFederal ? '–' + A.idealMax : ''}</div><div class="sub">hoje ${A.linhas.length} · mínimo federal ${A.acsFederal} (750 por ACS)</div></div>
   </div>
   <div class="card pad mt"><h3>O que fazer</h3><ul class="clist">${rec.map(r => `<li>${r}</li>`).join('')}</ul>
-    <p class="small muted" style="margin:8px 0 0">Faixa por ACS: <b>${f0(P.min)} a ${f0(P.max)}</b> pessoas-equivalentes (PNAB 2017: até 750 por ACS; mínimo da equipe ${f0(P.min)} para universalizar o acesso). Área rural: faixa ${Math.round(P.rural * 100)}% menor (casas distantes). Pessoa prioritária vale ${String(1 + P.peso).replace('.', ',')} (hipertensão, diabetes, gestante/puérpera, criança &lt; 2 anos ou idoso ≥ 60: pede mais tempo do ACS). Ajuste em ⚙.</p></div>
-  <h3 class="mt">Distribuição entre os ACS</h3>
+    <p class="small muted" style="margin:8px 0 0">Regra federal: até <b>750 pessoas por ACS</b> e cobertura de 100% (não há número fixo de ACS por equipe). Faixa desta equipe: <b>${f0(P.min)} a ${f0(P.max)}</b> pessoas-equivalentes; área rural ${Math.round(P.rural * 100)}% menor; pessoa prioritária conta ${String(1 + P.peso).replace('.', ',')} (hipertensão, diabetes, gestante/puérpera, criança &lt; 2 anos, idoso ≥ 60). Ajuste em ⚙.</p></div>
+
+  <h3 class="mt">Pessoas por ACS</h3>
   <div class="card mt tablewrap"><table class="res ctbl">
-    <thead><tr><th>Micro área · ACS</th><th class="n">Pessoas</th><th class="n">Domic.</th><th class="n">Prioritárias</th><th class="n" title="pessoas + ${String(P.peso).replace('.', ',')} × prioritárias">Carga</th><th style="min-width:200px">Carga × faixa <div class="small muted" style="text-transform:none;letter-spacing:0;font-weight:500">verde = faixa ideal · barra = hoje · tracejado = sem MA sugeridos</div></th><th class="n">Sem MA sugeridos</th><th>Hoje</th><th>Com sugestões</th></tr></thead>
+    <thead><tr><th>Micro área · ACS</th><th class="n">Pessoas</th><th class="n">Casas</th><th class="n" title="Pessoas + ${String(P.peso).replace('.', ',')} × prioritárias">Carga hoje</th><th style="min-width:210px">Carga × faixa<div class="small muted" style="text-transform:none;letter-spacing:0;font-weight:500">verde = faixa · barra = hoje · tracejado = vai receber</div></th><th class="n">Vai receber</th><th>Depois</th></tr></thead>
     <tbody>${A.linhas.map(l => `<tr><td><b>${esc(maLabel(l.m))}</b>${l.rural ? ' <span class="chip">rural</span>' : ''}<div class="small muted">${esc(acsDe(l.m) || 'ACS não informado')}</div></td>
-      <td class="n">${nf(l.g.n)}</td><td class="n">${nf(l.g.doms.size)}</td><td class="n">${nf(l.g.prio)} <span class="small muted">(${pct(l.g.prio, l.g.n)}%)</span></td><td class="n"><b>${f0(l.pond)}</b></td><td>${barra(l)}</td>
-      <td class="n">${l.sugN ? '+' + nf(l.sugN) : '—'}</td><td>${sitTag(l.sit)}</td><td>${sitTag(l.sitD)} <span class="small muted">${f0(l.depois)}</span></td></tr>`).join('')}
-      <tr class="tot"><td>Com micro área</td><td class="n">${nf(A.linhas.reduce((s, l) => s + l.g.n, 0))}</td><td class="n"></td><td class="n">${nf(A.linhas.reduce((s, l) => s + l.g.prio, 0))}</td><td class="n">${f0(A.linhas.reduce((s, l) => s + l.pond, 0))}</td><td class="small muted">capacidade ${f0(A.capMin)}–${f0(A.capMax)}</td><td class="n">+${nf(A.porDom + A.porRua)}</td><td colspan="2" class="small muted">${nf(A.nSemRef)} sem referência</td></tr></tbody></table></div>
-  ${A.ruasNI.length ? `<details class="acc mt"><summary>${chev}<div style="flex:1"><h3>Pessoas sem micro área por rua</h3><div class="small muted">Onde estão e para qual micro área a rua aponta. Ruas sem sugestão: o ACS de referência confirma no território.</div></div><span class="chip">${nf(A.ruasNI.length)} ruas</span></summary>
-    <div class="body tablewrap"><table class="res"><thead><tr><th>Rua</th><th class="n">Sem MA</th><th>Sugestão</th></tr></thead><tbody>${A.ruasNI.slice(0, 60).map(r => `<tr><td>${esc(r.rua)}</td><td class="n">${nf(r.n)}</td><td>${Object.entries(r.alvo).map(([m, n]) => `${esc(maLabel(m))}${acsDe(m) ? ' (' + esc(acsDe(m)) + ')' : ''}: ${nf(n)}`).join(' · ')}${r.sem ? `${Object.keys(r.alvo).length ? ' · ' : ''}<span class="muted">${nf(r.sem)} sem referência</span>` : ''}</td></tr>`).join('')}</tbody></table>${A.ruasNI.length > 60 ? `<p class="small muted">Mostrando as 60 ruas com mais pessoas.</p>` : ''}</div></details>` : ''}
-  <h3 class="mt">Quem realmente usa a UBS, por ACS</h3>
-  <div class="card mt tablewrap"><table class="res ctbl">
-    <thead><tr><th>Micro área · ACS</th><th class="n">Pessoas</th><th class="n">Usam a UBS</th><th class="n">Médico</th><th class="n">Enferm.</th><th class="n">Odonto</th><th class="n">Prioritárias que usam</th>${FAIXAS_ID.map(f => `<th class="n" title="${f[1]} anos">${f[0]}<div class="small muted">${f[1]}</div></th>`).join('')}<th class="n" title="Consultas mínimas por ano pedidas pelas boas práticas">Consultas/ano</th></tr></thead>
-    <tbody>${[...A.linhas.map(l => [maLabel(l.m), acsDe(l.m), l.g]), ['Sem micro área', '', null], ['Equipe', '', E]].map(([nm, ac, g], k, arr) => {
-      if (!g) { const s = { n: 0, ativos: 0, med: 0, enf: 0, odo: 0, ativPrio: 0, cons: 0, fx: FAIXAS_ID.map(() => 0), fxAt: FAIXAS_ID.map(() => 0) }; const d12 = addMonths(ref, -12);
-        A.semMA.forEach(p => { s.n++; if (p.atendido12) s.ativos++; if (p.ultMed && p.ultMed >= d12) s.med++; if (p.ultEnf && p.ultEnf >= d12) s.enf++; if (p.ultOdo && p.ultOdo >= d12) s.odo++; if (p.atendido12 && prioritaria(p, ref)) s.ativPrio++; s.cons += consultasAno(p, ref); const a = anos(p.nasc, ref); const f = a == null ? -1 : FAIXAS_ID.findIndex(x => a >= x[2] && a <= x[3]); if (f >= 0) { s.fx[f]++; if (p.atendido12) s.fxAt[f]++; } }); g = s; }
-      return `<tr${k === arr.length - 1 ? ' class="tot"' : ''}><td><b>${esc(nm)}</b>${ac ? `<div class="small muted">${esc(ac)}</div>` : ''}</td><td class="n">${nf(g.n)}</td><td class="n"><b>${nf(g.ativos)}</b> <span class="small muted">${pct(g.ativos, g.n)}%</span></td><td class="n">${nf(g.med)}</td><td class="n">${nf(g.enf)}</td><td class="n">${nf(g.odo)}</td><td class="n">${nf(g.ativPrio)}</td>${g.fx.map((n, i) => `<td class="n" data-tip="${FAIXAS_ID[i][0]} (${FAIXAS_ID[i][1]} anos): ${nf(n)} pessoas, ${nf(g.fxAt[i])} usam a UBS">${nf(g.fxAt[i])}<div class="small muted">de ${nf(n)}</div></td>`).join('')}<td class="n">${f0(g.cons)}</td></tr>`; }).join('')}</tbody></table></div>
-  <p class="small muted">Nas faixas etárias: em cima, quantos usam a UBS; embaixo, o total de vinculados da faixa. "Consultas/ano" = mínimo pedido pelas boas práticas (hipertensão ou diabetes 2, gestante 7, puérpera 1, criança &lt; 2 anos 4,5, idoso sem HAS/DM 1).</p>
-  <h3 class="mt">Carga dos profissionais</h3>
-  <div class="grid g3 mt">
-    <div class="card pad"><h3>🩺 Médico(a)${P.med > 1 ? 's (' + P.med + ')' : ''}</h3><div class="cscore"><b>${nf(Math.round(E.med / P.med))}</b><span class="muted">pessoas atendidas em 12 meses${P.med > 1 ? ' por médico' : ''}</span></div><div class="small muted">${pct(E.med, E.n)}% dos vinculados · ${esc(CFG.medico || 'nome em ⚙')}</div></div>
-    <div class="card pad"><h3>👩‍⚕️ Enfermagem${P.enf > 1 ? ' (' + P.enf + ')' : ''}</h3><div class="cscore"><b>${nf(Math.round(E.enf / P.enf))}</b><span class="muted">pessoas atendidas em 12 meses${P.enf > 1 ? ' por enfermeiro' : ''}</span></div><div class="small muted">${pct(E.enf, E.n)}% dos vinculados · ${esc(CFG.enfermeira || 'nome em ⚙')}</div></div>
-    <div class="card pad"><h3>📅 Demanda programada</h3><div class="cscore"><b>${f0(E.cons)}</b><span class="muted">consultas por ano</span></div><div class="small muted">≈ ${String(Math.round(consDia * 10) / 10).replace('.', ',')} por dia útil para médico e enfermagem juntos, só para cumprir as boas práticas de ${nf(E.prio)} pessoas prioritárias (fora a demanda espontânea).</div></div>
+      <td class="n">${nf(l.g.n)}</td><td class="n">${nf(l.g.doms.size)}</td><td class="n"><b>${f0(l.pond)}</b><div class="small muted">${sitTag(l.sit)}</div></td><td>${barra(l)}</td>
+      <td class="n">${l.rec.length ? '+' + nf(l.rec.length) : '—'}</td><td>${sitTag(l.sitD)} <span class="small muted">${f0(l.depois)}</span></td></tr>`).join('')}</tbody></table></div>
+
+  <h3 class="mt">Para onde vão as ${nf(A.semMA.length)} pessoas sem micro área</h3>
+  <p class="small muted" style="margin:4px 0 10px">Leia assim: cada cartão é um ACS e as ruas que ele passa a cobrir. "Pela casa" = alguém da mesma casa já é dessa micro área (só faltou corrigir o cadastro). "Pela rua" = a maioria da rua é dessa micro área. Imprima a lista, o ACS confere na visita e corrige a micro área no cadastro do PEC.</p>
+  <div class="tcards">${A.linhas.filter(l => l.rec.length).sort((a, b) => b.rec.length - a.rec.length).map(l => { const casa = l.rec.filter(x => x.como === 'casa').length;
+    return `<div class="card pad tcard"><div class="row"><h3>${esc(maLabel(l.m))}${acsDe(l.m) ? ' · ' + esc(acsDe(l.m)) : ''}</h3><span class="sp"></span><span class="chip">+${nf(l.rec.length)} pessoas</span></div>
+      <div class="small muted">${nf(casa)} pela casa · ${nf(l.rec.length - casa)} pela rua · fica com ${f0(l.depois)} de até ${f0(l.hi)}</div>
+      <div class="small" style="margin:8px 0">${ruasTxt([...l.ruas.entries()].sort((a, b) => b[1] - a[1]))}</div>
+      <button class="btn sm" data-terlista="${esc(l.m)}">🖨 Lista para o ACS (${nf(l.rec.length)})</button></div>`; }).join('') || '<div class="empty card">Nenhuma pessoa com destino sugerido.</div>'}
+    ${A.cheia.length ? `<div class="card pad tcard warn"><div class="row"><h3>Micro área no limite</h3><span class="sp"></span><span class="chip">${nf(A.cheia.length)} pessoas</span></div>
+      <div class="small muted">A casa ou a rua é de ${[...new Set(A.cheia.map(x => x.m))].map(maLabel).join(', ')}, que já está cheia. Decidir em reunião: ACS vizinho ou nova micro área.</div>
+      <div class="small" style="margin:8px 0">${ruasTxt(cheiaR)}</div><button class="btn sm" data-terlista="__cheia">🖨 Lista (${nf(A.cheia.length)})</button></div>` : ''}
+    ${A.semRef.length ? `<div class="card pad tcard bad"><div class="row"><h3>Território sem ACS</h3><span class="sp"></span><span class="chip">${nf(A.semRef.length)} pessoas</span></div>
+      <div class="small muted">Ruas onde ninguém tem micro área (ou cadastro sem endereço). Marcar no mapa a qual ACS cada rua pertence.</div>
+      <div class="small" style="margin:8px 0">${ruasTxt(semR, 10)}</div><button class="btn sm" data-terlista="__semref">🖨 Lista (${nf(A.semRef.length)})</button></div>` : ''}
   </div>`;
-  const pb = $('#printCarga'); if (pb) pb.onclick = () => {
-    const tabs = [...root.querySelectorAll('table.ctbl')].map(t => t.outerHTML).join('<div style="height:10px"></div>');
-    $('#print-root').innerHTML = `<section class="plista"><div class="ph"><div><h1>Carga da equipe e dos ACS · ${esc(equipeNome())}</h1>${esc([BASE.meta.unidade, BASE.meta.municipio].filter(Boolean).join(' · '))}</div><div style="text-align:right">Dados de ${fmt(ref)}</div></div><ul>${rec.map(r => `<li>${r}</li>`).join('')}</ul>${tabs}<div class="foot">Somente totais, sem dados pessoais. APS em Dia.</div></section>`;
+  $$('[data-terlista]', root).forEach(b => b.onclick = () => {
+    const k = b.dataset.terlista;
+    if (k === '__cheia') listaTerritorio('Sem micro área · casa ou rua de micro área no limite', A.cheia.map(x => ({ p: x.p, rua: x.rua, obs: 'aponta para ' + maLabel(x.m) })));
+    else if (k === '__semref') listaTerritorio('Sem micro área · território sem ACS definido', A.semRef.map(x => ({ p: x.p, rua: x.rua, obs: '' })));
+    else { const l = A.linhas.find(x => x.m === k); listaTerritorio(`Incluir na ${maLabel(k)}${acsDe(k) ? ' · ACS ' + acsDe(k) : ''}`, l.rec.map(x => ({ p: x.p, rua: ruaTxt(x.p.endereco), obs: x.como === 'casa' ? 'mesma casa de morador da MA' : 'rua da MA' }))); }
+  });
+  $('#printTer').onclick = () => {
+    $('#print-root').innerHTML = `<section class="plista"><div class="ph"><div><h1>Territorialização · ${esc(equipeNome())}</h1>${esc([BASE.meta.unidade, BASE.meta.municipio].filter(Boolean).join(' · '))}</div><div style="text-align:right">Dados de ${fmt(A.ref)}</div></div><ul>${rec.map(r => `<li>${r}</li>`).join('')}</ul>${root.querySelector('table.ctbl').outerHTML}<div class="foot">Somente totais, sem dados pessoais. APS em Dia.</div></section>`;
+    setTimeout(() => window.print(), 50);
+  };
+}
+
+/* ---------- ACOMPANHAMENTO DOS ACS: o que enfermagem e medicina olham para saber se o trabalho no território está acontecendo ----------
+   "Foi à UBS" = consulta médica, de enfermagem ou odontológica nos últimos 12 meses (vacina e visita não contam). */
+let ACOMP_MA = '';
+function renderAcomp() {
+  const root = $('#pn-acomp'); if (!root || !BASE) return;
+  const B = BASE, ref = B.ref, P = cargaPar(), d12 = addMonths(ref, -12), d90 = addDays(ref, -90);
+  const V = B.pessoas.filter(p => p.vinc);
+  const novo = () => ({ n: 0, doms: new Set(), cad: 0, semTel: 0, ubs: 0, med: 0, enf: 0, odo: 0, at36: 0, prio: 0, prioSem: 0, vis: 0, visOk: 0, casasInfo: new Set(), casas90: new Set(), atras: 0, cons: 0, fx: FAIXAS_ID.map(() => [0, 0, 0, 0]) });
+  const G = new Map(), E = novo();
+  const soma = (g, p) => {
+    g.n++; g.doms.add(p.dom);
+    if (p.atualizacao && p.atualizacao >= d12) g.cad++; if (!p.tels.length) g.semTel++;
+    const foi = p.atendido12; if (foi) g.ubs++; if (p.atendido36) g.at36++;
+    const med = p.ultMed && p.ultMed >= d12, enf = p.ultEnf && p.ultEnf >= d12; if (med) g.med++; if (enf) g.enf++; if (p.ultOdo && p.ultOdo >= d12) g.odo++;
+    if (prioritaria(p, ref)) { g.prio++; if (!foi) g.prioSem++; }
+    for (const c of p.condList) for (const i of p.conds[c].items) if (/^visita/.test(i.id) && !i.perdido) { g.vis++; if (i.status !== 'atrasado') g.visOk++; }
+    if (p.condList.some(c => p.conds[c].items.some(i => i.status === 'atrasado'))) g.atras++;
+    if (p.ultVis || p.condList.length || p.src.geral) { g.casasInfo.add(p.dom); }
+    if (p.ultVis && p.ultVis >= d90) g.casas90.add(p.dom);
+    g.cons += consultasAno(p, ref);
+    const f = faixaDe(p, ref); if (f >= 0) { const x = g.fx[f]; x[0]++; if (foi) x[1]++; if (med) x[2]++; if (enf) x[3]++; }
+  };
+  for (const p of V) { soma(E, p); const k = p.ma === 'NI' || p.ma === 'FA' ? p.ma : p.ma; if (!G.has(k)) G.set(k, novo()); soma(G.get(k), p); }
+  const mas = [...G.keys()].filter(m => m !== 'NI' && m !== 'FA' && G.get(m).n > 5).sort();
+  const ordem = [...mas, ...(G.has('NI') ? ['NI'] : [])];
+  // semáforo de cada coluna (mesma régua para todos os ACS)
+  const cor = (v, bom, ruim, menorMelhor) => { if (v == null) return ''; const ok = menorMelhor ? v <= bom : v >= bom, mal = menorMelhor ? v >= ruim : v <= ruim; return ok ? 'ok' : mal ? 'atrasado' : 'alerta'; };
+  const cel = (num, den, bom, ruim, menor, tip) => { if (!den) return '<td class="n muted">—</td>'; const v = Math.round(num / den * 100); return `<td class="n" data-tip="${esc(tip)}">${stTag(cor(v, bom, ruim, menor), v + '%')}<div class="small muted">${nf(num)} de ${nf(den)}</div></td>`; };
+  const linha = (m, g, tot) => `<tr${tot ? ' class="tot"' : ''}><td><b>${esc(m === '__eq' ? 'Equipe' : maLabel(m))}</b>${m !== '__eq' && m !== 'NI' ? `<div class="small muted">${esc(acsDe(m) || 'ACS não informado')}</div>` : m === 'NI' ? '<div class="small muted">nenhum ACS</div>' : ''}</td>
+      <td class="n">${nf(g.n)}<div class="small muted">${nf(g.doms.size)} casas</div></td>
+      ${cel(g.cad, g.n, 80, 50, false, 'Cadastro individual atualizado nos últimos 12 meses (o ACS atualiza na visita)')}
+      ${cel(g.casas90.size, g.casasInfo.size, 70, 40, false, 'Casas com visita registrada nos últimos 90 dias, entre as casas que aparecem nos relatórios')}
+      ${cel(g.visOk, g.vis, 70, 40, false, 'Visitas pedidas pelos indicadores (hipertensão, diabetes, idoso, criança, gestante, puérpera) que estão em dia')}
+      ${cel(g.ubs, g.n, 60, 40, false, 'Pessoas com consulta (médica, enfermagem ou odonto) nos últimos 12 meses')}
+      <td class="n" data-tip="Pessoas prioritárias SEM consulta há 12 meses: o ACS deve trazer para a UBS">${g.prioSem ? `<b style="color:var(--bad-ink)">${nf(g.prioSem)}</b>` : '0'}<div class="small muted">de ${nf(g.prio)} prioritárias</div></td>
+      <td class="n" data-tip="Pessoas com pelo menos uma boa prática atrasada">${nf(g.atras)}<div class="small muted">${pct(g.atras, g.n)}%</div></td>
+      ${E.semTel ? `<td class="n" data-tip="Sem telefone no cadastro: dificulta avisar consulta e resultado">${nf(g.semTel)}<div class="small muted">${pct(g.semTel, g.n)}%</div></td>` : ''}</tr>`;
+  // por idade (equipe ou micro área escolhida)
+  if (ACOMP_MA && !G.has(ACOMP_MA)) ACOMP_MA = '';
+  const gi = ACOMP_MA ? G.get(ACOMP_MA) : E;
+  const fxMax = Math.max(...gi.fx.map(x => x[0]), 1);
+  const piorFx = gi.fx.map((x, i) => ({ i, p: x[0] >= 10 ? x[1] / x[0] : 2 })).sort((a, b) => a.p - b.p)[0];
+  const idade = gi.fx.map((x, i) => { const [n, foi, med, enf] = x; const pc = n ? Math.round(foi / n * 100) : 0;
+    return `<div class="frow" data-tip="${FAIXAS_ID[i][0]} (${FAIXAS_ID[i][1]}): ${nf(n)} pessoas\n${nf(foi)} foram à UBS em 12 meses (${pc}%)\ncom médico: ${nf(med)} · com enfermagem: ${nf(enf)}">
+      <div class="fl"><b>${FAIXAS_ID[i][0]}</b><span class="small muted">${FAIXAS_ID[i][1]}</span></div>
+      <div class="ftrack"><span class="ffoi" style="width:${n ? foi / n * 100 : 0}%"></span></div>
+      <div class="fv"><b>${pc}%</b> <span class="small muted">${nf(foi)} de ${nf(n)}</span><div class="small muted">médico ${nf(med)} · enfermagem ${nf(enf)}</div></div></div>`; }).join('');
+  // cadastros e atendimentos por micro área (barras)
+  const maxN = Math.max(750, ...ordem.map(m => G.get(m).n)) * 1.05;
+  root.innerHTML = `<div class="sec-title"><h2>Acompanhamento dos ACS</h2><span class="chip">${fmt(ref)}</span><span class="sp"></span><button class="btn sm" id="printAcomp">🖨 Imprimir para a reunião</button></div>
+  <p class="lead">Para a enfermagem e a medicina verem, micro área por micro área, se o trabalho no território está acontecendo. Cores: <span class="nowrap">${stTag('ok', 'bom')}</span> <span class="nowrap">${stTag('alerta', 'atenção')}</span> <span class="nowrap">${stTag('atrasado', 'cobrar')}</span>. Passe o mouse para ver a explicação.</p>
+  <div class="card mt tablewrap"><table class="res ctbl acomp">
+    <thead><tr><th>Micro área · ACS</th><th class="n">Pessoas</th><th class="n">Cadastro atualizado<div class="small muted">em 12 meses</div></th><th class="n">Casas visitadas<div class="small muted">em 90 dias</div></th><th class="n">Visitas dos indicadores<div class="small muted">em dia</div></th><th class="n">Foram à UBS<div class="small muted">consulta em 12 meses</div></th><th class="n">Prioritários sem consulta<div class="small muted">ACS deve trazer</div></th><th class="n">Com algo atrasado</th>${E.semTel ? '<th class="n">Sem telefone</th>' : ''}</tr></thead>
+    <tbody>${ordem.map(m => linha(m, G.get(m))).join('')}${linha('__eq', E, true)}</tbody></table></div>
+  <p class="small muted">"Casas visitadas" só enxerga casas que aparecem nos relatórios do PEC (alguém atendido em 36 meses); casas sem nenhum atendimento não entram na conta. "Foi à UBS" conta só consulta: vacina e visita do ACS não contam.</p>
+
+  <div class="grid g2 mt">
+    <div class="card pad"><div class="row"><h3>Quem vai à UBS, por idade</h3><span class="sp"></span>
+      <div class="fld" style="min-width:170px"><select id="acompMA" aria-label="Micro área"><option value="">Equipe toda</option>${ordem.map(m => `<option value="${esc(m)}" ${ACOMP_MA === m ? 'selected' : ''}>${esc(maLabel(m))}${acsDe(m) ? ' · ' + esc(acsDe(m)) : ''}</option>`).join('')}</select></div></div>
+      <p class="small muted" style="margin:6px 0 10px">Cada barra é uma faixa de idade inteira; a parte pintada é quem teve consulta em 12 meses. Barra mais vazia = faixa que menos procura a UBS.</p>
+      <div class="fbars">${idade}</div>
+      ${piorFx.p <= 1 ? `<p class="small" style="margin:10px 0 0">👉 Faixa que menos vai à UBS: <b>${FAIXAS_ID[piorFx.i][0].toLowerCase()} (${FAIXAS_ID[piorFx.i][1]})</b>, ${Math.round(piorFx.p * 100)}%. Boa candidata para busca ativa ou ação na escola/empresa.</p>` : ''}</div>
+    <div class="card pad"><h3>Carga dos profissionais</h3>
+      <div class="param" style="margin-top:10px"><span class="cscore"><b>${nf(Math.round(E.med / P.med))}</b></span><div>pessoas com consulta <b>médica</b> em 12 meses${P.med > 1 ? ` (por médico, ${P.med} médicos)` : ''} · ${pct(E.med, E.n)}% dos vinculados</div></div>
+      <div class="param"><span class="cscore"><b>${nf(Math.round(E.enf / P.enf))}</b></span><div>pessoas com consulta de <b>enfermagem</b> em 12 meses${P.enf > 1 ? ` (por enfermeiro, ${P.enf})` : ''} · ${pct(E.enf, E.n)}% dos vinculados</div></div>
+      <div class="param"><span class="cscore"><b>${Math.round(E.cons).toLocaleString('pt-BR')}</b></span><div>consultas por ano só para cumprir as boas práticas (≈ ${String(Math.round(E.cons / 220 * 10) / 10).replace('.', ',')} por dia útil, fora a demanda espontânea)</div></div>
+      ${E.enf < E.med / 2 ? `<p class="small" style="margin:10px 0 0">👉 A enfermagem atende ${pct(E.enf, E.med)}% do que a medicina atende: dá para dividir o acompanhamento de hipertensos, diabéticos, crianças e pré-natal de risco habitual (consulta de enfermagem intercalada).</p>` : ''}</div>
+  </div>
+
+  <details class="acc mt" id="det-ma"><summary>${chev}<h3>Cadastros e atendimentos por micro área</h3><span class="sp"></span><span class="small muted">${mas.length} micro áreas</span></summary><div class="body">
+    <div class="legend" style="margin-top:0"><span><i class="sw" style="background:var(--s1)"></i>Atendidas (36 m)</span><span><i class="sw" style="background:var(--rest)"></i>Sem atendimento</span><span><i class="sw" style="border-left:2px dashed var(--bad);border-radius:0;width:2px"></i>750 pessoas (limite por ACS)</span></div>
+    <div class="mabars">${ordem.map(m => { const x = G.get(m); return `
+      <div class="mabar" data-tip="${esc(maLabel(m))}${acsDe(m) ? ' · ACS ' + esc(acsDe(m)) : ''}\nCadastrados: ${x.n}\nAtendidos 36 m: ${x.at36} (${pct(x.at36, x.n)}%)\nAtendidos 12 m: ${x.ubs}\nSem atendimento: ${x.n - x.at36}\nDomicílios: ${x.doms.size}">
+        <div class="lbl">${esc(maLabel(m))}<small>${esc(acsDe(m) ? 'ACS ' + acsDe(m) : m === 'NI' ? 'sem ACS' : 'ACS não informado')}</small></div>
+        <div class="track"><div class="seg a" style="left:0;width:${x.at36 / maxN * 100}%"></div><div class="seg b" style="left:${x.at36 / maxN * 100}%;width:${(x.n - x.at36) / maxN * 100}%"></div><div class="ref" style="left:${750 / maxN * 100}%"></div></div>
+        <div class="v">${nf(x.n)} · ${pct(x.at36, x.n)}% atendidos</div></div>`; }).join('')}</div>
+  </div></details>`;
+  $('#acompMA').onchange = e => { ACOMP_MA = e.target.value; renderAcomp(); };
+  $('#printAcomp').onclick = () => {
+    $('#print-root').innerHTML = `<section class="plista"><div class="ph"><div><h1>Acompanhamento dos ACS · ${esc(equipeNome())}</h1>${esc([BASE.meta.unidade, BASE.meta.municipio].filter(Boolean).join(' · '))}</div><div style="text-align:right">Dados de ${fmt(ref)}</div></div>${root.querySelector('table.acomp').outerHTML}<div class="foot">Somente totais, sem dados pessoais. Cadastro atualizado em 12 meses · casas visitadas em 90 dias · visitas dos indicadores em dia · consulta em 12 meses. APS em Dia.</div></section>`;
     setTimeout(() => window.print(), 50);
   };
 }
@@ -2607,7 +2714,7 @@ function renderComo() {
       <li>O arquivo HTML não tem nenhum dado de paciente. Os dados só existem no navegador de quem carregou as planilhas.</li>
       <li>O <b>Painel</b> mostra números; nomes aparecem só nas listas de cadastros a corrigir (fechadas por padrão). <b>Alertas</b> mostram nome, micro área e idade (CPF/CNS só nos cadastros duplicados, para unificar).</li>
       <li><b>Filtros</b>, <b>Busca Ativa</b> e <b>Busca domiciliar</b> são as telas de trabalho da equipe: mostram nome, CPF, endereço e telefone. Com a Recepção conectada, resultados a entregar e pedidos aparecem sozinhos na ficha e no filtro "Recepção · entrega de resultado".</li>
-      <li><b>Carga</b> mostra só totais: pessoas por ACS (faixa de 650 a 750, menor em área rural), para qual micro área iriam as pessoas sem MA (pelo domicílio ou pela rua) e quem realmente usa a UBS (só consulta conta; vacina e visita não).</li>
+      <li>O <b>Painel</b> tem três partes: <b>Indicadores</b> (notas), <b>Territorialização</b> (pessoas por ACS, faixa de 650 a 750, e para qual ACS vai cada pessoa sem micro área, sem passar do limite) e <b>Acompanhamento dos ACS</b> (cadastro atualizado, casas visitadas, visitas em dia, quem foi à UBS: só consulta conta; vacina e visita não).</li>
       <li>O <b>Modo reunião</b> reduz os nomes às iniciais e esconde CPF, endereço e telefone, para projetar na tela.</li>
       <li>Pacientes de teste/treinamento são excluídos automaticamente de todas as análises.</li>
       <li>Em computador compartilhado, use <i>Apagar dados deste computador</i> ao terminar.</li>
@@ -2969,7 +3076,7 @@ $('#btnCfg').onclick = () => {
   </div>
   <h3 class="mt">ACS responsável por micro área</h3><p class="small muted" style="margin:4px 0 10px">Os relatórios do PEC não trazem o nome do ACS. Preencha para aparecer no painel, nas fichas, na lista e na busca domiciliar.</p>
   <div class="fbar" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">${mas.map(m => `<div class="fld"><label>${esc(maLabel(m))}</label><input type="text" data-acs="${esc(m)}" value="${esc(acsDe(m))}" placeholder="Nome do ACS"><label class="chk small" style="margin-top:4px;text-transform:none;letter-spacing:0"><input type="checkbox" data-rural="${esc(m)}" ${ehRural(m) ? 'checked' : ''}> Área rural</label></div>`).join('') || '<p class="small muted">Carregue o relatório de vínculo para listar as micro áreas.</p>'}</div>
-  <h3 class="mt">Carga dos ACS e da equipe</h3><p class="small muted" style="margin:4px 0 10px">Usado na aba <b>Carga</b>. Faixa por ACS em pessoas-equivalentes (pessoa prioritária conta mais). Área rural marcada acima tem faixa menor.</p>
+  <h3 class="mt">Carga dos ACS e da equipe</h3><p class="small muted" style="margin:4px 0 10px">Usado em Painel › <b>Territorialização</b>. Faixa por ACS em pessoas-equivalentes (pessoa prioritária conta mais). Área rural marcada acima tem faixa menor.</p>
   <div class="cfggrid">
     <div class="fld"><label>Mínimo de pessoas por ACS</label><input type="number" id="cMin" min="100" max="2000" value="${cargaPar().min}"></div>
     <div class="fld"><label>Máximo de pessoas por ACS</label><input type="number" id="cMax" min="100" max="2000" value="${cargaPar().max}"><div class="small muted" style="margin-top:4px">PNAB 2017: até 750</div></div>
@@ -3836,7 +3943,7 @@ $('#dirIn').onchange = () => { const fs = [...$('#dirIn').files].filter(f => /\.
   const veioLink = recImportarLink();
   selecionarEquipe(CUR, true);
   render(); renderSeletor();
-  const h = veioLink ? 'recepcao' : location.hash.slice(1); if (['painel', 'alertas', 'filtros', 'busca', 'domic', 'carga', 'bolsa', 'evol', 'municipio', 'recepcao', 'como'].includes(h) && (h !== 'municipio' || Object.values(TEAMS).filter(t => t.resumo).length >= 2)) go(h);
+  let h = veioLink ? 'recepcao' : location.hash.slice(1); if (h === 'carga' || h === 'territorio') { PN_SUB = 'ter'; h = 'painel'; } if (h === 'acompanhamento') { PN_SUB = 'acomp'; h = 'painel'; } if (['painel', 'alertas', 'filtros', 'busca', 'domic', 'bolsa', 'evol', 'municipio', 'recepcao', 'como'].includes(h) && (h !== 'municipio' || Object.values(TEAMS).filter(t => t.resumo).length >= 2)) go(h);
   else if (document.body.classList.contains('modo-acs')) go('recepcao');
   if (recOn()) recAtualizar(true);
 })();
