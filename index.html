@@ -205,6 +205,11 @@ main,section.view{min-width:0}
 .empty{padding:14px;color:var(--muted);font-size:14px}
 /* filtros */
 .fbar{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));align-items:end}
+/* filtros da Busca Ativa/Filtros: 5 colunas × 2 linhas; a busca por nome ocupa 2 colunas na 1ª linha */
+.fbar.fbar5{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+.fbar.fbar5 .fq{grid-column:span 2}
+@media (max-width:900px){.fbar.fbar5{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media (max-width:480px){.fbar.fbar5{grid-template-columns:minmax(0,1fr)!important}.fbar.fbar5 .fq{grid-column:auto}}
 .fld label{display:block;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
 .fld select,.fld input[type=search],.fld input[type=text],.fld input[type=date],.fld input[type=number]{width:100%;padding:8px 10px;border:1px solid var(--line-2);border-radius:10px;background:var(--surface)}
 .chk{display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer}
@@ -1968,8 +1973,8 @@ function fbarHTML(id) {
   const itensOpt = F.cond === 'todas' ? [] : REGRAS[F.cond].itens;
   const sel = (v, o) => v === o ? 'selected' : '';
   return `<div class="card pad" id="${id}">
-   <div class="fbar">
-    <div class="fld"><label>Buscar nome ou CPF</label><input type="search" data-f="q" value="${esc(F.q)}" placeholder="Parte do nome ou do CPF"></div>
+   <div class="fbar fbar5">
+    <div class="fld fq"><label>Buscar nome ou CPF</label><input type="search" data-f="q" value="${esc(F.q)}" placeholder="Parte do nome ou do CPF"></div>
     <div class="fld"><label>Indicador</label><select data-f="cond"><option value="todas">Todos os indicadores</option>${ORDEM_CONDS.map(c => `<option value="${c}" ${sel(F.cond, c)}>${esc(REGRAS[c].nome)}</option>`).join('')}</select></div>
     <div class="fld"><label>Boa prática</label><select data-f="item" ${F.cond === 'todas' ? 'disabled' : ''}><option value="todos">Todas as boas práticas</option>${itensOpt.map(i => `<option value="${i.id}" ${sel(F.item, i.id)}>${esc(i.nome)}</option>`).join('')}</select></div>
     <div class="fld"><label>Situação</label><select data-f="sit">${[['atrasado', '✖ Atrasado'], ['alerta', '! Em alerta'], ['pendente', 'Atrasado ou em alerta'], ['emdia', '✓ Em dia'], ['todas', 'Todas']].map(([v, t]) => `<option value="${v}" ${sel(F.sit, v)}>${t}</option>`).join('')}</select></div>
