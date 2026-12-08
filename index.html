@@ -830,6 +830,8 @@ function tratar_(d) {
    Trocar ou bloquear uma senha: edite a planilha de senhas (coluna B = 6 dígitos; coluna C = SIM/NAO).
    Histórico: o site grava "historico-aps-em-dia.csv" solto na pasta de cada equipe depois de cada carga e lê esse
    arquivo junto com os relatórios. Não apague esse arquivo (ele guarda a evolução da equipe).
+   Planilhas novas: jogue as novas SOLTAS na pasta da equipe, junto com as antigas. O site registra as antigas no
+   histórico, grava o histórico e só então manda as antigas soltas para a lixeira. Subpastas nunca são mexidas.
    Segurança: 5 senhas erradas seguidas bloqueiam a equipe por 15 minutos; o acesso liberado vale por 6 horas. */
 const PASTA_ID = '__PASTA_ID__';
 const MUNICIPIO = '__MUNICIPIO__';
@@ -937,6 +939,14 @@ function doPost(e) {
       if (!/^﻿?APS EM DIA - HISTORICO RESUMIDO/.test(csv)) return resp_({ ok: false, erro: 'Arquivo de histórico inválido.' });
       if (csv.length > 20000000) return resp_({ ok: false, erro: 'Histórico grande demais.' });
       return resp_({ ok: true, em: salvarHist_(pid, csv) });
+    }
+    if (d.acao === 'apagar') { // planilhas antigas SOLTAS na pasta da equipe, já registradas no histórico (vão para a lixeira; subpastas e histórico nunca)
+      const pid = cache.get('tok:' + String(d.token || '')); if (!pid) return resp_({ ok: false, erro: 'Acesso expirado: digite a senha de novo.' });
+      const soltos = {}; const it = DriveApp.getFolderById(pid).getFiles();
+      while (it.hasNext()) { const f = it.next(); if (!ehHist_(f.getName())) soltos[f.getId()] = f; }
+      let n = 0; (d.ids || []).forEach(function (id) { const f = soltos[String(id)]; if (f) { f.setTrashed(true); n++; } });
+      cache.remove('equipes');
+      return resp_({ ok: true, apagados: n });
     }
     return resp_({ ok: false, erro: 'Ação desconhecida.' });
   } catch (err) { return resp_({ ok: false, erro: String(err && err.message || err) }); }
@@ -3146,7 +3156,7 @@ async function ingest(fileObjs) {
   $('#loadMsg').innerHTML = 'Lendo arquivos…'; await pausa(20);
   for (const f of fileObjs) {
     try {
-      const t = await readFileObj(f); if (!t) { msgs.push(`“${esc(f.name)}”: relatório não reconhecido`); continue; }
+      const t = f._t !== undefined ? f._t : await readFileObj(f); if (!t) { msgs.push(`“${esc(f.name)}”: relatório não reconhecido`); continue; }
       const nome = t.k === 'historico' ? t.hist.equipe : t.meta.equipe;
       let k = chaveEquipe(nome);
       if (!k) { if (CUR) { k = CUR; msgs.push(`“${esc(f.name)}”: equipe não informada no arquivo; incluído em ${esc(TEAMS[CUR].nome)}`); } else { msgs.push(`“${esc(f.name)}”: não foi possível identificar a equipe`); continue; } }
@@ -4322,7 +4332,7 @@ async function munBaixar() {
   const falta = eqs.filter(e => munSenha(e.id).length !== 6);
   if (falta.length) { toast('Digite a senha de 6 dígitos de ' + falta.map(e => e.nome).join(', ')); return; }
   MS.baixando = true; renderMunBox();
-  const files = [], erros = [], grupos = [];
+  const erros = [], grupos = [];
   for (const e of eqs) {
     $('#loadMsg').innerHTML = `Abrindo <b>${esc(e.nome)}</b>…`;
     try {
@@ -4330,7 +4340,7 @@ async function munBaixar() {
       if (!j.ok) { erros.push(j.erro); if (/incorreta/i.test(j.erro || '')) { delete PASTA.senhas[e.id]; delete MS.pw[e.id]; } continue; }
       if (PASTA.lembrar) PASTA.senhas[e.id] = munSenha(e.id);
       const lista = (j.arquivos || []).slice(); let k = 0;
-      const g = { e, token: j.token, files: [] }; grupos.push(g);
+      const g = { e, token: j.token, files: [], solta: !j.subpasta, rodadas: [], velhas: [], okVelhas: true }; grupos.push(g);
       if (!lista.length) { erros.push(`${e.nome}: a pasta da equipe está vazia`); continue; }
       const total = lista.length;
       await Promise.all([0, 1, 2].map(async () => { // 3 arquivos por vez
@@ -4339,7 +4349,7 @@ async function munBaixar() {
           try {
             const r = await munApi({ acao: 'arquivo', token: j.token, fid: a.id }); if (!r.ok) throw new Error(r.erro);
             const s = atob(r.b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
-            const fl = new File([u], r.nome); files.push(fl); g.files.push(fl); k++;
+            const fl = new File([u], r.nome); fl._fid = a.id; fl._em = a.em; g.files.push(fl); k++;
             $('#loadMsg').innerHTML = `Baixando <b>${esc(e.nome)}</b>${j.subpasta ? ' (' + esc(j.subpasta) + ')' : ''}: ${k} de ${total} arquivo(s)…`;
           } catch (x) { erros.push(`${e.nome} · ${a.nome}: ${x.message}`); }
         }
@@ -4347,9 +4357,31 @@ async function munBaixar() {
     } catch (x) { erros.push(`${e.nome}: ${x.message}`); }
   }
   salvarMun(); MS.baixando = false; renderMunBox();
-  if (files.length) await ingest(files); else $('#loadMsg').innerHTML = '';
-  // devolve o histórico (o da pasta + o deste navegador + a foto nova) para a pasta de cada equipe
-  const salvos = [];
+  // Planilhas novas jogadas SOLTAS junto com as antigas: o mesmo relatório aparece 2+ vezes. Separa por data do relatório:
+  // as antigas entram primeiro (registram a foto no histórico), depois as novas. As antigas só são apagadas depois.
+  const finais = [], avisos = [];
+  for (const g of grupos) {
+    if (!g.files.length) continue;
+    $('#loadMsg').innerHTML = `Lendo as planilhas de <b>${esc(g.e.nome)}</b>…`; await pausa(20);
+    for (const f of g.files) { try { f._t = await readFileObj(f); } catch (x) { /* o ingest mostra o erro */ } }
+    const porTipo = {}, hist = [], outros = [];
+    for (const f of g.files) { const t = f._t; if (t && t.k === 'historico') hist.push(f); else if (t) (porTipo[t.k] = porTipo[t.k] || []).push(f); else outros.push(f); }
+    const dt = f => (f._t.meta.gerado ? +f._t.meta.gerado : 0) || f._em || 0;
+    const listas = Object.values(porTipo); listas.forEach(l => l.sort((a, b) => dt(a) - dt(b) || (a._em || 0) - (b._em || 0)));
+    const R = Math.max(1, ...listas.map(l => l.length));
+    if (R === 1) { finais.push(...g.files); continue; }
+    for (let r = 0; r < R - 1; r++) g.rodadas.push([...(r === 0 ? hist : []), ...listas.map(l => l[Math.min(r, l.length - 1)])]);
+    finais.push(...outros, ...listas.map(l => l[l.length - 1]));
+    g.velhas = listas.flatMap(l => l.slice(0, -1));
+  }
+  for (const g of grupos) for (let r = 0; r < g.rodadas.length; r++) {
+    await ingest(g.rodadas[r]);
+    const T = TEAMS[g.rodadas[r].map(f => f._eq).find(Boolean)], ref = T && T.resumo && T.resumo.ref;
+    if (!(ref && T.hist && T.hist.fotos[ref])) { g.okVelhas = false; avisos.push(`${g.e.nome}: as planilhas antigas${ref ? ' (de ' + fmt(pDate(ref)) + ')' : ''} não entraram no histórico${HIST_MSG ? ' (' + HIST_MSG + ')' : ''}. Por isso elas NÃO foram apagadas da pasta.`); }
+  }
+  if (finais.length) await ingest(finais); else if (!grupos.some(g => g.rodadas.length)) $('#loadMsg').innerHTML = '';
+  // devolve o histórico (o da pasta + o deste navegador + as fotos novas) para a pasta de cada equipe; depois apaga as antigas soltas
+  const salvos = [], limpas = [];
   for (const g of grupos) {
     const ks = [...new Set(g.files.map(f => f._eq).filter(Boolean))]; if (ks.length !== 1) continue;
     const T = TEAMS[ks[0]]; if (!temFotos(T)) continue;
@@ -4357,9 +4389,18 @@ async function munBaixar() {
       const r = await munApi({ acao: 'salvarHist', token: g.token, csv: histParaCSV(T.hist) });
       if (!r.ok) throw new Error(/desconhecida/i.test(r.erro || '') ? 'o código da pasta é da versão antiga: a Secretaria precisa colar o código novo e publicar uma Nova versão' : r.erro);
       salvos.push(`${T.nome} (${Object.keys(T.hist.fotos).length} foto(s))`);
-    } catch (x) { erros.push(`${g.e.nome}: histórico não foi gravado na pasta (${x.message})`); }
+    } catch (x) { erros.push(`${g.e.nome}: histórico não foi gravado na pasta (${x.message}). As planilhas antigas não foram apagadas.`); continue; }
+    if (g.velhas.length && g.okVelhas && g.solta) {
+      try {
+        const r = await munApi({ acao: 'apagar', token: g.token, ids: g.velhas.map(f => f._fid) });
+        if (!r.ok) throw new Error(/desconhecida/i.test(r.erro || '') ? 'o código da pasta é da versão antiga' : r.erro);
+        limpas.push(`${g.e.nome}: ${r.apagados} planilha(s) antiga(s) foram para a lixeira do Drive`);
+      } catch (x) { erros.push(`${g.e.nome}: não consegui apagar as planilhas antigas (${x.message})`); }
+    }
   }
   if (salvos.length) $('#loadMsg').insertAdjacentHTML('beforeend', `<div style="margin-top:6px">☁️ Histórico gravado na pasta da Secretaria: ${salvos.map(esc).join(', ')}. Na próxima carga ele vem junto automaticamente.</div>`);
+  if (limpas.length) $('#loadMsg').insertAdjacentHTML('beforeend', `<div style="margin-top:4px">🧹 ${limpas.map(esc).join('<br>🧹 ')} (já estão no histórico; dá para recuperar pela lixeira em até 30 dias).</div>`);
+  if (avisos.length) $('#loadMsg').insertAdjacentHTML('beforeend', `<div style="color:var(--warn-ink);margin-top:6px">${avisos.map(x => '⚠ ' + esc(x)).join('<br>')}</div>`);
   if (erros.length) $('#loadMsg').insertAdjacentHTML('beforeend', `<div style="color:var(--bad-ink);margin-top:6px">${erros.map(x => '⚠ ' + esc(x)).join('<br>')}</div>`);
 }
 $('#munBox').addEventListener('click', e => {
