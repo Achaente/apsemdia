@@ -300,14 +300,32 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
 .cbar .cb-hoje.acima{background:var(--bad-ink)}.cbar .cb-hoje.abaixo{background:var(--warn-ink)}
 .cbar .cb-sug{top:4px;bottom:4px;border:2px dashed var(--ink-2);border-left:0;border-radius:0 4px 4px 0;background:transparent}
 .ctbl td,.ctbl th{vertical-align:middle}
-/* painel: sub-abas */
-.subtabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px;padding:4px;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;width:fit-content;max-width:100%}
-.subtabs button{border:0;background:none;color:var(--ink-2);font:inherit;font-weight:650;padding:8px 14px;border-radius:9px;cursor:pointer}
-.subtabs button[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+/* painel: partes do painel (4 cartões lado a lado, no corpo da página) */
+.pnav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0 22px}
+.pnav button{display:flex;gap:12px;align-items:center;text-align:left;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer;box-shadow:var(--shadow);transition:border-color .15s,background .15s}
+.pnav button:hover{border-color:var(--brand)}
+.pnav .pi{font-size:24px;line-height:1;flex:none}
+.pnav .pt{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+.pnav .pt b{font-size:15px}.pnav .pt span{font-size:12.5px;color:var(--ink-2)}
+.pnav button[aria-selected="true"]{border-color:var(--brand);background:var(--brand-bg);box-shadow:inset 0 -3px 0 var(--brand)}
+@media (max-width:900px){.pnav{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pnsub .lead,#v-recepcao .lead{max-width:none}
+/* pasta da Secretaria */
+.munlist{display:grid;gap:4px;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px}
+.munrow{display:grid;grid-template-columns:minmax(0,1fr) auto 96px;gap:10px;align-items:center;padding:6px 8px;border-radius:8px}
+.munrow.on{background:var(--brand-bg)}
+.munrow input[type=password]{width:96px;padding:6px 8px;border:1px solid var(--line-2);border-radius:8px;background:var(--surface);color:inherit;font:inherit;letter-spacing:.2em;text-align:center}
+@media (max-width:560px){.munrow{grid-template-columns:minmax(0,1fr) 96px}.munrow>.small{display:none}}
+.g-acomp{grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:start}
+@media (max-width:900px){.g-acomp{grid-template-columns:minmax(0,1fr)}}
+.cargas{display:grid;gap:14px;margin-top:12px}
+.cargas .cg>b{display:block;font-size:26px;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
+.cargas .cg>span{display:block;font-size:13px;color:var(--ink-2);margin-top:2px}.cargas .cg>span b{color:var(--ink)}
 .tcards{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr))}
 .tcard h3{font-size:15px}.tcard.warn{border-color:var(--warn)}.tcard.bad{border-color:var(--bad)}
 .fbars{display:grid;gap:10px}
-.frow{display:grid;grid-template-columns:110px 1fr 150px;gap:10px;align-items:center}
+.frow{display:grid;grid-template-columns:110px minmax(120px,1fr) 200px;gap:12px;align-items:center}
+.frow .fv .small{white-space:nowrap}
 .frow .fl{display:flex;flex-direction:column;line-height:1.2}
 .ftrack{height:16px;background:var(--rest,#cbd5e1);border-radius:4px;overflow:hidden;position:relative}
 .ftrack .ffoi{position:absolute;left:0;top:0;bottom:0;background:var(--brand)}
@@ -392,7 +410,7 @@ html:has(#print-root .plista),html:has(#print-root .plista) body,#print-root:has
 .mapa .ft{font-size:6.5px;color:#333;margin-top:2px;display:flex;justify-content:space-between}
 /* ---- Recepção ---- */
 body.na-rec #emptyState,body.modo-acs #emptyState{display:none!important}
-body.modo-acs .tab:not([data-v="recepcao"]):not([data-v="bolsa"]):not([data-v="como"]),body.modo-acs #btnMask,body.modo-acs #btnCfg{display:none!important}
+body.modo-acs .tab:not([data-v="bolsa"]):not([data-v="como"]),body.modo-acs #btnMask,body.modo-acs #btnCfg{display:none!important}
 .seg{display:inline-flex;border:1px solid var(--line-2);border-radius:10px;overflow:hidden;background:var(--surface)}
 .seg button{border:0;background:transparent;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer;color:var(--ink-2);display:inline-flex;gap:6px;align-items:center}
 .seg button+button{border-left:1px solid var(--line-2)}
@@ -548,6 +566,7 @@ a.btn{text-decoration:none;color:inherit}
 <dialog id="dlgLoad">
   <div class="dlg-h"><h3 style="flex:1">Carregar planilhas do PEC</h3><button class="btn sm" data-close>✕</button></div>
   <div class="dlg-b">
+    <div id="munBox"></div>
     <label class="drop" id="drop">
       <input type="file" id="fileIn" multiple accept=".csv,.xlsx,.txt" hidden>
       <div style="font-size:28px;line-height:1">⤒</div>
@@ -569,6 +588,12 @@ a.btn{text-decoration:none;color:inherit}
   </div>
 </dialog>
 
+<dialog id="dlgMun">
+  <div class="dlg-h"><h3 style="flex:1">Pasta da Secretaria · configurar (uma vez)</h3><button class="btn sm" data-close>✕</button></div>
+  <div class="dlg-b" id="munCfgBody"></div>
+  <div class="dlg-f"><span class="sp"></span><button class="btn" data-close>Fechar</button></div>
+</dialog>
+
 <dialog id="dlgCfg">
   <div class="dlg-h"><h3 style="flex:1">Configurações</h3><button class="btn sm" data-close>✕</button></div>
   <div class="dlg-b" id="cfgBody"></div>
@@ -576,7 +601,7 @@ a.btn{text-decoration:none;color:inherit}
 </dialog>
 
 <dialog id="dlgRec">
-  <div class="dlg-h"><h3 style="flex:1">Recepção · conexão e links</h3><button class="btn sm" data-close>✕</button></div>
+  <div class="dlg-h"><h3 style="flex:1">Bolsa Família · planilha online e link da equipe</h3><button class="btn sm" data-close>✕</button></div>
   <div class="dlg-b" id="recCfgBody"></div>
   <div class="dlg-f"><span class="sp"></span><button class="btn" data-close>Fechar</button></div>
 </dialog>
@@ -618,7 +643,7 @@ a.btn{text-decoration:none;color:inherit}
    1) Cole tudo em Extensões › Apps Script (apague o que estiver lá) e salve.
    2) Escolha a função "configurar" no topo e clique em Executar (autorize com a conta da unidade).
    3) Implantar › Nova implantação › App da Web › Executar como: Eu › Quem pode acessar: Qualquer pessoa › Implantar.
-   4) Copie a URL do app da Web e cole no APS em Dia (aba Recepção › Conexão).
+   4) Copie a URL do app da Web e cole no APS em Dia (aba Bolsa Família › Planilha online e link).
    Guarda o mínimo: nome, CPF/CNS, micro área, tipo, observação curta e datas.
    Apaga sozinho: agendados 1 dia depois da data marcada; entregues/cancelados em 2 dias; em aberto em 3 meses.
    Aba "Bolsa": beneficiários e lançamentos do Bolsa Família por vigência; apagados 2 meses depois do fim da vigência. */
@@ -784,6 +809,109 @@ function tratar_(d) {
     gravar_(sh, itens);
     return { ok: true, papel: papel, v: novaVersao_(), itens: itens };
   } finally { lock.releaseLock(); }
+}
+</script>
+
+<script type="text/plain" id="gasMun">/* APS em Dia · Pasta do município — código para a conta Google da SECRETARIA (Google Apps Script)
+   Gerado pelo APS em Dia. Lê a pasta do Google Drive que tem UMA SUBPASTA POR EQUIPE e entrega os relatórios
+   do PEC só para quem digitar a SENHA DE 6 DÍGITOS daquela equipe. A pasta continua privada (ninguém recebe acesso a ela).
+   Como instalar (uma vez, com a conta da Secretaria):
+   1) Abra script.new › apague tudo o que estiver escrito › cole este código › 💾 Salvar.
+   2) No topo, escolha a função "configurar" e clique em Executar (autorize com a conta da Secretaria).
+      Ela cria a planilha "APS em Dia · Senhas das equipes" (link no Registro de execução) com uma senha por equipe.
+   3) Implantar › Nova implantação › ⚙ App da Web › Executar como: Eu › Quem pode acessar: Qualquer pessoa › Implantar.
+   4) Copie a URL do app da Web (termina em /exec) e cole no APS em Dia (Carregar planilhas › Pasta da Secretaria › Configurar).
+   Equipe nova na pasta? Rode "configurar" de novo: só a equipe nova ganha senha (as antigas não mudam).
+   Trocar ou bloquear uma senha: edite a planilha de senhas (coluna B = 6 dígitos; coluna C = SIM/NAO).
+   Segurança: 5 senhas erradas seguidas bloqueiam a equipe por 15 minutos; o acesso liberado vale por 6 horas. */
+const PASTA_ID = '__PASTA_ID__';
+const MUNICIPIO = '__MUNICIPIO__';
+const TENTATIVAS = 5, BLOQUEIO_S = 15 * 60, SESSAO_S = 6 * 60 * 60;
+const TIPOS_OK = /\.(csv|xlsx|txt)$/i;
+
+function configurar() {
+  const props = PropertiesService.getScriptProperties();
+  const pasta = DriveApp.getFolderById(PASTA_ID);
+  let ss = null; const id = props.getProperty('SENHAS_ID');
+  if (id) { try { ss = SpreadsheetApp.openById(id); } catch (e) { ss = null; } }
+  if (!ss) { ss = SpreadsheetApp.create('APS em Dia · Senhas das equipes'); props.setProperty('SENHAS_ID', ss.getId()); }
+  const sh = ss.getSheets()[0]; sh.setName('Senhas');
+  if (sh.getLastRow() === 0) { sh.appendRow(['Equipe (nome da pasta)', 'Senha (6 dígitos)', 'Liberada (SIM/NAO)', 'ID da pasta (não mexer)']); sh.setFrozenRows(1); }
+  sh.getRange('B:B').setNumberFormat('@');
+  const linhas = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues() : [];
+  const ids = {}; linhas.forEach(function (l) { ids[String(l[3])] = true; });
+  const novas = []; const it = pasta.getFolders();
+  while (it.hasNext()) { const f = it.next(); if (!ids[f.getId()]) novas.push([f.getName(), senha_(), 'SIM', f.getId()]); }
+  if (novas.length) sh.getRange(sh.getLastRow() + 1, 1, novas.length, 4).setValues(novas);
+  sh.autoResizeColumns(1, 4);
+  CacheService.getScriptCache().remove('equipes');
+  Logger.log('Planilha de senhas: ' + ss.getUrl());
+  Logger.log('Equipes na pasta: ' + (linhas.length + novas.length) + ' · novas agora: ' + novas.length);
+}
+function senha_() { const h = Utilities.getUuid().replace(/-/g, ''); return String(parseInt(h.slice(0, 12), 16) % 1000000).padStart(6, '0'); }
+function tabela_() {
+  const id = PropertiesService.getScriptProperties().getProperty('SENHAS_ID'); if (!id) throw new Error('Rode a função "configurar" primeiro.');
+  const sh = SpreadsheetApp.openById(id).getSheets()[0];
+  if (sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, 4).getDisplayValues().map(function (l) {
+    return { nome: String(l[0]).trim(), senha: String(l[1]).replace(/\D/g, '').padStart(6, '0'), liberada: !/^n/i.test(String(l[2]).trim()), id: String(l[3]).trim() };
+  }).filter(function (e) { return e.id; });
+}
+// arquivos da equipe: os da própria pasta; se não tiver, os da subpasta mais recente (ex.: a pasta de data criada pelo coletor)
+function arquivos_(pastaId) {
+  const ler = function (f) { const out = []; const it = f.getFiles();
+    while (it.hasNext()) { const a = it.next(); const mt = a.getMimeType();
+      if (TIPOS_OK.test(a.getName()) || mt === MimeType.GOOGLE_SHEETS) out.push({ id: a.getId(), nome: a.getName(), tam: a.getSize(), em: a.getLastUpdated().getTime(), gs: mt === MimeType.GOOGLE_SHEETS }); }
+    return out; };
+  const raiz = DriveApp.getFolderById(pastaId);
+  let fs = ler(raiz), de = '';
+  if (!fs.length) {
+    let melhor = null; const it = raiz.getFolders();
+    while (it.hasNext()) { const sub = it.next(); const l = ler(sub); if (!l.length) continue; const m = Math.max.apply(null, l.map(function (x) { return x.em; })); if (!melhor || m > melhor.m) melhor = { m: m, l: l, nome: sub.getName() }; }
+    if (melhor) { fs = melhor.l; de = melhor.nome; }
+  }
+  return { arquivos: fs, subpasta: de, em: fs.length ? Math.max.apply(null, fs.map(function (x) { return x.em; })) : 0 };
+}
+function resp_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function doGet() { return resp_({ ok: true, municipio: MUNICIPIO, app: 'apsemdia-municipio' }); }
+function doPost(e) {
+  try {
+    const d = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    const cache = CacheService.getScriptCache();
+    if (d.acao === 'equipes') {
+      const c = cache.get('equipes'); if (c) return resp_(JSON.parse(c));
+      const lista = tabela_().filter(function (t) { return t.liberada; }).map(function (t) { let em = 0; try { em = arquivos_(t.id).em; } catch (x) { } return { id: t.id, nome: t.nome, em: em }; });
+      const o = { ok: true, municipio: MUNICIPIO, equipes: lista };
+      try { cache.put('equipes', JSON.stringify(o), 600); } catch (x) { }
+      return resp_(o);
+    }
+    if (d.acao === 'abrir') {
+      const t = tabela_().filter(function (x) { return x.id === String(d.id || ''); })[0];
+      if (!t || !t.liberada) return resp_({ ok: false, erro: 'Equipe não encontrada ou bloqueada pela Secretaria.' });
+      if (cache.get('bloq:' + t.id)) return resp_({ ok: false, erro: 'Muitas senhas erradas para ' + t.nome + '. Espere 15 minutos.' });
+      if (String(d.senha || '').replace(/\D/g, '') !== t.senha) {
+        const n = Number(cache.get('f:' + t.id) || 0) + 1; cache.put('f:' + t.id, String(n), BLOQUEIO_S);
+        if (n >= TENTATIVAS) { cache.put('bloq:' + t.id, '1', BLOQUEIO_S); cache.remove('f:' + t.id); }
+        return resp_({ ok: false, erro: 'Senha incorreta para ' + t.nome + (n >= TENTATIVAS ? '. Bloqueado por 15 minutos.' : '.') });
+      }
+      cache.remove('f:' + t.id);
+      const token = Utilities.getUuid(); cache.put('tok:' + token, t.id, SESSAO_S);
+      const a = arquivos_(t.id);
+      return resp_({ ok: true, token: token, nome: t.nome, subpasta: a.subpasta, arquivos: a.arquivos });
+    }
+    if (d.acao === 'arquivo') {
+      const pid = cache.get('tok:' + String(d.token || '')); if (!pid) return resp_({ ok: false, erro: 'Acesso expirado: digite a senha de novo.' });
+      const ok = arquivos_(pid).arquivos.filter(function (x) { return x.id === String(d.fid || ''); })[0];
+      if (!ok) return resp_({ ok: false, erro: 'Arquivo não pertence a esta equipe.' });
+      let bytes, nome = ok.nome;
+      if (ok.gs) { // planilha Google: exporta como .xlsx
+        bytes = UrlFetchApp.fetch('https://docs.google.com/spreadsheets/d/' + ok.id + '/export?format=xlsx', { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } }).getContent();
+        if (!/\.xlsx$/i.test(nome)) nome += '.xlsx';
+      } else bytes = DriveApp.getFileById(ok.id).getBlob().getBytes();
+      return resp_({ ok: true, nome: nome, b64: Utilities.base64Encode(bytes) });
+    }
+    return resp_({ ok: false, erro: 'Ação desconhecida.' });
+  } catch (err) { return resp_({ ok: false, erro: String(err && err.message || err) }); }
 }
 </script>
 
@@ -1010,6 +1138,21 @@ function normMA(v) {
 }
 const maLabel = ma => ma === 'NI' ? 'Sem micro área' : ma === 'FA' ? 'Fora da área' : 'MA ' + ma;
 const acsDe = ma => (CFG.acs && CFG.acs[ma]) || '';
+// Situação de cada micro área (Configurações): 'acs' = ativa, tem ACS e visita; 'ubs' = cadastro feito pela UBS/enfermagem
+// só para completar o cidadão (sem ACS, sem visita); 'off' = não existe (erro no PEC). Nos dois últimos casos a pessoa conta
+// como SEM micro área em todas as análises (p.ma = 'NI'); o código que está no PEC fica em p.maPec e o motivo em p.maObs.
+const MA_ST = { acs: 'Ativa · tem ACS', ubs: 'Da UBS · sem ACS, sem visita', off: 'Não existe · desativar' };
+const maStatus = ma => (!ma || ma === 'NI' || ma === 'FA') ? '' : ((CFG.maSt && CFG.maSt[ma]) || 'acs');
+const maShow = p => p.maObs ? `Sem micro área (${maLabel(p.maPec)} ${p.maObs === 'ubs' ? 'da UBS' : 'não existe'})` : maLabel(p.ma);
+const maPecTxt = p => p && p.maObs ? `no PEC: ${maLabel(p.maPec)}${p.maObs === 'ubs' ? ' (da UBS)' : ' (não existe)'}` : '';
+function maSemAcsTxt() {
+  if (!BASE) return '';
+  if (maSemAcsTxt._b === BASE) return maSemAcsTxt._t;
+  const c = {}; BASE.pessoas.forEach(p => { if (p.vinc && p.maObs) c[p.maPec] = (c[p.maPec] || 0) + 1; });
+  const parte = st => { const ks = Object.keys(c).filter(m => maStatus(m) === st).sort(); return ks.length ? `${ks.map(maLabel).join(', ')} ${st === 'ubs' ? 'da UBS' : 'inexistente' + (ks.length > 1 ? 's' : '')} (${nf(ks.reduce((s, k) => s + c[k], 0))})` : ''; };
+  const t = [parte('ubs'), parte('off')].filter(Boolean).join(' e ');
+  maSemAcsTxt._b = BASE; maSemAcsTxt._t = t ? ' · inclui ' + t : ''; return maSemAcsTxt._t;
+}
 // "dias + meses desde" -> data aproximada do evento
 function dataDesde(o, dk, mk, ref) { const d = num(o[dk]), m = num(o[mk]); if (d == null && m == null) return null; return addDays(addMonths(ref, -(m || 0)), -(d || 0)); }
 
@@ -1053,6 +1196,8 @@ function construirBase() {
       p.src[k] = r;
     }
   }
+  // 2.2b micro área da UBS (sem ACS) ou inexistente: a pessoa conta como sem micro área
+  for (const p of pessoas) { p.maPec = p.ma; const st = maStatus(p.ma); if (st && st !== 'acs') { p.ma = 'NI'; p.maObs = st; } }
   // 2.3 atendimentos
   for (const p of pessoas) {
     p.nomeN = nkey(p.nome);
@@ -1605,7 +1750,7 @@ function renderPainel() {
   const p2 = v => v.toFixed(1).replace('.', ',');
   const prof = [CFG.enfermeira && '<span style="white-space:nowrap">Enfermagem: <b>' + esc(CFG.enfermeira) + '</b></span>', CFG.medico && '<span style="white-space:nowrap">Medicina: <b>' + esc(CFG.medico) + '</b></span>', CFG.recepcionista && '<span style="white-space:nowrap">Recepção: <b>' + esc(CFG.recepcionista) + '</b></span>'].filter(Boolean);
   const nInc = inc.filter(x => x.id !== 'teste' && x.n).length;
-  const listaMini = l => `<div class="tablewrap"><table class="minitbl"><thead><tr><th>Nome</th><th>Nascimento</th><th>Micro área</th><th>Cadastro atualizado</th><th>Origem</th></tr></thead><tbody>${l.map(p => `<tr><td class="pn">${esc(nomeShow(p.nome))}</td><td>${fmt(p.nasc)}</td><td>${esc(maLabel(p.ma))}</td><td>${fmt(p.atualizacao)}</td><td>${esc(p.origem || '—')}</td></tr>`).join('')}</tbody></table></div>`;
+  const listaMini = l => `<div class="tablewrap"><table class="minitbl"><thead><tr><th>Nome</th><th>Nascimento</th><th>Micro área</th><th>Cadastro atualizado</th><th>Origem</th></tr></thead><tbody>${l.map(p => `<tr><td class="pn">${esc(nomeShow(p.nome))}</td><td>${fmt(p.nasc)}</td><td>${esc(maShow(p))}</td><td>${fmt(p.atualizacao)}</td><td>${esc(p.origem || '—')}</td></tr>`).join('')}</tbody></table></div>`;
   const conds = [['has', 'Hipertensos'], ['dm', 'Diabéticos'], ['gestante', 'Gestantes'], ['puerpera', 'Puérperas'], ['crianca', 'Crianças < 2 anos'], ['idoso', 'Pessoas idosas'], ['mulher', 'Mulheres 9–69 anos'], ['bucal', 'Saúde bucal (atendidos)']];
 
   painelShell(); renderTerritorio(); renderAcomp(); renderCadastros();
@@ -1711,7 +1856,7 @@ function renderAlertas() {
   const B = BASE, ref = B.ref, P = B.pessoas;
   const pend = (p, c) => (p.conds[c] ? p.conds[c].items.filter(i => i.status !== 'ok') : []);
   const li = (s, txt) => `<li>${stTag(s, s === 'ok' ? 'OK' : ST[s][1])}<span>${txt}</span></li>`;
-  const quem = p => `<div class="meta">${esc(maLabel(p.ma))}${acsDe(p.ma) ? ' · ACS ' + esc(acsDe(p.ma)) : ''} · ${esc(idadeTxt(p.nasc, ref))}</div>`;
+  const quem = p => `<div class="meta">${esc(maShow(p))}${acsDe(p.ma) ? ' · ACS ' + esc(acsDe(p.ma)) : ''} · ${esc(idadeTxt(p.nasc, ref))}</div>`;
   const btnF = p => `<button class="btn sm" data-ficha="${p.id}">Abrir ficha</button>`;
   const card = (p, cor, body, excl) => `<div class="acard ${cor}"><div class="row"><h4 class="pn">${esc(nomeShow(p.nome))}</h4><span class="sp"></span>${btnF(p)}</div>${quem(p)}${body}${excl ? outrasHTML(p, excl) : ''}</div>`;
   const grupos = [];
@@ -1761,13 +1906,13 @@ function renderAlertas() {
   // 10. gestações não encerradas
   const nenc = P.filter(p => p.puerp && !p.puerp.ativo);
   grupos.push({ ic: '📝', cor: 'blu', t: 'Gestações com DPP vencida há mais de 42 dias', d: 'Provável falta de registro do desfecho no PEC. Confirmar o parto e encerrar a gestação.', itens: nenc.map(p => card(p, 'blu', `<div class="meta">DPP ${fmt(p.gest.dpp)} · ${p.puerp.dias} dias atrás</div>`, null)) });
-  // 10b. recepção: resultados a entregar e pedidos de pessoas desta equipe (planilha online da unidade)
+  // 10b. recepção: entregas e pedidos de pessoas desta equipe (gravados no computador da recepção)
   const RM = recDaPessoa();
   const recP = P.filter(p => RM.has(p.id)).sort((a, b) => RM.get(b.id).some(o => o.fila === 'entrega') - RM.get(a.id).some(o => o.fila === 'entrega') || a.ma.localeCompare(b.ma));
-  grupos.push({ ic: '🛎️', cor: 'blu', t: 'Recepção: resultados a entregar e pedidos', d: recOn() ? 'Vem sozinho da aba Recepção. O ACS pode avisar na visita; a ficha de Busca Ativa também mostra.' : 'Conecte este aparelho à Recepção (aba Recepção) para os resultados e pedidos aparecerem aqui.', itens: recP.map(p => card(p, 'blu', `<ul>${RM.get(p.id).map(o => `<li><span>${esc(recTxt(o))}</span></li>`).join('')}</ul>`, null)) });
+  grupos.push({ ic: '🛎️', cor: 'blu', t: 'Recepção: entregas e pedidos', d: 'Vem sozinho da aba Recepção deste computador. O ACS pode avisar na visita; a ficha de Busca Ativa também mostra.', itens: recP.map(p => card(p, 'blu', `<ul>${RM.get(p.id).map(o => `<li><span>${esc(recTxt(o))}</span></li>`).join('')}</ul>`, null)) });
   // 11. cadastros duplicados
   const dups = gruposDuplicados(B);
-  grupos.push({ ic: '👥', cor: 'blu', t: 'Cadastros duplicados', d: 'Mesmo nome e data de nascimento, ou mesmo CPF/CNS. Unificar os cadastros no PEC (o histórico fica dividido entre eles).', itens: dups.map(gp => `<div class="acard blu"><div class="row"><h4 class="pn">${esc(nomeShow(gp.pessoas[0].nome))}</h4></div><div class="meta">${gp.pessoas.length} cadastros · ${esc(gp.motivo)}</div><ul>${gp.pessoas.map(p => `<li><span class="chip">${esc(maLabel(p.ma))}</span><span><span class="pn">${esc(nomeShow(p.nome))}</span> · nasc. ${fmt(p.nasc)} · <span class="pii">${esc(pii(docFmt(p)))}</span><br><span class="muted">cadastro atualizado em ${fmt(p.atualizacao)} · origem ${esc(p.origem || '—')}</span></span></li>`).join('')}</ul></div>`) });
+  grupos.push({ ic: '👥', cor: 'blu', t: 'Cadastros duplicados', d: 'Mesmo nome e data de nascimento, ou mesmo CPF/CNS. Unificar os cadastros no PEC (o histórico fica dividido entre eles).', itens: dups.map(gp => `<div class="acard blu"><div class="row"><h4 class="pn">${esc(nomeShow(gp.pessoas[0].nome))}</h4></div><div class="meta">${gp.pessoas.length} cadastros · ${esc(gp.motivo)}</div><ul>${gp.pessoas.map(p => `<li><span class="chip">${esc(maShow(p))}</span><span><span class="pn">${esc(nomeShow(p.nome))}</span> · nasc. ${fmt(p.nasc)} · <span class="pii">${esc(pii(docFmt(p)))}</span><br><span class="muted">cadastro atualizado em ${fmt(p.atualizacao)} · origem ${esc(p.origem || '—')}</span></span></li>`).join('')}</ul></div>`) });
   // 12. micro área com código suspeito
   const inc = inconsistencias(B).find(x => x.id === 'ma');
   grupos.push({ ic: '🗺️', cor: 'blu', t: 'Micro área com código suspeito (até 5 cadastros)', d: 'Provável erro de digitação. Corrigir a micro área no cadastro individual/domiciliar.', itens: inc.lista.map(p => card(p, 'blu', `<div class="meta">Código digitado: <b>${esc(p.ma)}</b> · nasc. ${fmt(p.nasc)} · cadastro atualizado em ${fmt(p.atualizacao)} · origem ${esc(p.origem || '—')}</div>`, null)) });
@@ -1830,7 +1975,7 @@ function fbarHTML(id) {
     <div class="fld"><label>Micro área</label><select data-f="ma"><option value="todas">Todas</option>${mas.map(m => `<option value="${esc(m)}" ${sel(F.ma, m)}>${esc(maLabel(m))}${acsDe(m) ? ' · ' + esc(acsDe(m)) : ''}</option>`).join('')}</select></div>
     <div class="fld"><label>Condições com pendência</label><select data-f="minConds">${[1, 2, 3].map(n => `<option value="${n}" ${sel(+F.minConds, n)}>${n === 1 ? 'Qualquer (1 ou mais)' : n + ' ou mais condições'}</option>`).join('')}</select></div>
     <div class="fld"><label>Itens na situação escolhida</label><select data-f="minItens">${[1, 2, 3, 4, 5, 6, 8].map(n => `<option value="${n}" ${sel(+F.minItens, n)}>${n === 1 ? '1 ou mais' : n + ' ou mais'}</option>`).join('')}</select></div>
-    <div class="fld"><label>Recepção · entrega de resultado</label><select data-f="rec">${[['', 'Não filtrar'], ['qualquer', 'Qualquer item na recepção']].map(([v, t]) => `<option value="${v}" ${sel(F.rec, v)}>${t}</option>`).join('')}<optgroup label="Entrega de resultado">${[['entrega', 'Qualquer resultado a entregar'], ...TIPOS_ENT.map(t => ['ent:' + t, t])].map(([v, t]) => `<option value="${esc(v)}" ${sel(F.rec, v)}>${esc(t)}</option>`).join('')}</optgroup><optgroup label="Pedidos">${[['pedido', 'Aguardando agendamento'], ['agendado', 'Consulta/receita agendada']].map(([v, t]) => `<option value="${v}" ${sel(F.rec, v)}>${t}</option>`).join('')}</optgroup></select></div>
+    <div class="fld"><label>Recepção · entregas</label><select data-f="rec">${[['', 'Não filtrar'], ['qualquer', 'Qualquer item na recepção']].map(([v, t]) => `<option value="${v}" ${sel(F.rec, v)}>${t}</option>`).join('')}<optgroup label="Entregas">${[['entrega', 'Qualquer item a entregar'], ...TIPOS_ENT.map(t => ['ent:' + t, t])].map(([v, t]) => `<option value="${esc(v)}" ${sel(F.rec, v)}>${esc(t)}</option>`).join('')}</optgroup><optgroup label="Pedidos">${[['pedido', 'Aguardando agendamento'], ['agendado', 'Consulta/receita agendada']].map(([v, t]) => `<option value="${v}" ${sel(F.rec, v)}>${t}</option>`).join('')}</optgroup></select></div>
     <div class="fld"><label>Buscar nome ou CPF</label><input type="search" data-f="q" value="${esc(F.q)}" placeholder="Parte do nome ou do CPF"></div>
     <div class="fld"><label>Ordenar por</label><select data-f="ordem">${[['prioridade', 'Prioridade (mais pendências)'], ['ma', 'Micro área'], ['endereco', 'Micro área e endereço (rota)'], ['nome', 'Nome']].map(([v, t]) => `<option value="${v}" ${sel(F.ordem, v)}>${t}</option>`).join('')}</select></div>
    </div>
@@ -1842,7 +1987,7 @@ function fbarHTML(id) {
       <button class="pbtn" data-preset="hasdm">HAS + DM atrasados</button>
       <button class="pbtn" data-preset="muitos">3+ itens atrasados</button>
       <button class="pbtn" data-preset="alerta">Vencem em ${AL()} dias</button>
-      <button class="pbtn" data-preset="entregas">📦 Resultados a entregar${recOn() ? '' : ' (conecte a Recepção)'}</button>
+      <button class="pbtn" data-preset="entregas">📦 Entregas na recepção</button>
       <button class="pbtn" data-preset="limpar">Limpar</button>
     </div>
    </div></div>`;
@@ -1876,14 +2021,14 @@ function refreshLists(focusEl) {
 function filtroResumo() {
   const s = { atrasado: 'atrasados', alerta: 'em alerta', pendente: 'atrasados ou em alerta', emdia: 'em dia', todas: 'em qualquer situação' }[F.sit];
   const parts = [F.cond === 'todas' ? 'todos os indicadores' : REGRAS[F.cond].nome + (F.item !== 'todos' ? ' · ' + REGRAS[F.cond].itens.find(i => i.id === F.item).nome : ''), 'itens ' + s];
-  if (F.rec) parts.unshift('recepção: ' + ({ qualquer: 'qualquer item', entrega: 'resultado a entregar', pedido: 'pedido aguardando agendamento', agendado: 'agendado' }[F.rec] || 'entrega de ' + F.rec.slice(4)));
+  if (F.rec) parts.unshift('recepção: ' + ({ qualquer: 'qualquer item', entrega: 'item a entregar', pedido: 'pedido aguardando agendamento', agendado: 'agendado' }[F.rec] || 'entrega de ' + F.rec.slice(4)));
   if (F.ma !== 'todas') parts.push(maLabel(F.ma)); if (F.hasdm) parts.push('HAS e DM simultâneos'); else if (F.minConds > 1) parts.push(F.minConds + '+ condições'); if (F.minItens > 1) parts.push(F.minItens + '+ itens'); if (F.q) parts.push('busca "' + F.q + '"');
   return parts.join(' · ');
 }
 // Lista única da equipe (A4 paisagem): nome, CPF, nascimento, endereço, telefone, micro área, ACS e pendências
 function listaHTML(res) {
   const rows = res.map((x, k) => { const p = x.p; const pend = {}; x.a.forEach(i => (pend[i.cond] = pend[i.cond] || []).push((i.status === 'alerta' ? '!' : '') + nomeCurto(i.nome)));
-    return `<tr><td><b>${esc(p.nome)}</b><div class="sub">${esc(docFmt(p))}</div></td><td>${esc(endCurto(p.endereco) || '—')}</td><td>${esc(telFmt(p))}</td><td><b>${esc(maLabel(p.ma))}</b><div class="sub">${esc(acsDe(p.ma) || '—')}</div></td><td>${(x.rec || []).map(o => '<b>' + esc(recTxt(o, true)) + '</b>; ').join('')}${Object.entries(pend).map(([c, l]) => `<b>${esc(REGRAS[c].curto)}:</b> ${esc(l.join(', '))}`).join('; ')}</td><td>☐</td></tr>`; }).join('');
+    return `<tr><td><b>${esc(p.nome)}</b><div class="sub">${esc(docFmt(p))}</div></td><td>${esc(endCurto(p.endereco) || '—')}</td><td>${esc(telFmt(p))}</td><td><b>${esc(maShow(p))}</b><div class="sub">${esc(acsDe(p.ma) || '—')}</div></td><td>${(x.rec || []).map(o => '<b>' + esc(recTxt(o, true)) + '</b>; ').join('')}${Object.entries(pend).map(([c, l]) => `<b>${esc(REGRAS[c].curto)}:</b> ${esc(l.join(', '))}`).join('; ')}</td><td>☐</td></tr>`; }).join('');
   return `<section class="plista"><div class="ph"><div><h1>Lista de busca ativa · ${esc(equipeNome())}</h1>${esc([BASE.meta.unidade, BASE.meta.municipio].filter(Boolean).join(' · '))}</div><div style="text-align:right">Dados de ${fmt(BASE.ref)} · ${nf(res.length)} pessoa(s)<br>Filtro: ${esc(filtroResumo())}</div></div>
   <table><thead><tr><th>Nome · CPF / CNS</th><th>Endereço</th><th>Telefone</th><th>Micro área · ACS</th><th>Pendências (! = em alerta)</th><th>Feito</th></tr></thead><tbody>${rows}</tbody></table>
   <div class="foot">Documento com dados pessoais e de saúde (LGPD — Lei 13.709/2018). Uso exclusivo da equipe; não deixar exposto e descartar de forma segura. · APS em Dia</div></section>`;
@@ -1909,7 +2054,7 @@ function renderFiltros() {
     <tbody>${res.slice(0, LIM_FIL).map(x => `<tr>
       <td><div class="nm pn">${esc(nomeShow(x.p.nome))}</div><div class="pii">${esc(pii(docFmt(x.p)))} · ${esc(idadeTxt(x.p.nasc, ref))}</div></td>
       <td class="pii" style="max-width:280px">${esc(pii(endCurto(x.p.endereco) || 'sem endereço'))}<br>${esc(pii(telFmt(x.p)))}</td>
-      <td>${esc(maLabel(x.p.ma))}${acsDe(x.p.ma) ? `<div class="pii">${esc(acsDe(x.p.ma))}</div>` : ''}</td>
+      <td>${esc(maShow(x.p))}${acsDe(x.p.ma) ? `<div class="pii">${esc(acsDe(x.p.ma))}</div>` : ''}</td>
       <td><div class="its">${x.p.condList.map(condChip).join('')}</div></td>
       <td class="n" style="color:var(--bad-ink);font-weight:700">${x.atr || ''}</td><td class="n" style="color:var(--warn-ink);font-weight:700">${x.al || ''}</td>
       <td><div class="its">${(x.rec || []).map(o => `<span class="chip rchip" data-tip="${esc(recTxt(o))}">${esc(recTxt(o, true))}</span>`).join('')}${x.a.slice(0, 6).map(i => `<span data-tip="${esc(condNome(i.cond))} · ${esc(i.nome)}\n${esc(i.detalhe)}\nÚltimo registro: ${esc(i.reg)}">${stTag(i.status, esc(REGRAS[i.cond].curto + ': ' + nomeCurto(i.nome)))}</span>`).join('')}${x.a.length > 6 ? `<span class="chip">+${x.a.length - 6}</span>` : ''}</div></td>
@@ -2121,7 +2266,7 @@ function analiseCadastros() {
 function renderCadastros() {
   const root = $('#pn-cad'); if (!root || !BASE) return;
   const A = analiseCadastros(), ref = BASE.ref;
-  const listaMini = l => `<div class="tablewrap"><table class="minitbl"><thead><tr><th>Nome</th><th>Nascimento</th><th>Micro área</th><th>Cadastro atualizado</th><th>Origem</th></tr></thead><tbody>${l.map(p => `<tr><td class="pn">${esc(nomeShow(p.nome))}</td><td>${fmt(p.nasc)}</td><td>${esc(maLabel(p.ma))}</td><td>${fmt(p.atualizacao)}</td><td>${esc(p.origem || '—')}</td></tr>`).join('')}</tbody></table></div>`;
+  const listaMini = l => `<div class="tablewrap"><table class="minitbl"><thead><tr><th>Nome</th><th>Nascimento</th><th>Micro área</th><th>Cadastro atualizado</th><th>Origem</th></tr></thead><tbody>${l.map(p => `<tr><td class="pn">${esc(nomeShow(p.nome))}</td><td>${fmt(p.nasc)}</td><td>${esc(maShow(p))}</td><td>${fmt(p.atualizacao)}</td><td>${esc(p.origem || '—')}</td></tr>`).join('')}</tbody></table></div>`;
   const nInc = A.inc.filter(x => x.id !== 'teste' && x.n).length;
   const nEnd = [...A.porMA.values()].reduce((s, g) => s + g.itens.length, 0);
   const nSemEnd = [...A.porMA.values()].reduce((s, g) => s + g.itens.filter(i => i.tipo === 'sem').length, 0);
@@ -2157,7 +2302,7 @@ function renderCadastros() {
   <p class="small muted">O ACS atualiza o cadastro individual e o domiciliar na visita. Cadastro parado há mais de 24 meses pode deixar de contar no vínculo da equipe.</p>
 
   <details class="acc mt" id="det-dup" ${A.dups.length ? 'open' : ''}><summary>${chev}<h3>Possíveis cadastros duplicados</h3><span class="chip">${nf(A.dups.length)} grupos</span><span class="sp"></span><span class="small muted">unificar no PEC</span></summary><div class="body">
-    ${A.dups.length ? `<div class="tablewrap"><table class="minitbl"><thead><tr><th>Grupo</th><th>Nome</th><th>Nascimento</th><th>CPF/CNS</th><th>Micro área</th><th>Cadastro atualizado</th></tr></thead><tbody>${A.dups.map((gp, i) => gp.pessoas.map((p, j) => `<tr${j === 0 && i ? ' style="border-top:2px solid var(--line-2)"' : ''}><td>${j === 0 ? `<b>${i + 1}</b><div class="small muted">${esc(gp.motivo)}</div>` : ''}</td><td class="pn">${esc(nomeShow(p.nome))}</td><td>${fmt(p.nasc)}</td><td class="pii">${esc(pii(docFmt(p)))}</td><td>${esc(maLabel(p.ma))}</td><td>${fmt(p.atualizacao)}</td></tr>`).join('')).join('')}</tbody></table></div>` : '<div class="empty">✓ Nenhum duplicado encontrado.</div>'}
+    ${A.dups.length ? `<div class="tablewrap"><table class="minitbl"><thead><tr><th>Grupo</th><th>Nome</th><th>Nascimento</th><th>CPF/CNS</th><th>Micro área</th><th>Cadastro atualizado</th></tr></thead><tbody>${A.dups.map((gp, i) => gp.pessoas.map((p, j) => `<tr${j === 0 && i ? ' style="border-top:2px solid var(--line-2)"' : ''}><td>${j === 0 ? `<b>${i + 1}</b><div class="small muted">${esc(gp.motivo)}</div>` : ''}</td><td class="pn">${esc(nomeShow(p.nome))}</td><td>${fmt(p.nasc)}</td><td class="pii">${esc(pii(docFmt(p)))}</td><td>${esc(maShow(p))}</td><td>${fmt(p.atualizacao)}</td></tr>`).join('')).join('')}</tbody></table></div>` : '<div class="empty">✓ Nenhum duplicado encontrado.</div>'}
   </div></details>
 
   <details class="acc" id="det-corr"><summary>${chev}<h3>Todos os erros de cadastro</h3><span class="chip" style="color:var(--bad-ink)">${nInc} tipos de erro</span><span class="sp"></span><span class="small muted">corrija no PEC e exporte de novo</span></summary><div class="body">
@@ -2167,16 +2312,16 @@ function renderCadastros() {
     </div></div>`).join('')}
   </div></details>`;
   $$('[data-cadlista]', root).forEach(b => b.onclick = () => { const m = b.dataset.cadlista, g = A.porMA.get(m);
-    listaTerritorio(`Conferir: endereço da ${maLabel(m)}${acsDe(m) ? ' · ACS ' + acsDe(m) : ''}`, g.itens.map(i => ({ p: i.p, rua: i.quadra, obs: i.quadra + (i.tipo === 'sem' ? ' · hoje sem MA' : ' · hoje na ' + maLabel(i.p.ma)) }))); });
+    listaTerritorio(`Conferir: endereço da ${maLabel(m)}${acsDe(m) ? ' · ACS ' + acsDe(m) : ''}`, g.itens.map(i => ({ p: i.p, rua: i.quadra, obs: i.quadra + (i.tipo === 'sem' ? ' · hoje sem MA' + (i.p.maObs ? ' (' + maPecTxt(i.p) + ')' : '') : ' · hoje na ' + maLabel(i.p.ma)) }))); });
   $$('[data-desat]', root).forEach(b => b.onclick = () => { const m = b.dataset.desat; listaTerritorio(`Atualizar cadastro · ${maLabel(m)}${acsDe(m) ? ' · ACS ' + acsDe(m) : ''}`, A.desat.get(m).a12.map(p => ({ p, rua: ruaNome(p.endereco), obs: 'última atualização ' + (p.atualizacao ? fmt(p.atualizacao) : 'sem data') }))); });
 }
 
 /* ---------- PAINEL: sub-abas Indicadores · Territorialização · Acompanhamento dos ACS ---------- */
 let PN_SUB = 'ind'; try { PN_SUB = localStorage.getItem('apsemdia.pnsub') || 'ind'; } catch (e) { }
-const PN_SUBS = [['ind', '📊 Indicadores'], ['ter', '🗺️ Territorialização'], ['acomp', '👥 Acompanhamento dos ACS'], ['cad', '🗂️ Cadastros']];
+const PN_SUBS = [['ind', '📊', 'Indicadores', 'Notas e boas práticas'], ['ter', '🗺️', 'Territorialização', 'Pessoas por ACS'], ['acomp', '👥', 'Acompanhamento dos ACS', 'Visitas, cadastro e consultas'], ['cad', '🗂️', 'Cadastros', 'O que corrigir no PEC']];
 function painelShell() {
   const root = $('#v-painel');
-  if (!root.querySelector('#pn-cad')) root.innerHTML = `<div class="subtabs" role="tablist" aria-label="Partes do painel">${PN_SUBS.map(([k, t]) => `<button role="tab" data-pn="${k}">${t}</button>`).join('')}</div><div id="pn-ind" class="pnsub"></div><div id="pn-ter" class="pnsub"></div><div id="pn-acomp" class="pnsub"></div><div id="pn-cad" class="pnsub"></div>`;
+  if (!root.querySelector('#pn-cad')) root.innerHTML = `<nav class="pnav" role="tablist" aria-label="Partes do painel">${PN_SUBS.map(([k, i, t, d]) => `<button role="tab" data-pn="${k}"><span class="pi" aria-hidden="true">${i}</span><span class="pt"><b>${t}</b><span>${d}</span></span></button>`).join('')}</nav><div id="pn-ind" class="pnsub"></div><div id="pn-ter" class="pnsub"></div><div id="pn-acomp" class="pnsub"></div><div id="pn-cad" class="pnsub"></div>`;
   mostrarSub();
 }
 function mostrarSub() {
@@ -2258,7 +2403,7 @@ const ruasTxt = (arr, max = 6) => arr.slice(0, max).map(([r, n]) => `${esc(r)} <
 // lista nominal (A4) para o ACS atualizar o cadastro: dados pessoais, uso exclusivo da equipe
 function listaTerritorio(titulo, itens) {
   const m = MASK; MASK = false;
-  const rows = itens.slice().sort((a, b) => (a.rua || '').localeCompare(b.rua || '') || a.p.dom.localeCompare(b.p.dom)).map(x => `<tr><td><b>${esc(x.p.nome)}</b><div class="sub">${esc(docFmt(x.p))} · nasc. ${fmt(x.p.nasc)}</div></td><td>${esc(endCurto(x.p.endereco) || '—')}</td><td>${esc(telFmt(x.p))}</td><td>${esc(x.obs || '')}</td><td>☐</td></tr>`).join('');
+  const rows = itens.slice().sort((a, b) => (a.rua || '').localeCompare(b.rua || '') || a.p.dom.localeCompare(b.p.dom)).map(x => `<tr><td><b>${esc(x.p.nome)}</b><div class="sub">${esc(docFmt(x.p))} · nasc. ${fmt(x.p.nasc)}</div></td><td>${esc(endCurto(x.p.endereco) || '—')}</td><td>${esc(telFmt(x.p))}</td><td>${esc([x.obs, x.p.maObs && !String(x.obs || '').includes('no PEC') ? maPecTxt(x.p) : ''].filter(Boolean).join(' · '))}</td><td>☐</td></tr>`).join('');
   $('#print-root').innerHTML = `<section class="plista"><div class="ph"><div><h1>${esc(titulo)}</h1>${esc(equipeNome())} · ${esc(BASE.meta.unidade || '')}</div><div style="text-align:right">Dados de ${fmt(BASE.ref)} · ${nf(itens.length)} pessoa(s)<br>Conferir no território e corrigir a micro área no cadastro do PEC</div></div>
     <table><thead><tr><th>Nome · CPF/CNS</th><th>Endereço</th><th>Telefone</th><th>Observação</th><th>Feito</th></tr></thead><tbody>${rows}</tbody></table>
     <div class="foot">Documento com dados pessoais e de saúde (LGPD — Lei 13.709/2018). Uso exclusivo da equipe; descartar de forma segura. · APS em Dia</div></section>`;
@@ -2289,7 +2434,7 @@ function renderTerritorio() {
   <p class="lead">Quantas pessoas cada ACS acompanha e <b>para qual ACS vai cada pessoa sem micro área</b>. A sugestão nunca passa do limite da micro área.</p>
   <div class="kpis">
     <div class="card kpi mini"><div class="lbl">Vinculados</div><div class="val">${nf(A.V.length)}</div><div class="sub">${nf(A.linhas.length)} micro áreas com ACS</div></div>
-    <div class="card kpi mini"><div class="lbl">Sem micro área</div><div class="val" style="color:var(--bad-ink)">${nf(A.semMA.length)}</div><div class="sub">${pct(A.semMA.length, A.V.length)}% · meta até 5% · fora da área: ${nf(A.fora.length)}</div></div>
+    <div class="card kpi mini"><div class="lbl">Sem micro área</div><div class="val" style="color:var(--bad-ink)">${nf(A.semMA.length)}</div><div class="sub">${pct(A.semMA.length, A.V.length)}% · meta até 5% · fora da área: ${nf(A.fora.length)}${maSemAcsTxt()}</div></div>
     <div class="card kpi mini"><div class="lbl">Média por ACS</div><div class="val" style="color:${A.media < P.min ? 'var(--warn-ink)' : A.media > P.max ? 'var(--bad-ink)' : 'var(--ok-ink)'}">${f0(A.media)}</div><div class="sub">com todos distribuídos · faixa ${f0(P.min)}–${f0(P.max)}</div></div>
     <div class="card kpi mini" data-tip="Regra federal: no máximo 750 pessoas por ACS. ${nf(A.V.length)} ÷ 750 = ${A.acsFederal} ACS para cobrir 100%."><div class="lbl">ACS indicados</div><div class="val">${A.acsFederal}${A.idealMax > A.acsFederal ? '–' + A.idealMax : ''}</div><div class="sub">hoje ${A.linhas.length} · mínimo federal ${A.acsFederal} (750 por ACS)</div></div>
   </div>
@@ -2357,7 +2502,7 @@ function renderAcomp() {
   // semáforo de cada coluna (mesma régua para todos os ACS)
   const cor = (v, bom, ruim, menorMelhor) => { if (v == null) return ''; const ok = menorMelhor ? v <= bom : v >= bom, mal = menorMelhor ? v >= ruim : v <= ruim; return ok ? 'ok' : mal ? 'atrasado' : 'alerta'; };
   const cel = (num, den, bom, ruim, menor, tip) => { if (!den) return '<td class="n muted">—</td>'; const v = Math.round(num / den * 100); return `<td class="n" data-tip="${esc(tip)}">${stTag(cor(v, bom, ruim, menor), v + '%')}<div class="small muted">${nf(num)} de ${nf(den)}</div></td>`; };
-  const linha = (m, g, tot) => `<tr${tot ? ' class="tot"' : ''}><td><b>${esc(m === '__eq' ? 'Equipe' : maLabel(m))}</b>${m !== '__eq' && m !== 'NI' ? `<div class="small muted">${esc(acsDe(m) || 'ACS não informado')}</div>` : m === 'NI' ? '<div class="small muted">nenhum ACS</div>' : ''}</td>
+  const linha = (m, g, tot) => `<tr${tot ? ' class="tot"' : ''}><td><b>${esc(m === '__eq' ? 'Equipe' : maLabel(m))}</b>${m !== '__eq' && m !== 'NI' ? `<div class="small muted">${esc(acsDe(m) || 'ACS não informado')}</div>` : m === 'NI' ? `<div class="small muted">nenhum ACS${maSemAcsTxt()}</div>` : ''}</td>
       <td class="n">${nf(g.n)}<div class="small muted">${nf(g.doms.size)} casas</div></td>
       ${cel(g.cad, g.n, 80, 50, false, 'Cadastro individual atualizado nos últimos 12 meses (o ACS atualiza na visita)')}
       ${cel(g.casas90.size, g.casasInfo.size, 70, 40, false, 'Casas com visita registrada nos últimos 90 dias, entre as casas que aparecem nos relatórios')}
@@ -2375,27 +2520,28 @@ function renderAcomp() {
     return `<div class="frow" data-tip="${FAIXAS_ID[i][0]} (${FAIXAS_ID[i][1]}): ${nf(n)} pessoas\n${nf(foi)} foram à UBS em 12 meses (${pc}%)\ncom médico: ${nf(med)} · com enfermagem: ${nf(enf)}">
       <div class="fl"><b>${FAIXAS_ID[i][0]}</b><span class="small muted">${FAIXAS_ID[i][1]}</span></div>
       <div class="ftrack"><span class="ffoi" style="width:${n ? foi / n * 100 : 0}%"></span></div>
-      <div class="fv"><b>${pc}%</b> <span class="small muted">${nf(foi)} de ${nf(n)}</span><div class="small muted">médico ${nf(med)} · enfermagem ${nf(enf)}</div></div></div>`; }).join('');
-  // cadastros e atendimentos por micro área (barras)
+      <div class="fv"><b>${pc}%</b> <span class="small muted">${nf(foi)} de ${nf(n)}</span><div class="small muted">médico ${nf(med)} · enfermagem ${nf(enf)}</div></div></div>`; }).join('');  // cadastros e atendimentos por micro área (barras)
   const maxN = Math.max(750, ...ordem.map(m => G.get(m).n)) * 1.05;
   root.innerHTML = `<div class="sec-title"><h2>Acompanhamento dos ACS</h2><span class="chip">${fmt(ref)}</span><span class="sp"></span><button class="btn sm" id="printAcomp">🖨 Imprimir para a reunião</button></div>
-  <p class="lead">Para a enfermagem e a medicina verem, micro área por micro área, se o trabalho no território está acontecendo. Cores: <span class="nowrap">${stTag('ok', 'bom')}</span> <span class="nowrap">${stTag('alerta', 'atenção')}</span> <span class="nowrap">${stTag('atrasado', 'cobrar')}</span>. Passe o mouse para ver a explicação.</p>
+  <p class="lead">Para enfermagem e medicina verem, por micro área, se o trabalho no território está acontecendo: <span class="nowrap">${stTag('ok', 'bom')}</span> <span class="nowrap">${stTag('alerta', 'atenção')}</span> <span class="nowrap">${stTag('atrasado', 'cobrar')}</span> (passe o mouse para ver a explicação).</p>
   <div class="card mt tablewrap"><table class="res ctbl acomp">
     <thead><tr><th>Micro área · ACS</th><th class="n">Pessoas</th><th class="n">Cadastro atualizado<div class="small muted">em 12 meses</div></th><th class="n">Casas visitadas<div class="small muted">em 90 dias</div></th><th class="n">Visitas dos indicadores<div class="small muted">em dia</div></th><th class="n">Foram à UBS<div class="small muted">consulta em 12 meses</div></th><th class="n">Prioritários sem consulta<div class="small muted">ACS deve trazer</div></th><th class="n">Com algo atrasado</th>${E.semTel ? '<th class="n">Sem telefone</th>' : ''}</tr></thead>
     <tbody>${ordem.map(m => linha(m, G.get(m))).join('')}${linha('__eq', E, true)}</tbody></table></div>
   <p class="small muted">"Casas visitadas" só enxerga casas que aparecem nos relatórios do PEC (alguém atendido em 36 meses); casas sem nenhum atendimento não entram na conta. "Foi à UBS" conta só consulta: vacina e visita do ACS não contam.</p>
 
-  <div class="grid g2 mt">
-    <div class="card pad"><div class="row"><h3>Quem vai à UBS, por idade</h3><span class="sp"></span>
+  <div class="grid g-acomp mt">
+    <div class="card pad"><div class="row"><h3 style="font-size:18px">Quem vai à UBS, por idade</h3><span class="sp"></span>
       <div class="fld" style="min-width:170px"><select id="acompMA" aria-label="Micro área"><option value="">Equipe toda</option>${ordem.map(m => `<option value="${esc(m)}" ${ACOMP_MA === m ? 'selected' : ''}>${esc(maLabel(m))}${acsDe(m) ? ' · ' + esc(acsDe(m)) : ''}</option>`).join('')}</select></div></div>
       <p class="small muted" style="margin:6px 0 10px">Cada barra é uma faixa de idade inteira; a parte pintada é quem teve consulta em 12 meses. Barra mais vazia = faixa que menos procura a UBS.</p>
       <div class="fbars">${idade}</div>
       ${piorFx.p <= 1 ? `<p class="small" style="margin:10px 0 0">👉 Faixa que menos vai à UBS: <b>${FAIXAS_ID[piorFx.i][0].toLowerCase()} (${FAIXAS_ID[piorFx.i][1]})</b>, ${Math.round(piorFx.p * 100)}%. Boa candidata para busca ativa ou ação na escola/empresa.</p>` : ''}</div>
     <div class="card pad"><h3>Carga dos profissionais</h3>
-      <div class="param" style="margin-top:10px"><span class="cscore"><b>${nf(Math.round(E.med / P.med))}</b></span><div>pessoas com consulta <b>médica</b> em 12 meses${P.med > 1 ? ` (por médico, ${P.med} médicos)` : ''} · ${pct(E.med, E.n)}% dos vinculados</div></div>
-      <div class="param"><span class="cscore"><b>${nf(Math.round(E.enf / P.enf))}</b></span><div>pessoas com consulta de <b>enfermagem</b> em 12 meses${P.enf > 1 ? ` (por enfermeiro, ${P.enf})` : ''} · ${pct(E.enf, E.n)}% dos vinculados</div></div>
-      <div class="param"><span class="cscore"><b>${Math.round(E.cons).toLocaleString('pt-BR')}</b></span><div>consultas por ano só para cumprir as boas práticas (≈ ${String(Math.round(E.cons / 220 * 10) / 10).replace('.', ',')} por dia útil, fora a demanda espontânea)</div></div>
-      ${E.enf < E.med / 2 ? `<p class="small" style="margin:10px 0 0">👉 A enfermagem atende ${pct(E.enf, E.med)}% do que a medicina atende: dá para dividir o acompanhamento de hipertensos, diabéticos, crianças e pré-natal de risco habitual (consulta de enfermagem intercalada).</p>` : ''}</div>
+      <div class="cargas">
+        <div class="cg"><b>${nf(Math.round(E.med / P.med))}</b><span>com consulta <b>médica</b> em 12 meses${P.med > 1 ? ` (por médico, ${P.med})` : ''} · ${pct(E.med, E.n)}% dos vinculados</span></div>
+        <div class="cg"><b>${nf(Math.round(E.enf / P.enf))}</b><span>com consulta de <b>enfermagem</b> em 12 meses${P.enf > 1 ? ` (por enfermeiro, ${P.enf})` : ''} · ${pct(E.enf, E.n)}% dos vinculados</span></div>
+        <div class="cg"><b>${Math.round(E.cons).toLocaleString('pt-BR')}</b><span>consultas por ano só para as boas práticas (≈ ${String(Math.round(E.cons / 220 * 10) / 10).replace('.', ',')} por dia útil, fora a demanda espontânea)</span></div>
+      </div>
+      ${E.enf < E.med / 2 ? `<p class="small" style="margin:12px 0 0">👉 A enfermagem atende ${pct(E.enf, E.med)}% do que a medicina atende: dá para intercalar consultas de enfermagem no acompanhamento de hipertensos, diabéticos, crianças e pré-natal de risco habitual.</p>` : ''}</div>
   </div>
 
   <details class="acc mt" id="det-ma"><summary>${chev}<h3>Cadastros e atendimentos por micro área</h3><span class="sp"></span><span class="small muted">${mas.length} micro áreas</span></summary><div class="body">
@@ -2803,15 +2949,17 @@ function renderComo() {
     <ul style="display:grid;gap:6px;margin:0">
       <li>O arquivo HTML não tem nenhum dado de paciente. Os dados só existem no navegador de quem carregou as planilhas.</li>
       <li>O <b>Painel</b> mostra números; nomes aparecem só nas listas de cadastros a corrigir (fechadas por padrão). <b>Alertas</b> mostram nome, micro área e idade (CPF/CNS só nos cadastros duplicados, para unificar).</li>
-      <li><b>Filtros</b>, <b>Busca Ativa</b> e <b>Busca domiciliar</b> são as telas de trabalho da equipe: mostram nome, CPF, endereço e telefone. Com a Recepção conectada, resultados a entregar e pedidos aparecem sozinhos na ficha e no filtro "Recepção · entrega de resultado".</li>
-      <li>O <b>Painel</b> tem três partes: <b>Indicadores</b> (notas), <b>Territorialização</b> (pessoas por ACS, faixa de 650 a 750, e para qual ACS vai cada pessoa sem micro área, sem passar do limite) e <b>Acompanhamento dos ACS</b> (cadastro atualizado, casas visitadas, visitas em dia, quem foi à UBS: só consulta conta; vacina e visita não).</li>
+      <li><b>Filtros</b>, <b>Busca Ativa</b> e <b>Busca domiciliar</b> são as telas de trabalho da equipe: mostram nome, CPF, endereço e telefone. No computador da recepção, as entregas e os pedidos aparecem sozinhos na ficha e no filtro "Recepção · entregas".</li>
+      <li>O <b>Painel</b> tem quatro partes: <b>Indicadores</b> (notas), <b>Territorialização</b> (pessoas por ACS, faixa de 650 a 750, e para qual ACS vai cada pessoa sem micro área, sem passar do limite), <b>Acompanhamento dos ACS</b> (cadastro atualizado, casas visitadas, visitas em dia, quem foi à UBS: só consulta conta; vacina e visita não) e <b>Cadastros</b> (o que corrigir no PEC).</li>
+      <li><b>Situação da micro área</b> (Configurações): <b>Ativa</b> (tem ACS), <b>Da UBS</b> (a enfermagem usa só para completar o cadastro, sem ACS e sem visita) ou <b>Não existe</b> (digitada errado no PEC). Nos dois últimos casos as pessoas contam como <b>sem micro área</b> em todas as análises, e as listas mostram o código que está no PEC.</li>
+      <li><b>Pasta da Secretaria</b> (opcional): a Secretaria guarda os relatórios de cada equipe numa pasta do Google Drive dela e manda um <b>link do município</b>. Em <i>Carregar planilhas</i>, cada equipe abre com a <b>senha de 6 dígitos</b> dela (a gerência pode abrir várias de uma vez). A pasta continua privada: quem entrega os arquivos é o código da própria Secretaria, só depois da senha certa; o processamento continua neste navegador.</li>
       <li>O <b>Modo reunião</b> reduz os nomes às iniciais e esconde CPF, endereço e telefone, para projetar na tela.</li>
       <li>Pacientes de teste/treinamento são excluídos automaticamente de todas as análises.</li>
       <li>Em computador compartilhado, use <i>Apagar dados deste computador</i> ao terminar.</li>
     </ul></div></details>
   <details class="acc"><summary>${chev}<h3>6. Recepção, Bolsa Família e coletor do PEC</h3></summary><div class="body small">
     <ul style="display:grid;gap:6px;margin:0">
-      <li><b>Recepção</b> é a única aba que usa internet. Os pedidos (consulta, renovação de receita) e os resultados a entregar ficam numa planilha Google <b>da própria unidade</b>, criada uma vez com o código que o site gera (aba Recepção › Conexão e links). Nada passa por servidores do APS em Dia.</li>
+      <li><b>Recepção</b>: os pedidos (consulta, renovação de receita) e as entregas (resultados, curativos, receitas) ficam gravados <b>no navegador do computador da recepção</b>, sem internet. Dá para baixar uma cópia de segurança e restaurar em outro computador.</li><li><b>Bolsa Família</b> é a única aba que usa internet (opcional): os lançamentos ficam numa planilha Google <b>da própria unidade</b>, criada uma vez com o código que o site gera (aba Bolsa Família › Planilha online e link). Nada passa por servidores do APS em Dia.</li>
       <li>A planilha é configurada <b>uma vez só, num aparelho</b>. Todos os outros (recepção, ACS, celulares) entram pelo mesmo <b>link da equipe</b>, sem senha, e só escrevem o próprio nome. O link carrega uma chave; quem não tem o link não lê nem escreve na planilha. Se o link vazar, configure uma planilha nova (chaves novas) e mande o link novo.</li>
       <li>Com a planilha conectada, o <b>Bolsa Família</b> também fica online: o computador com os relatórios do PEC envia a lista de beneficiários, e qualquer aparelho com o link (mesmo sem relatórios) lança peso, estatura etc. Cada campo é gravado separadamente, então duas pessoas lançando ao mesmo tempo não apagam o trabalho uma da outra.</li>
       <li>A planilha guarda só nome, CPF/CNS, micro área, tipo, observação curta e datas, e <b>apaga sozinha</b>: agendados 1 dia depois da data marcada; entregues e cancelados em 2 dias; pedidos em aberto em 3 meses. Telefone e endereço nunca vão para a planilha: o botão WhatsApp usa o telefone do vínculo carregado no próprio aparelho.</li>
@@ -2962,7 +3110,7 @@ function renderDlgEquipes() {
     ${lista.length > 1 ? `<div class="dlg-sec"><h4>Equipes neste computador (${lista.length})</h4><div class="eqlist">${lista.map(e => `<div class="eqrow ${e.chave === CUR ? 'cur' : ''}"><span class="nm"><b>${esc(e.nome)}</b><br><span class="small muted">${nTabs(e)} de 9 relatórios${e.resumo ? ' · dados de ' + fmt(pDate(e.resumo.ref)) : ''}${temFotos(e) ? ' · histórico com ' + Object.keys(e.hist.fotos).length + ' foto(s)' : ''}</span></span>
       ${e.chave === CUR ? '<span class="chip">aberta</span>' : `<button class="btn sm" data-abrireq="${esc(e.chave)}">Abrir</button>`}<button class="btn sm" data-exphist="${esc(e.chave)}" ${temFotos(e) ? '' : 'disabled'} title="Baixar histórico resumido">⤓</button></div>`).join('')}</div></div>` : ''}`;
 }
-function openLoad() { $('#loadMsg').innerHTML = ''; renderDlgEquipes(); if (!$('#dlgLoad').open) $('#dlgLoad').showModal(); }
+function openLoad() { $('#loadMsg').innerHTML = ''; renderDlgEquipes(); renderMunBox(); munListar(); if (!$('#dlgLoad').open) $('#dlgLoad').showModal(); }
 $('#btnLoad').onclick = openLoad; $('#btnLoad2').onclick = openLoad;
 
 async function ingest(fileObjs) {
@@ -3153,8 +3301,8 @@ function renderMunicipio() {
 
 // configurações
 $('#btnCfg').onclick = () => {
-  let mas = Object.keys(CFG.acs || {});
-  if (BASE) { const c = {}; BASE.pessoas.filter(p => p.vinc).forEach(p => c[p.ma] = (c[p.ma] || 0) + 1); mas = Object.keys(c).filter(m => m !== 'NI' && m !== 'FA' && c[m] > 5).sort(); }
+  let mas = [...new Set([...Object.keys(CFG.acs || {}), ...Object.keys(CFG.maSt || {})])].sort(); const cMa = {};
+  if (BASE) { BASE.pessoas.filter(p => p.vinc).forEach(p => cMa[p.maPec] = (cMa[p.maPec] || 0) + 1); mas = Object.keys(cMa).filter(m => m !== 'NI' && m !== 'FA').sort(); }
   const M = BASE ? BASE.meta : {};
   $('#cfgBody').innerHTML = `<p class="small muted" style="margin:0 0 12px">Reconhecido automaticamente nos relatórios: <b>${esc(M.equipe || '—')}</b> · ${esc(M.unidade || '—')} · ${esc(M.municipio || '—')}. As configurações ficam guardadas <b>por equipe</b> neste navegador.</p>
   <div class="cfggrid">
@@ -3164,8 +3312,12 @@ $('#btnCfg').onclick = () => {
     <div class="fld"><label>Data de referência</label><input type="date" id="cRef" value="${CFG.dataRef ? esc(CFG.dataRef) : ''}"><div class="small muted" style="margin-top:4px">Deixe vazio para usar a data "Gerado em" dos relatórios</div></div>
     <div class="fld"><label>Dias para "em alerta"</label><input type="number" id="cAl" min="1" max="120" value="${+CFG.alertaDias || 30}"><div class="small muted" style="margin-top:4px">Itens que vencem dentro desse prazo</div></div>
   </div>
-  <h3 class="mt">ACS responsável por micro área</h3><p class="small muted" style="margin:4px 0 10px">Os relatórios do PEC não trazem o nome do ACS. Preencha para aparecer no painel, nas fichas, na lista e na busca domiciliar.</p>
-  <div class="fbar" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">${mas.map(m => `<div class="fld"><label>${esc(maLabel(m))}</label><input type="text" data-acs="${esc(m)}" value="${esc(acsDe(m))}" placeholder="Nome do ACS"><label class="chk small" style="margin-top:4px;text-transform:none;letter-spacing:0"><input type="checkbox" data-rural="${esc(m)}" ${ehRural(m) ? 'checked' : ''}> Área rural</label></div>`).join('') || '<p class="small muted">Carregue o relatório de vínculo para listar as micro áreas.</p>'}</div>
+  <h3 class="mt">Micro áreas e ACS</h3><p class="small muted" style="margin:4px 0 10px">Os relatórios do PEC não trazem o nome do ACS: preencha para aparecer no painel, nas fichas e nas listas. Em <b>situação</b>, marque <b>Da UBS</b> a micro área que a enfermagem usa só para completar o cadastro (sem ACS e sem visita) e <b>Não existe</b> a que foi digitada errado no PEC. Nos dois casos as pessoas contam como <b>sem micro área</b> (precisam de um ACS).</p>
+  <div class="fbar" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">${mas.map(m => { const st = maStatus(m) || 'acs', n = cMa[m];
+    return `<div class="fld"><label>${esc(maLabel(m))}${n != null ? ` · ${nf(n)} pessoa${n === 1 ? '' : 's'}` : ''}</label><input type="text" data-acs="${esc(m)}" value="${esc(acsDe(m))}" placeholder="Nome do ACS" ${st !== 'acs' ? 'disabled' : ''}>
+    <select data-mast="${esc(m)}" style="margin-top:4px" aria-label="Situação da ${esc(maLabel(m))}">${Object.entries(MA_ST).map(([k, t]) => `<option value="${k}" ${st === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
+    ${n != null && n <= 5 && st === 'acs' ? '<div class="small" style="color:var(--warn-ink);margin-top:2px">Poucos cadastros: provável erro de digitação</div>' : ''}
+    <label class="chk small" style="margin-top:4px;text-transform:none;letter-spacing:0"><input type="checkbox" data-rural="${esc(m)}" ${ehRural(m) ? 'checked' : ''} ${st !== 'acs' ? 'disabled' : ''}> Área rural</label></div>`; }).join('') || '<p class="small muted">Carregue o relatório de vínculo para listar as micro áreas.</p>'}</div>
   <h3 class="mt">Carga dos ACS e da equipe</h3><p class="small muted" style="margin:4px 0 10px">Usado em Painel › <b>Territorialização</b>. Faixa por ACS em pessoas-equivalentes (pessoa prioritária conta mais). Área rural marcada acima tem faixa menor.</p>
   <div class="cfggrid">
     <div class="fld"><label>Mínimo de pessoas por ACS</label><input type="number" id="cMin" min="100" max="2000" value="${cargaPar().min}"></div>
@@ -3184,9 +3336,15 @@ $('#cfgSave').onclick = () => {
   CFG.dataRef = $('#cRef').value; CFG.alertaDias = Math.max(1, +$('#cAl').value || 30); CFG.excluir = $('#cExc').value;
   CFG.acs = Object.assign({}, CFG.acs); $$('[data-acs]').forEach(i => { const v = i.value.trim(); if (v) CFG.acs[i.dataset.acs] = v; else delete CFG.acs[i.dataset.acs]; });
   CFG.rural = Object.assign({}, CFG.rural); $$('[data-rural]').forEach(i => { if (i.checked) CFG.rural[i.dataset.rural] = true; else delete CFG.rural[i.dataset.rural]; });
+  CFG.maSt = Object.assign({}, CFG.maSt); $$('[data-mast]').forEach(s => { if (s.value === 'acs') delete CFG.maSt[s.dataset.mast]; else { CFG.maSt[s.dataset.mast] = s.value; delete CFG.rural[s.dataset.mast]; } });
   if ($('#cMin')) { CFG.acsMin = +$('#cMin').value || 650; CFG.acsMax = Math.max(CFG.acsMin, +$('#cMax').value || 750); CFG.ruralPct = Math.min(80, Math.max(0, +$('#cRur').value)); CFG.pesoPrio = Math.max(0, +String($('#cPeso').value).replace(',', '.') || 0); CFG.nMed = Math.max(1, +$('#cNMed').value || 1); CFG.nEnf = Math.max(1, +$('#cNEnf').value || 1); }
   saveCfg(); $('#dlgCfg').close(); selecionarEquipe(CUR); toast('Configurações salvas');
 };
+$('#cfgBody').addEventListener('change', e => {
+  const s = e.target.closest('[data-mast]'); if (!s) return;
+  const box = s.closest('.fld'), ativa = s.value === 'acs';
+  box.querySelectorAll('[data-acs],[data-rural]').forEach(i => { i.disabled = !ativa; if (!ativa && i.type === 'checkbox') i.checked = false; });
+});
 
 /* ===================== BOLSA FAMÍLIA: acompanhamento das condicionalidades de saúde =====================
    Quem é beneficiário vem da coluna "Beneficiário do programa Bolsa Família" das listas temáticas do PEC
@@ -3311,7 +3469,7 @@ function pbfPublicar() {
 }
 function pbfStatusOnline() { const el = $('#pbfOn'); if (el) el.outerHTML = pbfChipOnline(); }
 function pbfChipOnline() {
-  if (!pbfOnline()) return `<span class="chip" id="pbfOn" title="Conecte a planilha da Recepção para lançar em equipe">💾 só neste computador</span>`;
+  if (!pbfOnline()) return `<span class="chip" id="pbfOn" title="Conecte a planilha online da unidade (botão Planilha online e link) para lançar em equipe">💾 só neste computador</span>`;
   if (PBR.erro) return `<span class="chip" id="pbfOn" style="color:var(--bad-ink)"><span class="rdot off"></span>${esc(PBR.erro)}</span>`;
   return `<span class="chip" id="pbfOn"><span class="rdot"></span>${PBR.fila.length || PBR.enviando ? 'salvando na planilha…' : 'salvo na planilha' + (PBR.em ? ' · ' + hhmm(PBR.em) : '')}</span>`;
 }
@@ -3447,8 +3605,8 @@ function renderBolsa() {
   const mas = [...new Set(fams.map(f => f.ma))].sort((a, b) => (a === 'NI' || a === 'FA') - (b === 'NI' || b === 'FA') || a.localeCompare(b));
   const semBenef = BASE && !BASE.pessoas.some(ehBenef);
   const eqs = BASE ? [] : pbfEquipesRemotas();
-  root.innerHTML = `<div class="sec-title"><h2>Bolsa Família · acompanhamento de saúde</h2><span class="chip">${esc(vi.nome)} (${vi.meses})</span>${pbfChipOnline()}</div>
-  <p class="lead">Beneficiários que aparecem nos relatórios do PEC, agrupados por família (mesmo endereço). O que o PEC já tem <b>dentro da vigência</b> vem preenchido <span class="pbleg"></span>; complete o resto e gere o PDF no formato do <b>Mapa de acompanhamento</b>. Público: crianças menores de 7 anos, mulheres de 14 a 44 anos e gestantes. ${pbfOnline() ? 'Os lançamentos ficam na <b>planilha da unidade</b> (a mesma da Recepção): qualquer pessoa com o link da equipe lança e vê o mesmo' : 'Os lançamentos ficam <b>só neste computador</b>; para lançar em equipe, conecte a planilha da Recepção'}, até <b>${fmt(vi.guarda)}</b> (2 meses depois do fim da vigência); depois são apagados sozinhos.</p>
+  root.innerHTML = `<div class="sec-title"><h2>Bolsa Família · acompanhamento de saúde</h2><span class="chip">${esc(vi.nome)} (${vi.meses})</span>${pbfChipOnline()}<span class="sp"></span><button class="btn sm" data-rec="cfg">🔗 Planilha online e link</button></div>
+  <p class="lead">Beneficiários que aparecem nos relatórios do PEC, agrupados por família (mesmo endereço). O que o PEC já tem <b>dentro da vigência</b> vem preenchido <span class="pbleg"></span>; complete o resto e gere o PDF no formato do <b>Mapa de acompanhamento</b>. Público: crianças menores de 7 anos, mulheres de 14 a 44 anos e gestantes. ${pbfOnline() ? 'Os lançamentos ficam na <b>planilha online da unidade</b>: qualquer pessoa com o link da equipe lança e vê o mesmo' : 'Os lançamentos ficam <b>só neste computador</b>; para lançar em equipe, use o botão <b>Planilha online e link</b>'}, até <b>${fmt(vi.guarda)}</b> (2 meses depois do fim da vigência); depois são apagados sozinhos.</p>
   ${semBenef ? `<div class="card pad" style="border-color:var(--warn)"><b>Nenhum beneficiário encontrado nos relatórios.</b> <span class="small">As listas temáticas do PEC trazem a coluna "Beneficiário do programa Bolsa Família"; confira se os relatórios são da versão atual. Você ainda pode incluir pessoas à mão abaixo.</span></div>` : ''}
   <div class="kpis" id="pbfKpis">${pbfKpis(membros, feitos, auto)}</div>
   <div class="card pad mt"><div class="fbar">
@@ -3607,18 +3765,18 @@ function pbfImprimir() {
   setTimeout(() => window.print(), 50);
 }
 
-/* ===================== RECEPÇÃO: pedidos e entrega de resultados =====================
-   Única parte do site que usa internet: conversa com a planilha Google da própria unidade
-   (Apps Script publicado como app da Web, ver <script id="gasCode">). Não precisa dos relatórios do PEC.
-   Cada aparelho entra por um link (#rec=...) com a chave da recepção ou dos ACS: sem senha.
-   Guarda o mínimo (nome, CPF/CNS, micro área, tipo, observação e datas) e a planilha apaga sozinha:
-   agendados 1 dia depois da data; entregues/cancelados em 2 dias; em aberto em 3 meses. */
+/* ===================== RECEPÇÃO: pedidos e entregas =====================
+   Gravada no navegador do computador da recepção (sem internet). Não precisa dos relatórios do PEC.
+   Guarda o mínimo (nome, CPF/CNS, micro área, tipo, observação e datas) e apaga sozinha:
+   agendados 1 dia depois da data; entregues/cancelados em 2 dias; em aberto em 3 meses.
+   A planilha Google da unidade (Apps Script, ver <script id="gasCode">) e o link da equipe (#rec=...)
+   continuam existindo só para o Bolsa Família online. */
 const REC_KEY = 'apsemdia.recepcao.v1';
 const REC = { url: '', chave: '', chaveAcs: '', papel: '', unidade: '', nome: '', site: '', pend: null };
 try { Object.assign(REC, JSON.parse(localStorage.getItem(REC_KEY) || '{}')); } catch (e) { }
 const salvarRec = () => { try { localStorage.setItem(REC_KEY, JSON.stringify(REC)); } catch (e) { } };
 const RS = { itens: [], v: '', em: 0, erro: '', aba: 'pedidos', ma: '', q: '', abrir: '', modo: '', ocupado: false, sujo: false, form: { ptipo: 'consulta', etipo: 'Sangue' } };
-const TIPOS_ENT = ['Sangue', 'Preventivo', 'Teste da Mamãe', 'Receita', 'Outro'];
+const TIPOS_ENT = ['Sangue', 'Preventivo', 'Teste da Mamãe', 'Receita', 'Curativo', 'Outro'];
 const recOn = () => !!(REC.url && REC.chave);
 const ehRecepcao = () => REC.papel !== 'acs';
 const b64e = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -3694,7 +3852,7 @@ function recCasa(o, f) {
   return false;
 }
 function recTxt(o, curto) {
-  if (o.fila === 'entrega') return curto ? '📦 ' + (o.tipo || 'Resultado') : `📦 Resultado para entregar: ${o.tipo || 'Outro'}${o.obs ? ' (' + o.obs + ')' : ''} · na recepção desde ${ddmm(o.criado_em)}`;
+  if (o.fila === 'entrega') return curto ? '📦 ' + (o.tipo || 'Entrega') : `📦 Para entregar: ${o.tipo || 'Outro'}${o.obs ? ' (' + o.obs + ')' : ''} · na recepção desde ${ddmm(o.criado_em)}`;
   const oque = o.fila === 'receita' ? 'Renovação de receita' : 'Consulta';
   if (o.status === 'agendado') return curto ? '📅 ' + oque + ' ' + ddmm(o.agendado_para) : `📅 ${oque} agendada: ${dataLonga(o.agendado_para)} às ${hhmm(o.agendado_para)}${o.profissional ? ' com ' + o.profissional : ''}`;
   return curto ? '⏳ Pedido de ' + oque.toLowerCase() : `⏳ Pedido de ${oque.toLowerCase()} aguardando agendamento (desde ${ddmm(o.criado_em)}, por ${o.criado_por || 'ACS'})`;
@@ -3709,53 +3867,113 @@ function recNasAnalises() {
 }
 document.addEventListener('focusout', () => setTimeout(() => { if (recNasAnalises.pend) recNasAnalises(); }, 400));
 
-// ---- conversa com a planilha ----
+// ---- Recepção gravada NESTE computador (não usa internet) ----
+// Os itens ficam no navegador da recepção (localStorage). Mesmas regras de limpeza que a planilha usava.
+const RECL_KEY = 'apsemdia.recepcao.itens.v2';
+function recLer() { try { const v = JSON.parse(localStorage.getItem(RECL_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+function recGravar(itens) {
+  try { localStorage.setItem(RECL_KEY, JSON.stringify(itens)); return true; }
+  catch (e) { toast('Não foi possível gravar neste computador (armazenamento cheio ou bloqueado pelo navegador)'); return false; }
+}
+function recLimpar(itens) {
+  const agora = Date.now();
+  return itens.filter(o => o.status === 'agendado' ? +o.agendado_para > agora - DAY
+    : (o.status === 'entregue' || o.status === 'cancelado') ? agora - (+o.resolvido_em || 0) < 2 * DAY
+      : agora - (+o.criado_em || 0) < 90 * DAY);
+}
+function recLocal(d) {
+  let itens = recLimpar(recLer()); const agora = Date.now(), quem = REC.nome || 'Recepção';
+  const txt = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
+  if (d.acao === 'criar') {
+    const o = { id: agora.toString(36) + Math.random().toString(36).slice(2, 7), fila: d.fila, status: 'aberto', criado_em: agora, criado_por: quem, paciente: txt(d.paciente, 120), doc: digits(d.doc).slice(0, 15), ma: txt(d.ma, 10), tipo: txt(d.tipo, 40), obs: txt(d.obs, 300), agendado_para: '', profissional: '', resolvido_em: '', resolvido_por: '', motivo: '' };
+    itens.push(o);
+  } else {
+    const o = itens.find(x => x.id === d.id); if (!o) return { ok: false, erro: 'Item não encontrado (talvez já tenha sido apagado).' };
+    if (d.acao === 'agendar') Object.assign(o, { status: 'agendado', agendado_para: +d.agendado_para, profissional: txt(d.profissional, 80), motivo: txt(d.motivo, 200), resolvido_em: agora, resolvido_por: quem });
+    else if (d.acao === 'entregar') Object.assign(o, { status: 'entregue', resolvido_em: agora, resolvido_por: quem });
+    else if (d.acao === 'cancelar') Object.assign(o, { status: 'cancelado', motivo: txt(d.motivo, 200), resolvido_em: agora, resolvido_por: quem });
+    else if (d.acao === 'reabrir') Object.assign(o, { status: 'aberto', agendado_para: '', profissional: '', motivo: '', resolvido_em: '', resolvido_por: '' });
+    else if (d.acao === 'apagar') itens = itens.filter(x => x !== o);
+  }
+  if (!recGravar(itens)) return { ok: false, erro: 'Não gravou neste computador.' };
+  return { ok: true, itens };
+}
+// cópia de segurança (arquivo .json): para trocar de computador ou se o navegador for limpo
+function recBackup() {
+  const blob = new Blob([JSON.stringify({ marca: 'APS EM DIA - RECEPCAO', em: Date.now(), itens: recLer() })], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `recepcao-aps-em-dia_${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function recRestaurar(file) {
+  const fr = new FileReader();
+  fr.onload = () => {
+    try {
+      const j = JSON.parse(fr.result); if (j.marca !== 'APS EM DIA - RECEPCAO' || !Array.isArray(j.itens)) throw new Error('arquivo não é uma cópia da Recepção');
+      const atuais = recLer(), ids = new Set(atuais.map(o => o.id)); const novos = j.itens.filter(o => o && o.id && !ids.has(o.id));
+      if (recGravar(recLimpar(atuais.concat(novos)))) { toast(`${novos.length} item(ns) restaurado(s)`); recAtualizar(); }
+    } catch (e) { toast('Não foi possível restaurar: ' + e.message); }
+  };
+  fr.readAsText(file);
+}
+// uma vez só: traz os itens que estavam na planilha online (versão anterior) para este computador
+async function recMigrar() {
+  if (!recOn() || REC.migrado || !ehRecepcao() || !REC.chaveAcs) return;
+  try {
+    const j = await recApi({ acao: 'listar' });
+    if (j && j.ok && Array.isArray(j.itens)) {
+      const atuais = recLer(), ids = new Set(atuais.map(o => o.id));
+      const novos = j.itens.filter(o => !ids.has(o.id)).map(o => Object.assign({}, o, { criado_em: +o.criado_em || 0, resolvido_em: +o.resolvido_em || '', agendado_para: +o.agendado_para || '' }));
+      recGravar(recLimpar(atuais.concat(novos))); REC.migrado = true; salvarRec();
+      if (novos.length) toast(`${novos.length} item(ns) da planilha online trazidos para este computador`);
+      recAtualizar();
+    }
+  } catch (e) { /* sem internet: tenta na próxima vez */ }
+}
+
+// ---- conversa com a planilha online da unidade (hoje só o Bolsa Família usa) ----
 async function recApi(d, url, chave) {
   const r = await fetch(url || REC.url, { method: 'POST', body: JSON.stringify(Object.assign({ chave: chave || REC.chave, quem: REC.nome }, d)) });
   if (!r.ok) throw new Error('a planilha respondeu ' + r.status);
   try { return await r.json(); } catch (e) { throw new Error('resposta inesperada (confira se a implantação está como "Qualquer pessoa")'); }
 }
+// resposta da planilha online (conexão): só confere a chave e o papel; os itens da Recepção ficam no computador
 function recAplicar(j) {
-  if (j.itens) { RS.itens = j.itens; setTimeout(recNasAnalises, 0); } if (j.v) RS.v = j.v;
-  if (!j.ok) { RS.erro = j.erro || 'erro na planilha'; return false; }
-  RS.erro = ''; RS.em = Date.now();
+  if (!j.ok) { REC.erroOnline = j.erro || 'erro na planilha'; return false; }
+  REC.erroOnline = '';
   if (j.papel && j.papel !== REC.papel) { REC.papel = j.papel; salvarRec(); aplicarModoAcs(); }
   return true;
 }
-async function recAtualizar(forcar) {
-  if (!recOn() || RS.ocupado) return;
-  try { recAplicar(await recApi({ acao: 'listar', v: forcar ? '' : RS.v })); }
-  catch (e) { RS.erro = 'Sem conexão com a planilha: ' + e.message; }
-  recBadge(); recRender();
+async function recTestarOnline() {
+  try { return recAplicar(await recApi({ acao: 'listar', v: 'x' })); }
+  catch (e) { REC.erroOnline = 'Sem conexão com a planilha: ' + e.message; return false; }
+}
+function recAtualizar() {
+  const antes = recLer(), itens = recLimpar(antes);
+  if (itens.length !== antes.length) recGravar(itens);
+  RS.itens = itens; RS.erro = ''; RS.em = Date.now();
+  setTimeout(recNasAnalises, 0); recBadge(); recRender();
 }
 async function recAcao(d, okMsg) {
-  if (RS.ocupado) return false; RS.ocupado = true; recRender(true);
-  let ok = false;
-  try { ok = recAplicar(await recApi(d)); if (ok) { RS.abrir = ''; RS.modo = ''; if (okMsg) toast(okMsg); } else toast(RS.erro); }
-  catch (e) { toast('Não foi possível salvar: ' + e.message); }
-  RS.ocupado = false; recBadge(); recRender(true);
-  return ok;
+  const j = recLocal(d);
+  if (j.ok) { RS.itens = j.itens; RS.abrir = ''; RS.modo = ''; if (okMsg) toast(okMsg); setTimeout(recNasAnalises, 0); } else toast(j.erro);
+  recBadge(); recRender(true);
+  return j.ok;
 }
 function recBadge() {
   const n = RS.itens.filter(o => o.status === 'aberto').length; const b = $('#recBadge');
-  b.hidden = !recOn() || !n; b.textContent = n;
+  b.hidden = !n; b.textContent = n;
 }
-// aparelho conectado e sem relatórios do PEC (ex.: celular do ACS): só Recepção, Bolsa Família e Funcionamento
+// aparelho conectado à planilha online e sem relatórios do PEC (ex.: celular do ACS): só Bolsa Família e Funcionamento
 function aplicarModoAcs() {
   const semDados = recOn() && !BASE && !Object.keys(TEAMS).length;
   document.body.classList.toggle('modo-acs', semDados);
-  if (semDados) { const a = $('.tab[aria-selected="true"]'); if (a && !['recepcao', 'bolsa', 'como'].includes(a.dataset.v)) go('recepcao'); }
+  if (semDados) { const a = $('.tab[aria-selected="true"]'); if (a && !['bolsa', 'como'].includes(a.dataset.v)) go('bolsa'); }
 }
-setInterval(() => {
-  if (!recOn() || document.hidden) return;
-  const naAba = $('#v-recepcao').classList.contains('on');
-  if (naAba || Date.now() - RS.em > 60000) recAtualizar();
-}, 15000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && recOn() && $('#v-recepcao').classList.contains('on')) recAtualizar(); });
+// outra aba do mesmo computador mexeu na Recepção: atualiza esta
+window.addEventListener('storage', e => { if (e.key === RECL_KEY) recAtualizar(); });
 
 // ---- tela ----
 function recItem(o) {
-  const c = conferir(o), rec = ehRecepcao(), ab = RS.abrir === o.id;
+  const c = conferir(o), rec = true, ab = RS.abrir === o.id;
   const ver = !c ? '' : c.p ? `<div class="rver ok">✓ Confere no vínculo (${c.como}): ${esc(nomeShow(c.p.nome))} · ${esc(maLabel(c.p.ma))}${c.p.nasc && !MASK ? ' · nasc. ' + fmt(c.p.nasc) : ''}${c.p.vinc ? '' : ' · <b>fora do vínculo</b>'}</div>`
     : c.multi ? `<div class="rver no">⚠ ${c.multi} pessoas com este nome no vínculo: confira o CPF</div>` : `<div class="rver no">⚠ Não encontrado no vínculo desta equipe: confira antes de marcar</div>`;
   const ma = o.ma || (c && c.p && c.p.ma !== 'NI' ? c.p.ma : '');
@@ -3790,14 +4008,6 @@ function recItem(o) {
 function recColuna(titulo, sub, lista, vazio) {
   return `<div class="card rcol"><h3>${titulo} <span class="chip">${lista.length}</span></h3><div class="small muted">${sub}</div>${lista.length ? lista.map(recItem).join('') : `<div class="empty" style="padding:10px 2px">${vazio}</div>`}</div>`;
 }
-function recSemConexao() {
-  return `<div class="sec-title"><h2>Recepção</h2></div>
-  <p class="lead">Pedidos de <b>consulta</b> e de <b>renovação de receita</b> feitos pelos ACS, e <b>resultados de exame</b> para entregar. Funciona no computador da recepção e no celular dos ACS, sem precisar carregar os relatórios do PEC. É a única parte do site que usa internet: os pedidos ficam numa planilha Google <b>da própria unidade</b>, que apaga tudo sozinha (resolvidos em 2 dias; em aberto em 3 meses).</p>
-  <div class="grid g3">
-    <div class="card pad"><h3>Recebeu o link da equipe?</h3><p class="small">Abra o link <b>neste aparelho</b> (pelo WhatsApp, por exemplo): ele conecta sozinho, sem senha. Ou cole o link aqui:</p><button class="btn pri" data-rec="cfg">🔗 Colar o link da equipe</button></div>
-    <div class="card pad"><h3>É a primeira vez na unidade?</h3><p class="small">Uma pessoa só (coordenação ou recepção) cria a planilha uma vez, com a conta Google da unidade (uns 5 minutos), e manda o link para a equipe. <b>Os outros aparelhos não configuram de novo</b>: entram pelo link.</p><button class="btn" data-rec="cfg">⚙ Configurar a planilha da unidade</button></div>
-  </div>`;
-}
 function recRender(forcar) {
   const root = $('#v-recepcao'); if (!root) return;
   root.style.visibility = '';
@@ -3805,8 +4015,7 @@ function recRender(forcar) {
   const ae = document.activeElement;
   if (!forcar && ae && root.contains(ae) && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) { RS.sujo = true; return; }
   RS.sujo = false;
-  if (!recOn()) { root.innerHTML = recSemConexao(); return; }
-  const F = RS.form, rec = ehRecepcao();
+  const F = RS.form, rec = true;
   const q = nkey(RS.q);
   const it = RS.itens.filter(o => (!RS.ma || o.ma === RS.ma || (!o.ma && RS.ma === '__sem')) && (!q || nkey(o.paciente + ' ' + o.doc + ' ' + o.obs + ' ' + o.criado_por).includes(q)));
   const asc = (a, b) => a.criado_em - b.criado_em;
@@ -3824,8 +4033,8 @@ function recRender(forcar) {
         ${pacCampo('ppac')}
         <div class="fld"><label>Observação (opcional)</label><input type="text" data-rf="pobs" value="${vF('pobs')}" maxlength="300" placeholder="Ex.: losartana; prefere manhã"></div>
         ${nomeCampo}
-        <div><button class="btn pri" data-rec="novoPedido" ${RS.ocupado ? 'disabled' : ''}>Enviar pedido</button></div></div>
-        <p class="small muted" style="margin:8px 0 0">Escreva o <b>CPF</b> ou o <b>nome completo</b>. A recepção confere no vínculo antes de agendar.</p></div>
+        <div><button class="btn pri" data-rec="novoPedido">Registrar pedido</button></div></div>
+        <p class="small muted" style="margin:8px 0 0">Escreva o <b>CPF</b> ou o <b>nome completo</b>${BASE ? ' (ou escolha na lista que aparece)' : ''}. Confira no vínculo antes de agendar.</p></div>
       <div class="recgrid">
         ${recColuna('🩺 Consulta', 'Mais antigo primeiro', abertos('consulta'), 'Nenhum pedido de consulta.')}
         ${recColuna('💊 Renovação de receita', 'Mais antigo primeiro', abertos('receita'), 'Nenhum pedido de receita.')}
@@ -3833,29 +4042,30 @@ function recRender(forcar) {
       </div>`;
   } else {
     const entregues = it.filter(o => o.fila === 'entrega' && o.status !== 'aberto').sort((a, b) => b.resolvido_em - a.resolvido_em);
-    corpo = `<div class="card pad mt"><h3 style="margin:0 0 10px">Novo resultado para entregar</h3><div class="rform">
+    corpo = `<div class="card pad mt"><h3 style="margin:0 0 10px">Novo item para entregar</h3><div class="rform">
         <div class="fld"><label>Tipo</label><select data-rf="etipo">${TIPOS_ENT.map(t => `<option ${F.etipo === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
         ${pacCampo('epac')}
-        <div class="fld"><label>${F.etipo === 'Outro' ? 'Qual? (obrigatório)' : 'Observação (opcional)'}</label><input type="text" data-rf="eobs" value="${vF('eobs')}" maxlength="300" placeholder="${F.etipo === 'Outro' ? 'Ex.: ultrassom' : 'Ex.: pedir para trazer o cartão'}"></div>
+        <div class="fld"><label>${F.etipo === 'Outro' ? 'Qual? (obrigatório)' : 'Observação (opcional)'}</label><input type="text" data-rf="eobs" value="${vF('eobs')}" maxlength="300" placeholder="${F.etipo === 'Outro' ? 'Ex.: ultrassom' : F.etipo === 'Curativo' ? 'Ex.: material de curativo para 7 dias' : 'Ex.: pedir para trazer o cartão'}"></div>
         ${nomeCampo}
-        <div><button class="btn pri" data-rec="novaEntrega" ${RS.ocupado ? 'disabled' : ''}>Registrar</button></div></div></div>
+        <div><button class="btn pri" data-rec="novaEntrega">Registrar</button></div></div></div>
       <div class="recgrid">
         ${recColuna('📦 A entregar', 'Mais antigo primeiro · o ACS pode avisar o paciente na visita', abertos('entrega'), 'Nada para entregar.')}
         ${recColuna('✓ Entregues', 'Ficam aqui por 2 dias e depois somem sozinhos', entregues, 'Nada entregue nos últimos 2 dias.')}
       </div>`;
   }
   root.innerHTML = `${datalistPac()}<div class="sec-title"><h2>Recepção</h2>
-      ${RS.erro ? `<span class="chip" style="color:var(--bad-ink)"><span class="rdot off"></span>${esc(RS.erro)}</span>` : `<span class="chip"><span class="rdot"></span>${RS.em ? 'atualizado às ' + hhmm(RS.em) : 'conectando…'}</span>`}
-      <span class="chip">${rec ? 'Recepção' : 'ACS'}</span><span class="sp"></span>
-      <button class="btn sm" data-rec="atualizar" title="Atualiza agora (também atualiza sozinho a cada 15 segundos)">↻ Atualizar</button>
-      <button class="btn sm" data-rec="cfg">⚙ Conexão e links</button></div>
+      <span class="chip" title="Fica gravado no navegador deste computador; não vai para a internet">💾 gravado neste computador</span><span class="sp"></span>
+      <button class="btn sm" data-rec="backup" title="Baixa um arquivo com os itens, para guardar ou levar para outro computador">⤓ Cópia de segurança</button>
+      <button class="btn sm" data-rec="restaurar" title="Junta os itens de uma cópia de segurança aos deste computador">⤒ Restaurar cópia</button>
+      <input type="file" id="recRestIn" accept=".json" hidden></div>
+    <p class="lead">Pedidos de <b>consulta</b> e de <b>renovação de receita</b> e o que a recepção tem para <b>entregar</b> (resultados, curativos, receitas). Tudo fica gravado <b>no navegador deste computador</b>: abra o site aqui e os itens estarão lá. Com os relatórios do PEC carregados, cada item aparece também na ficha da Busca Ativa, nos Filtros e nos Alertas.</p>
     <div class="row mt">
-      <div class="seg" role="tablist"><button data-rec="aba" data-aba="pedidos" aria-pressed="${RS.aba === 'pedidos'}">🩺 Pedidos ${nPed ? `<span class="chip">${nPed}</span>` : ''}</button><button data-rec="aba" data-aba="entregas" aria-pressed="${RS.aba === 'entregas'}">📦 Entrega de resultados ${nEnt ? `<span class="chip">${nEnt}</span>` : ''}</button></div>
+      <div class="seg" role="tablist"><button data-rec="aba" data-aba="pedidos" aria-pressed="${RS.aba === 'pedidos'}">🩺 Pedidos ${nPed ? `<span class="chip">${nPed}</span>` : ''}</button><button data-rec="aba" data-aba="entregas" aria-pressed="${RS.aba === 'entregas'}">📦 Entregas ${nEnt ? `<span class="chip">${nEnt}</span>` : ''}</button></div>
       <span class="sp"></span>
       <div class="fld" style="min-width:150px"><select data-rfil="ma" aria-label="Micro área"><option value="">Todas as micro áreas</option>${mas.map(m => `<option value="${esc(m)}" ${RS.ma === m ? 'selected' : ''}>${esc(maLabel(m))}</option>`).join('')}<option value="__sem" ${RS.ma === '__sem' ? 'selected' : ''}>Sem micro área</option></select></div>
       <div class="fld" style="min-width:200px"><input type="search" data-rfil="q" value="${esc(RS.q)}" placeholder="Procurar nome ou CPF" aria-label="Procurar"></div>
     </div>${corpo}
-    <p class="small muted mt">A planilha da unidade apaga sozinha: agendados 1 dia depois da data marcada, entregues e cancelados em 2 dias, pedidos em aberto em 3 meses.${BASE ? '' : ' Com os relatórios do PEC carregados neste aparelho, cada pedido mostra se confere com o vínculo.'}</p>`;
+    <p class="small muted mt">Apaga sozinho: agendados 1 dia depois da data marcada, entregues e cancelados em 2 dias, itens em aberto em 3 meses. Se o navegador for limpo ("limpar dados de navegação"), os itens se perdem: faça uma <b>cópia de segurança</b> de vez em quando.${BASE ? '' : ' Com os relatórios do PEC carregados neste computador, cada item mostra se confere com o vínculo.'}</p>`;
 }
 function recMensagem(o) {
   const nome = String(o.paciente || '').split(/\s+/)[0] || '';
@@ -3881,9 +4091,9 @@ async function recNovo(fila) {
   const pac = lerPaciente(F[k + 'pac']);
   if (pac.doc && pac.doc.length !== 11 && pac.doc.length !== 15) { toast('O CPF tem 11 dígitos (o CNS, 15)'); return; }
   if (!pac.doc && pac.nome.split(/\s+/).filter(Boolean).length < 2) { toast('Escreva o nome completo ou o CPF do paciente'); return; }
-  if (fila === 'entrega' && F.etipo === 'Outro' && !String(F.eobs || '').trim()) { toast('Escreva qual é o resultado em "Qual?"'); return; }
+  if (fila === 'entrega' && F.etipo === 'Outro' && !String(F.eobs || '').trim()) { toast('Escreva o que é em "Qual?"'); return; }
   const d = { acao: 'criar', fila: fila === 'entrega' ? 'entrega' : (F.ptipo === 'receita' ? 'receita' : 'consulta'), paciente: pac.nome, doc: pac.doc, ma: pac.ma, obs: F[k + 'obs'] || '', tipo: fila === 'entrega' ? (F.etipo || 'Outro') : '' };
-  if (await recAcao(d, fila === 'entrega' ? 'Resultado registrado' : 'Pedido enviado')) { F[k + 'pac'] = ''; F[k + 'obs'] = ''; recRender(true); }
+  if (await recAcao(d, fila === 'entrega' ? 'Registrado para entregar' : 'Pedido registrado')) { F[k + 'pac'] = ''; F[k + 'obs'] = ''; recRender(true); }
 }
 document.addEventListener('input', e => {
   const el = e.target;
@@ -3906,7 +4116,8 @@ document.addEventListener('click', async e => {
   if (b.tagName === 'A') e.preventDefault();
   if (a === 'aba') { RS.aba = b.dataset.aba; RS.abrir = ''; recRender(true); }
   else if (a === 'cfg') abrirRecCfg();
-  else if (a === 'atualizar') { RS.v = ''; recAtualizar(true); }
+  else if (a === 'backup') recBackup();
+  else if (a === 'restaurar') { const i = $('#recRestIn'); i.onchange = () => { if (i.files[0]) recRestaurar(i.files[0]); i.value = ''; }; i.click(); }
   else if (a === 'trocarNome') { REC.nome = ''; salvarRec(); recRender(true); }
   else if (a === 'novoPedido') recNovo('pedido');
   else if (a === 'novaEntrega') recNovo('entrega');
@@ -3957,19 +4168,19 @@ function renderRecCfg() {
       : `<li><b>Implantar › Gerenciar implantações</b> › ✏ (editar) › Versão: <b>Nova versão</b> › Implantar. A URL e o link da equipe continuam os mesmos.</li>`}
     </ol>`;
   $('#recCfgBody').innerHTML = `
-  <div class="dlg-sec" style="margin-top:0"><h4>Este aparelho</h4>
+  <p class="small" style="margin:0 0 12px">A planilha online da unidade serve <b>só para o Bolsa Família</b> (lançar em equipe, inclusive pelo celular dos ACS). A Recepção agora fica gravada no computador da recepção, sem internet.</p><div class="dlg-sec" style="margin-top:0"><h4>Este aparelho</h4>
     <div class="rform"><div class="fld"><label>Seu nome</label><input type="text" id="rcNome" value="${esc(REC.nome)}" placeholder="Aparece nos pedidos e lançamentos"></div>
     <div><button class="btn" id="rcSalvar">Salvar</button></div></div>
     <p class="small muted" style="margin:8px 0 0">${on ? `✓ Conectado à planilha da unidade. <button class="btn sm" id="rcTestar">Testar conexão</button> <button class="btn sm" id="rcSair">Desconectar este aparelho</button>` : 'Este aparelho ainda não está conectado.'}</p></div>
   ${!on ? `<div class="dlg-sec"><h4>Entrar com o link da equipe</h4>
     <p class="small" style="margin:0 0 6px">A planilha da unidade <b>já foi criada</b> por alguém? Então <b>não configure de novo</b>: peça o <b>link da equipe</b> e abra o link neste aparelho, ou cole aqui.</p>
     <div class="rlink"><input type="text" id="rcLink" placeholder="https://…/#rec=…"><button class="btn sm pri" id="rcEntrar">Entrar</button></div></div>` : ''}
-  ${dono ? `<div class="dlg-sec"><h4>Link da equipe (o mesmo para recepção e ACS · sem senha)</h4>
+  ${dono ? `<div class="dlg-sec"><h4>Link da equipe para o Bolsa Família (sem senha)</h4>
     <div class="rform"><div class="fld"><label>Endereço do site publicado</label><input type="url" id="rcSite" value="${esc(REC.site)}" placeholder="https://seu-aps-em-dia.vercel.app"></div>
     <div class="fld"><label>Nome da unidade (vai na mensagem do agendamento)</label><input type="text" id="rcUni" value="${esc(REC.unidade)}" placeholder="${esc((BASE && BASE.meta.unidade) || 'Ex.: USF Bom Sucesso')}"></div></div>
     ${siteOk ? '' : '<p class="small" style="color:var(--warn-ink)">Para funcionar no celular, o endereço tem que ser o do site publicado (https://…), não o arquivo deste computador.</p>'}
     <div class="rlink"><input readonly value="${esc(linkRec('rec'))}"><button class="btn sm pri" data-copiar="${esc(linkRec('rec'))}">Copiar link</button></div>
-    <p class="small muted">Mande no grupo da equipe. Cada pessoa abre o link <b>no próprio aparelho</b>, escreve o nome dela e pronto: pedidos, entregas e Bolsa Família ficam na mesma planilha. O link funciona como chave; se vazar, configure uma planilha nova (chaves novas) e mande o link novo.</p></div>
+    <p class="small muted">Mande no grupo da equipe. Cada pessoa abre o link <b>no próprio aparelho</b>, escreve o nome dela e pronto: os lançamentos do Bolsa Família ficam na mesma planilha. O link funciona como chave; se vazar, configure uma planilha nova (chaves novas) e mande o link novo.</p></div>
   <details class="dlg-sec"><summary style="cursor:pointer;font-weight:700">Atualizar o código da planilha (mesmas chaves · necessário para o Bolsa Família online)</summary>${passos(false)}</details>` : ''}
   <details class="dlg-sec" ${!on && REC_NOVAS ? 'open' : ''}><summary style="cursor:pointer;font-weight:700">${on ? 'Configurar uma planilha nova (chaves novas: o link antigo para de funcionar)' : 'É o primeiro aparelho da unidade? Configurar a planilha (uma vez só, ~5 minutos)'}</summary>
     <p class="small" style="color:var(--warn-ink);margin:8px 0 0">Faça isto <b>em um aparelho só</b>. Os outros entram pelo link da equipe. (Configurar em outro aparelho gera chaves diferentes e dá o erro "a planilha não reconheceu a chave".)</p>
@@ -3978,13 +4189,13 @@ function renderRecCfg() {
   $('#rcSalvar').onclick = () => { REC.nome = $('#rcNome').value.trim(); salvarRec(); toast('Salvo'); renderRecCfg(); recRender(true); };
   if ($('#rcSite')) $('#rcSite').onchange = e => { REC.site = e.target.value.trim(); salvarRec(); renderRecCfg(); };
   if ($('#rcUni')) $('#rcUni').onchange = e => { REC.unidade = e.target.value.trim(); salvarRec(); renderRecCfg(); };
-  if ($('#rcTestar')) $('#rcTestar').onclick = async () => { RS.v = ''; await recAtualizar(true); toast(RS.erro ? RS.erro : 'Conexão funcionando'); renderRecCfg(); };
-  if ($('#rcSair')) $('#rcSair').onclick = () => { if (!confirm('Desconectar este aparelho da planilha da unidade?')) return; Object.assign(REC, { url: '', chave: '', chaveAcs: '', papel: '' }); salvarRec(); RS.itens = []; RS.v = ''; PBR.linhas = null; PBR.chave = ''; aplicarModoAcs(); recBadge(); renderRecCfg(); recRender(true); };
+  if ($('#rcTestar')) $('#rcTestar').onclick = async () => { const ok = await recTestarOnline(); toast(ok ? 'Conexão funcionando' : REC.erroOnline); renderRecCfg(); };
+  if ($('#rcSair')) $('#rcSair').onclick = () => { if (!confirm('Desconectar este aparelho da planilha da unidade?')) return; Object.assign(REC, { url: '', chave: '', chaveAcs: '', papel: '' }); salvarRec(); PBR.linhas = null; PBR.chave = ''; aplicarModoAcs(); renderRecCfg(); renderBolsa(); };
   if ($('#rcEntrar')) $('#rcEntrar').onclick = async () => {
     if (!recConectarLink($('#rcLink').value)) { toast('Link inválido: cole o link da equipe inteiro (tem "#rec=" no fim)'); return; }
-    await recAtualizar(true);
-    if (RS.erro) toast(RS.erro); else toast('Conectado à planilha da unidade');
-    aplicarModoAcs(); renderRecCfg(); recRender(true); if (BASE) renderBolsa();
+    const ok = await recTestarOnline();
+    toast(ok ? 'Conectado à planilha online da unidade' : REC.erroOnline);
+    aplicarModoAcs(); renderRecCfg(); renderBolsa();
   };
   if ($('#rcConectar')) $('#rcConectar').onclick = async () => {
     const url = $('#rcUrl').value.trim();
@@ -3994,7 +4205,7 @@ function renderRecCfg() {
       const j = await recApi({ acao: 'listar' }, url, REC.pend.rec);
       if (!j.ok) { toast(/Link/.test(j.erro || '') ? 'Esta planilha tem outras chaves. Se ela já foi configurada em outro aparelho, use o link da equipe; se acabou de colar o código desta tela, publique de novo (Gerenciar implantações › Nova versão).' : j.erro); return; }
       Object.assign(REC, { url, chave: REC.pend.rec, chaveAcs: REC.pend.acs, papel: 'recepcao', pend: null }); salvarRec(); REC_NOVAS = false;
-      RS.v = ''; recAplicar(j); aplicarModoAcs(); recBadge(); toast('Conectado! Agora copie o link da equipe'); renderRecCfg(); recRender(true);
+      recAplicar(j); aplicarModoAcs(); toast('Conectado! Agora copie o link da equipe'); renderRecCfg(); renderBolsa();
     } catch (e) { toast('Não conectou: ' + e.message + '. Confira se a implantação está como "Qualquer pessoa".'); }
     finally { const b = $('#rcConectar'); if (b) b.disabled = false; }
   };
@@ -4007,16 +4218,187 @@ function recConectarLink(texto) {
     const o = b64d(m[1]);
     if (!urlGasOk(o.u) || String(o.k || '').length < 20) return false;
     Object.assign(REC, { url: o.u, chave: o.k, chaveAcs: o.a || '', papel: o.a ? 'recepcao' : 'acs', pend: null }); if (o.n) REC.unidade = o.n;
-    salvarRec(); RS.v = ''; RS.itens = []; PBR.linhas = null; PBR.chave = ''; return true;
+    salvarRec(); PBR.linhas = null; PBR.chave = ''; return true;
   } catch (e) { return false; }
 }
 function recImportarLink() {
   if (!/^#rec=/.test(location.hash)) return false;
   const ok = recConectarLink(location.hash);
-  history.replaceState(null, '', location.pathname + location.search + '#recepcao');
-  setTimeout(() => toast(ok ? 'Aparelho conectado à planilha da unidade. Escreva seu nome e use normalmente.' : 'Link da equipe inválido: peça um novo'), 300);
+  history.replaceState(null, '', location.pathname + location.search + '#bolsa');
+  setTimeout(() => toast(ok ? 'Aparelho conectado à planilha online da unidade (Bolsa Família).' : 'Link da equipe inválido: peça um novo'), 300);
   return true;
 }
+/* ===================== PASTA DA SECRETARIA (Google Drive) =====================
+   A Secretaria guarda os relatórios de cada equipe numa pasta do Drive dela (uma subpasta por equipe) e publica o
+   código <script id="gasMun"> como app da Web. O site lista as equipes; cada uma só abre com a senha de 6 dígitos dela.
+   Os arquivos baixados são processados aqui, como se tivessem sido arrastados (a equipe sai do cabeçalho do relatório). */
+const MUN_KEY = 'apsemdia.municipio.v1';
+const PASTA = { url: '', nome: '', senhas: {}, lembrar: false, cfgPasta: '', cfgNome: '', site: '' };
+try { Object.assign(PASTA, JSON.parse(localStorage.getItem(MUN_KEY) || '{}')); PASTA.senhas = PASTA.senhas || {}; } catch (e) { }
+const salvarMun = () => { try { localStorage.setItem(MUN_KEY, JSON.stringify(PASTA)); } catch (e) { } };
+const MS = { equipes: null, erro: '', carregando: false, marcadas: new Set(), pw: {}, q: '', baixando: false };
+const munOn = () => urlGasOk(PASTA.url);
+async function munApi(d, url) {
+  const r = await fetch(url || PASTA.url, { method: 'POST', body: JSON.stringify(d) });
+  if (!r.ok) throw new Error('a pasta respondeu ' + r.status);
+  try { return await r.json(); } catch (e) { throw new Error('resposta inesperada (confira se a implantação está como "Qualquer pessoa")'); }
+}
+const pastaIdDe = s => { s = String(s || '').trim(); const m = s.match(/folders\/([\w-]{20,})/) || s.match(/[?&]id=([\w-]{20,})/) || s.match(/^([\w-]{25,})$/); return m ? m[1] : ''; };
+const siteBase = () => ((PASTA.site || '').trim() || (/^https?:/.test(location.protocol) ? location.origin + location.pathname : '')).replace(/#.*$/, '');
+const linkMun = () => siteBase() + '#mun=' + b64e({ u: PASTA.url, n: PASTA.nome });
+function munConectarLink(t) {
+  const m = String(t || '').match(/#mun=([\w-]+)/); if (!m) return false;
+  try { const o = b64d(m[1]); if (!urlGasOk(o.u)) return false; if (o.u !== PASTA.url) { PASTA.senhas = {}; MS.marcadas.clear(); } PASTA.url = o.u; PASTA.nome = o.n || ''; salvarMun(); MS.equipes = null; return true; } catch (e) { return false; }
+}
+function munImportarLink() {
+  if (!/^#mun=/.test(location.hash)) return false;
+  const ok = munConectarLink(location.hash);
+  history.replaceState(null, '', location.pathname + location.search);
+  setTimeout(() => { toast(ok ? 'Pasta da Secretaria conectada: marque a equipe e digite a senha' : 'Link do município inválido: peça um novo à Secretaria'); if (ok) openLoad(); }, 300);
+  return true;
+}
+async function munListar(forcar) {
+  if (!munOn() || MS.carregando || (MS.equipes && !forcar)) return;
+  MS.carregando = true; MS.erro = ''; renderMunBox();
+  try { const j = await munApi({ acao: 'equipes' }); if (!j.ok) throw new Error(j.erro || 'erro na pasta'); MS.equipes = j.equipes || []; if (j.municipio && !PASTA.nome) { PASTA.nome = j.municipio; salvarMun(); } }
+  catch (e) { MS.erro = 'Não foi possível abrir a pasta da Secretaria: ' + e.message; }
+  MS.carregando = false; renderMunBox();
+}
+const munSenha = id => String(MS.pw[id] != null ? MS.pw[id] : (PASTA.senhas[id] || '')).replace(/\D/g, '');
+function renderMunBox() {
+  const root = $('#munBox'); if (!root) return;
+  if (!munOn()) {
+    root.innerHTML = `<div class="dlg-sec" style="margin-top:0"><h4>☁️ Pasta da Secretaria (Google Drive)</h4>
+      <p class="small" style="margin:0 0 6px">A Secretaria deixa os relatórios de cada equipe numa pasta do Google Drive? Cole aqui o <b>link do município</b> que ela mandou (ou só abra o link neste computador). Cada equipe abre com a <b>senha de 6 dígitos</b> dela.</p>
+      <div class="rlink"><input type="text" id="munLink" placeholder="https://…/#mun=…"><button class="btn sm pri" id="munEntrar">Conectar</button></div>
+      <p class="small muted" style="margin:6px 0 0">É da Secretaria e quer montar a pasta? <a href="#" data-muncfg>Configurar a pasta do município</a>.</p></div>`;
+    return;
+  }
+  const eqs = MS.equipes || [], q = nkey(MS.q);
+  const vis = eqs.filter(e => !q || nkey(e.nome).includes(q) || MS.marcadas.has(e.id));
+  const nMarc = eqs.filter(e => MS.marcadas.has(e.id)).length;
+  root.innerHTML = `<div class="dlg-sec" style="margin-top:0"><div class="row"><h4 style="margin:0">☁️ Pasta da Secretaria${PASTA.nome ? ' · ' + esc(PASTA.nome) : ''}</h4><span class="sp"></span>
+      <button class="btn sm" data-munatual title="Buscar de novo a lista de equipes">↻</button><button class="btn sm" data-muncfg title="Configurar (Secretaria), trocar ou desconectar a pasta">⚙</button></div>
+    ${MS.carregando ? '<p class="small muted" style="margin:8px 0 0">Abrindo a pasta…</p>' : MS.erro ? `<p class="small" style="color:var(--bad-ink);margin:8px 0 0">${esc(MS.erro)} <button class="btn sm" data-munatual>Tentar de novo</button></p>` : !MS.equipes ? '' : `
+    <p class="small" style="margin:6px 0">Marque a equipe e digite a <b>senha de 6 dígitos</b> dela. Quem cuida de mais de uma equipe (gerência) marca todas e abre de uma vez.</p>
+    ${eqs.length > 8 ? `<input type="search" id="munQ" value="${esc(MS.q)}" placeholder="Procurar equipe" aria-label="Procurar equipe" style="width:100%;margin-bottom:6px;padding:7px 10px;border:1px solid var(--line-2);border-radius:10px;background:var(--surface);color:inherit;font:inherit">` : ''}
+    <div class="munlist">${vis.map(e => { const m = MS.marcadas.has(e.id); return `<div class="munrow${m ? ' on' : ''}"><label class="chk"><input type="checkbox" data-munck="${esc(e.id)}" ${m ? 'checked' : ''}> <b>${esc(e.nome)}</b></label><span class="small muted">${e.em ? 'arquivos de ' + fmt(new Date(e.em)) : 'pasta vazia'}</span>
+        ${m ? `<input type="password" inputmode="numeric" maxlength="6" autocomplete="off" data-munpw="${esc(e.id)}" value="${esc(munSenha(e.id))}" placeholder="senha" aria-label="Senha de ${esc(e.nome)}">` : '<span></span>'}</div>`; }).join('') || '<p class="small muted">Nenhuma equipe encontrada.</p>'}</div>
+    <div class="row" style="margin-top:8px"><label class="chk small"><input type="checkbox" id="munLembrar" ${PASTA.lembrar ? 'checked' : ''}> Lembrar as senhas neste computador</label><span class="sp"></span>
+      <button class="btn pri" data-munbaixar ${!nMarc || MS.baixando ? 'disabled' : ''}>${MS.baixando ? 'Baixando…' : '⤓ Abrir ' + (nMarc > 1 ? nMarc + ' equipes' : 'equipe')}</button></div>`}
+  </div>`;
+}
+async function munBaixar() {
+  const eqs = (MS.equipes || []).filter(e => MS.marcadas.has(e.id));
+  const falta = eqs.filter(e => munSenha(e.id).length !== 6);
+  if (falta.length) { toast('Digite a senha de 6 dígitos de ' + falta.map(e => e.nome).join(', ')); return; }
+  MS.baixando = true; renderMunBox();
+  const files = [], erros = [];
+  for (const e of eqs) {
+    $('#loadMsg').innerHTML = `Abrindo <b>${esc(e.nome)}</b>…`;
+    try {
+      const j = await munApi({ acao: 'abrir', id: e.id, senha: munSenha(e.id) });
+      if (!j.ok) { erros.push(j.erro); if (/incorreta/i.test(j.erro || '')) { delete PASTA.senhas[e.id]; delete MS.pw[e.id]; } continue; }
+      if (PASTA.lembrar) PASTA.senhas[e.id] = munSenha(e.id);
+      const lista = (j.arquivos || []).slice(); let k = 0;
+      if (!lista.length) { erros.push(`${e.nome}: a pasta da equipe está vazia`); continue; }
+      const total = lista.length;
+      await Promise.all([0, 1, 2].map(async () => { // 3 arquivos por vez
+        while (lista.length) {
+          const a = lista.shift();
+          try {
+            const r = await munApi({ acao: 'arquivo', token: j.token, fid: a.id }); if (!r.ok) throw new Error(r.erro);
+            const s = atob(r.b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+            files.push(new File([u], r.nome)); k++;
+            $('#loadMsg').innerHTML = `Baixando <b>${esc(e.nome)}</b>${j.subpasta ? ' (' + esc(j.subpasta) + ')' : ''}: ${k} de ${total} arquivo(s)…`;
+          } catch (x) { erros.push(`${e.nome} · ${a.nome}: ${x.message}`); }
+        }
+      }));
+    } catch (x) { erros.push(`${e.nome}: ${x.message}`); }
+  }
+  salvarMun(); MS.baixando = false; renderMunBox();
+  if (files.length) await ingest(files); else $('#loadMsg').innerHTML = '';
+  if (erros.length) $('#loadMsg').insertAdjacentHTML('beforeend', `<div style="color:var(--bad-ink);margin-top:6px">${erros.map(x => '⚠ ' + esc(x)).join('<br>')}</div>`);
+}
+$('#munBox').addEventListener('click', e => {
+  if (e.target.closest('#munEntrar')) { if (!munConectarLink($('#munLink').value)) { toast('Link inválido: cole o link inteiro (tem "#mun=" no fim)'); return; } renderMunBox(); munListar(true); }
+  else if (e.target.closest('[data-munatual]')) munListar(true);
+  else if (e.target.closest('[data-munbaixar]')) munBaixar();
+});
+$('#munBox').addEventListener('change', e => {
+  const c = e.target.closest('[data-munck]');
+  if (c) { if (c.checked) MS.marcadas.add(c.dataset.munck); else MS.marcadas.delete(c.dataset.munck); renderMunBox(); const p = c.checked && $(`#munBox [data-munpw="${CSS.escape(c.dataset.munck)}"]`); if (p && !p.value) p.focus(); return; }
+  if (e.target.id === 'munLembrar') { PASTA.lembrar = e.target.checked; if (!PASTA.lembrar) PASTA.senhas = {}; salvarMun(); }
+});
+$('#munBox').addEventListener('input', e => {
+  const p = e.target.closest('[data-munpw]'); if (p) { p.value = p.value.replace(/\D/g, '').slice(0, 6); MS.pw[p.dataset.munpw] = p.value; return; }
+  if (e.target.id === 'munQ') { MS.q = e.target.value; const pos = e.target.selectionStart; renderMunBox(); const n = $('#munQ'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) { } } }
+});
+$('#munBox').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('[data-munpw]')) { e.preventDefault(); munBaixar(); } });
+
+// ---- configuração da pasta (Secretaria) ----
+function codigoMun() { return $('#gasMun').textContent.trim().replace('__PASTA_ID__', pastaIdDe(PASTA.cfgPasta)).replace('__MUNICIPIO__', String(PASTA.cfgNome || '').replace(/['\\\n\r]/g, ' ').trim()); }
+function abrirMunCfg() { if (!PASTA.cfgNome && BASE && BASE.meta.municipio) PASTA.cfgNome = BASE.meta.municipio; renderMunCfg(); if (!$('#dlgMun').open) $('#dlgMun').showModal(); }
+function renderMunCfg() {
+  const id = pastaIdDe(PASTA.cfgPasta), on = munOn(), siteOk = /^https:\/\//.test(siteBase());
+  $('#munCfgBody').innerHTML = `
+  <p class="small" style="margin-top:0">A <b>Secretaria</b> guarda os relatórios do PEC de todas as equipes numa pasta do <b>Google Drive dela</b>, com uma subpasta por equipe. As UBS recebem um <b>link do município</b> e cada equipe abre a sua com uma <b>senha de 6 dígitos</b>: a enfermeira da 407 só tem a senha da 407; a gerência de uma UBS com 3 equipes recebe as 3 senhas e abre as 3 de uma vez. A pasta continua <b>privada</b>: ninguém recebe acesso a ela; quem entrega os arquivos é o código da própria Secretaria, e só depois da senha certa.</p>
+  ${on ? `<div class="dlg-sec"><h4>Este computador está conectado</h4><p class="small" style="margin:0">Pasta: <b>${esc(PASTA.nome || 'município')}</b>. <button class="btn sm" id="mcSair">Desconectar este computador</button></p></div>` : ''}
+  <div class="dlg-sec"><h4>Passo 1 · Montar a pasta no Google Drive (Secretaria)</h4>
+    <ol class="rsteps small">
+      <li>Entre em <span class="code">drive.google.com</span> com a <b>conta institucional da Secretaria</b> (não use conta pessoal).</li>
+      <li><b>+ Novo › Nova pasta</b> › nome <b>APS em Dia - Equipes</b>.</li>
+      <li>Dentro dela, crie <b>uma pasta para cada equipe</b>, com o nome da equipe como aparece no PEC (ex.: <span class="code">ESF BOM SUCESSO 407</span>). É esse nome que aparece na lista para as UBS.</li>
+      <li>Em cada pasta de equipe, coloque os <b>9 relatórios</b> do PEC (CSV ou XLSX; planilha Google também serve). Pode arrastar a pasta de data inteira que o coletor cria (<i>Downloads › APS em Dia › data</i>): o site usa os arquivos soltos na pasta da equipe e, se não houver, a <b>subpasta mais recente</b>.</li>
+      <li>Toda semana ou todo mês: <b>troque os arquivos</b> (ou acrescente a subpasta da nova data). Não precisa mexer em mais nada.</li>
+      <li><b>Não compartilhe</b> a pasta com ninguém. O acesso é só pelo APS em Dia, com senha.</li>
+    </ol></div>
+  <div class="dlg-sec"><h4>Passo 2 · Ligar a pasta ao APS em Dia (uma vez · uns 10 minutos)</h4>
+    <ol class="rsteps small">
+      <li>Abra a pasta <b>APS em Dia - Equipes</b> no Drive, copie o endereço da barra do navegador e cole aqui:
+        <div class="rform" style="margin-top:6px"><div class="fld"><label>Link da pasta</label><input type="url" id="mcPasta" value="${esc(PASTA.cfgPasta)}" placeholder="https://drive.google.com/drive/folders/…"></div>
+        <div class="fld"><label>Município</label><input type="text" id="mcNome" value="${esc(PASTA.cfgNome)}" placeholder="Ex.: Senador Canedo"></div></div>
+        ${PASTA.cfgPasta && !id ? '<div class="small" style="color:var(--bad-ink)">Não reconheci o link: ele tem que ter <span class="code">/folders/</span>.</div>' : ''}</li>
+      ${id ? `<li>Copie o código (já vem com a sua pasta):
+        <textarea class="codebox" readonly>${esc(codigoMun())}</textarea>
+        <button class="btn sm pri" data-copiar="${esc(codigoMun())}">📋 Copiar código</button></li>
+      <li>Abra <span class="code">script.new</span> <button class="btn sm" data-copiar="https://script.new">Copiar</button> na mesma conta da Secretaria. Apague tudo o que estiver escrito, cole o código e clique em 💾 <b>Salvar</b>. Dê o nome <b>APS em Dia - Pasta do município</b>.</li>
+      <li>No topo, escolha a função <b>configurar</b> e clique em <b>Executar</b>. O Google pede autorização: <i>Revisar permissões › conta da Secretaria › Avançado › Acessar (não seguro) › Permitir</i>. É o aviso padrão do Google para scripts próprios.</li>
+      <li>Embaixo aparece o <b>Registro de execução</b> com o link da planilha <b>APS em Dia · Senhas das equipes</b>. Abra: cada equipe tem uma <b>senha de 6 dígitos</b> (coluna B). Na coluna C, <b>NAO</b> bloqueia a equipe.</li>
+      <li><b>Implantar › Nova implantação</b> › ⚙ tipo <b>App da Web</b> › Executar como: <b>Eu</b> › Quem pode acessar: <b>Qualquer pessoa</b> (não "Qualquer pessoa com Conta do Google") › <b>Implantar</b>. Copie a <b>URL do app da Web</b> (termina em <span class="code">/exec</span>).</li>
+      <li>Cole aqui e teste:<div class="rlink"><input type="url" id="mcUrl" value="${esc(PASTA.url)}" placeholder="https://script.google.com/macros/s/…/exec"><button class="btn sm pri" id="mcTestar">Testar e salvar</button></div></li>` : '<li class="muted">Cole o link da pasta acima para ver os próximos passos.</li>'}
+    </ol></div>
+  ${on ? `<div class="dlg-sec"><h4>Passo 3 · Mandar para as UBS</h4>
+    <div class="rform"><div class="fld"><label>Endereço do site publicado</label><input type="url" id="mcSite" value="${esc(siteBase())}" placeholder="https://apsemdia.vercel.app/"></div></div>
+    ${siteOk ? '' : '<p class="small" style="color:var(--warn-ink)">O link tem que usar o endereço do site publicado (https://…), não o arquivo deste computador.</p>'}
+    <div class="rlink"><input readonly value="${esc(linkMun())}"><button class="btn sm pri" data-copiar="${esc(linkMun())}">Copiar link do município</button></div>
+    <ol class="rsteps small" style="margin-top:8px">
+      <li>Mande o <b>link do município</b> para gerentes e enfermeiros (pode ser no grupo). Sozinho ele não abre nada.</li>
+      <li>Mande a <b>senha</b> de cada equipe <b>só para quem é daquela equipe</b>, em mensagem individual. A gerência de uma UBS com várias equipes recebe as senhas de todas elas.</li>
+      <li>Na UBS: abrir o link › <b>Carregar planilhas</b> › marcar a equipe › digitar a senha › <b>Abrir</b>. Na semana seguinte, é só repetir (pode marcar "Lembrar as senhas").</li>
+      <li>Equipe nova: crie a pasta dela e rode <b>configurar</b> de novo. Trocar uma senha: edite na planilha de senhas.</li>
+      <li>Saiu versão nova do código no site? Copie de novo, cole no Apps Script, salve e use <b>Implantar › Gerenciar implantações › ✏ › Nova versão</b>: a URL e o link continuam os mesmos.</li>
+    </ol></div>` : ''}`;
+  const ren = () => { salvarMun(); renderMunCfg(); };
+  $('#mcPasta').onchange = e => { PASTA.cfgPasta = e.target.value.trim(); ren(); };
+  $('#mcNome').onchange = e => { PASTA.cfgNome = e.target.value.trim(); ren(); };
+  if ($('#mcSite')) $('#mcSite').onchange = e => { PASTA.site = e.target.value.trim(); ren(); };
+  if ($('#mcSair')) $('#mcSair').onclick = () => { if (!confirm('Desconectar este computador da pasta da Secretaria?')) return; Object.assign(PASTA, { url: '', nome: '', senhas: {} }); MS.equipes = null; MS.marcadas.clear(); ren(); renderMunBox(); };
+  if ($('#mcTestar')) $('#mcTestar').onclick = async () => {
+    const url = $('#mcUrl').value.trim();
+    if (!urlGasOk(url)) { toast('Cole a URL do app da Web: começa com https://script.google.com/ e termina em /exec'); return; }
+    $('#mcTestar').disabled = true;
+    try {
+      const j = await munApi({ acao: 'equipes' }, url);
+      if (!j.ok) { toast(j.erro || 'A pasta respondeu com erro'); return; }
+      PASTA.url = url; PASTA.nome = j.municipio || PASTA.cfgNome; MS.equipes = j.equipes || []; salvarMun();
+      toast(`Funcionando: ${MS.equipes.length} equipe(s) na pasta`); renderMunCfg(); renderMunBox();
+    } catch (e) { toast('Não conectou: ' + e.message + '. Confira se a implantação está como "Qualquer pessoa".'); }
+    finally { const b = $('#mcTestar'); if (b) b.disabled = false; }
+  };
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-muncfg]')) { e.preventDefault(); abrirMunCfg(); } });
+
 // pasta baixada pelo coletor
 $('#btnDir').onclick = () => $('#dirIn').click();
 $('#dirIn').onchange = () => { const fs = [...$('#dirIn').files].filter(f => /\.(csv|xlsx|txt)$/i.test(f.name)); $('#dirIn').value = ''; if (!fs.length) { toast('Nenhum CSV/XLSX nessa pasta'); return; } ingest(fs); };
@@ -4030,12 +4412,13 @@ $('#dirIn').onchange = () => { const fs = [...$('#dirIn').files].filter(f => /\.
       if (t.k === 'historico') TEAMS[k].hist = mergeHist(TEAMS[k].hist, t.hist); else TEAMS[k].tables[t.k] = t; }
     ordem.slice(1).forEach(k => selecionarEquipe(k, true)); CUR = ordem[0] || null;
   } else await restaurarEquipes();
+  munImportarLink();
   const veioLink = recImportarLink();
   selecionarEquipe(CUR, true);
   render(); renderSeletor();
-  let h = veioLink ? 'recepcao' : location.hash.slice(1); if (h === 'carga' || h === 'territorio') { PN_SUB = 'ter'; h = 'painel'; } if (h === 'acompanhamento') { PN_SUB = 'acomp'; h = 'painel'; } if (['painel', 'alertas', 'filtros', 'busca', 'domic', 'bolsa', 'evol', 'municipio', 'recepcao', 'como'].includes(h) && (h !== 'municipio' || Object.values(TEAMS).filter(t => t.resumo).length >= 2)) go(h);
-  else if (document.body.classList.contains('modo-acs')) go('recepcao');
-  if (recOn()) recAtualizar(true);
+  let h = veioLink ? 'bolsa' : location.hash.slice(1); if (h === 'carga' || h === 'territorio') { PN_SUB = 'ter'; h = 'painel'; } if (h === 'acompanhamento') { PN_SUB = 'acomp'; h = 'painel'; } if (['painel', 'alertas', 'filtros', 'busca', 'domic', 'bolsa', 'evol', 'municipio', 'recepcao', 'como'].includes(h) && (h !== 'municipio' || Object.values(TEAMS).filter(t => t.resumo).length >= 2)) go(h);
+  else if (document.body.classList.contains('modo-acs')) go('bolsa');
+  recAtualizar(); recMigrar();
 })();
 </script>
 </body>

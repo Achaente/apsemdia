@@ -173,8 +173,10 @@
         ex.click(); const tp = id === 'vinculo' ? 'vinc' : 'cond'; job.exp = job.exp || {}; job.exp[tp] = (job.exp[tp] || 0) + 1; break;
       }
       if (!proc && listaOk && (viuProc || Date.now() - t0 > 8000) && (!ex || desab(ex))) {
+        // o PEC às vezes segura o "Exportar" enquanto gera o arquivo anterior: com aviso de "aguarde/processamento", espera até 15 min
+        const pecOcupado = /aguarde|em processamento|sendo gerado|gerando relatorio/.test(c);
         if (!travado) travado = Date.now();
-        else if (Date.now() - travado > 180000) throw new Pausa(`O PEC ainda não liberou "Exportar CSV" de ${nome}. Se ainda estiver carregando, clique em "Tentar de novo" (continua esperando a mesma busca). Se a lista estiver vazia, clique em "Já fiz / pular".`);
+        else if (Date.now() - travado > (pecOcupado ? 15 * 60000 : 180000)) throw new Pausa(`O PEC ainda não liberou "Exportar CSV" de ${nome}. Se ainda estiver carregando, clique em "Tentar de novo" (continua esperando a mesma busca). Se a lista estiver vazia, clique em "Já fiz / pular".`);
       } else travado = 0;
       if (Date.now() - t0 > 30 * 60000) throw new Pausa(`A busca de ${nome} passou de 30 minutos. Clique em "Tentar de novo" ou exporte à mão.`);
       setPasso(`Buscando ${nome} no PEC… ${Math.round((Date.now() - t0) / 1000)} s${id === 'geral' ? ' (a lista Geral é a maior e costuma levar vários minutos; não pule)' : ''}`);
@@ -182,9 +184,18 @@
     }
     setPasso(`Pedindo o arquivo de ${nome}…`);
     await sleep(2500);
-    // se o PEC abrir uma confirmação, confirma
+    // se o PEC abrir uma confirmação, confirma; depois fecha avisos que ficaram abertos
     const conf = [...document.querySelectorAll('[role=dialog] button,[role=alertdialog] button,dialog button')].filter(vis).find(b => /^(exportar|confirmar|gerar|ok|sim)\b/.test(txt(b)));
     if (conf) { conf.click(); await sleep(2000); }
+    fecharAvisos();
+    // 1.2: depois de exportar uma lista temática, a tela fica com o resultado e o formulário não volta ao estado
+    // inicial (era aqui que travava depois da "Geral"). A próxima lista começa com a página recarregada, limpa.
+    if (id !== 'vinculo') job.recarregar = true;
+  }
+  function fecharAvisos() {
+    for (const b of [...document.querySelectorAll('[role=dialog] button,[role=alertdialog] button,dialog button')].filter(vis)) {
+      if (/^(fechar|ok|entendi|continuar|concluir)\b/.test(txt(b)) || /^(fechar|close)$/.test(norm(b.getAttribute('aria-label') || ''))) { try { b.click(); } catch (e) { } }
+    }
   }
 
   // o PEC ainda está buscando? (texto "É possível cancelar", botão "Cancelar busca" ou indicador de carregamento)
@@ -264,7 +275,8 @@
       while (job.fase === 'gerar' && job.i < job.itens.length) {
         const id = job.itens[job.i];
         const path = id === 'vinculo' ? P_VINC : P_COND;
-        if (location.pathname.replace(/\/$/, '') !== path) { ir(job, path); return; }
+        if (location.pathname.replace(/\/$/, '') !== path) { job.recarregar = false; await salvar(job); ir(job, path); return; }
+        if (job.recarregar) { job.recarregar = false; await salvar(job); setPasso(`Recarregando a tela para ${LISTAS[id]}…`); location.reload(); return; }
         await gerar(job, id);
         job.i++; await salvar(job); painel();
       }
