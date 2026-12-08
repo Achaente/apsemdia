@@ -2190,17 +2190,22 @@ function casasFiltradas() {
     if (T.ma !== 'todas' && d.ma !== T.ma) continue;
     if (T.acs !== 'todos' && acsDe(d.ma) !== T.acs) continue;
     if (en && !nkey(d.endereco).includes(en)) continue;
-    if (nn && !d.pessoas.some(p => p.nomeN.includes(nn) || (nd.length >= 3 && (p.cpf.includes(nd) || String(p.cns || '').includes(nd))))) continue;
-    const mor = d.pessoas.map(p => { const its = pendDe(p).sort((a, b) => (a.status === 'atrasado' ? 0 : 1) - (b.status === 'atrasado' ? 0 : 1)); return { p, its, atr: its.filter(i => i.status === 'atrasado').length, al: its.filter(i => i.status === 'alerta').length }; })
-      .sort((a, b) => (b.atr + b.al > 0) - (a.atr + a.al > 0) || (a.p.nasc || 0) - (b.p.nasc || 0));
+    // procura por morador: 0 = nome ou documento exato, 1 = nome começa com, 2 = contém, 9 = não bate
+    const nota = p => !nn ? 9 : p.nomeN === nn || (nd.length >= 11 && (p.cpf === nd || String(p.cns || '') === nd)) ? 0 : p.nomeN.startsWith(nn) ? 1 : (p.nomeN.includes(nn) || (nd.length >= 3 && (p.cpf.includes(nd) || String(p.cns || '').includes(nd)))) ? 2 : 9;
+    const achou = nn ? Math.min(...d.pessoas.map(nota)) : 9;
+    if (nn && achou >= 9) continue;
+    const mor = d.pessoas.map(p => { const its = pendDe(p).sort((a, b) => (a.status === 'atrasado' ? 0 : 1) - (b.status === 'atrasado' ? 0 : 1)); return { p, its, atr: its.filter(i => i.status === 'atrasado').length, al: its.filter(i => i.status === 'alerta').length, bate: nota(p) < 9 }; })
+      .sort((a, b) => b.bate - a.bate || (b.atr + b.al > 0) - (a.atr + a.al > 0) || (a.p.nasc || 0) - (b.p.nasc || 0));
     const atr = mor.reduce((s, m) => s + m.atr, 0), al = mor.reduce((s, m) => s + m.al, 0);
-    if (T.sit === 'pendente' && !atr && !al) continue;
-    if (T.sit === 'atrasado' && !atr) continue;
-    out.push({ d, mor, atr, al });
+    // procurando uma pessoa: a casa dela aparece mesmo sem pendência
+    if (!nn && T.sit === 'pendente' && !atr && !al) continue;
+    if (!nn && T.sit === 'atrasado' && !atr) continue;
+    out.push({ d, mor, atr, al, achou });
   }
   if (T.ordem === 'pend') out.sort((a, b) => b.atr - a.atr || b.al - a.al);
   else if (T.ordem === 'visita') out.sort((a, b) => (a.d.ultVis || 0) - (b.d.ultVis || 0));
   else out.sort((a, b) => a.d.ma.localeCompare(b.d.ma) || String(a.d.endereco || '').localeCompare(String(b.d.endereco || '')));
+  if (nn) out.sort((a, b) => a.achou - b.achou); // a casa de quem foi procurado vem primeiro
   return out;
 }
 function casaHTML(x) {
@@ -2209,7 +2214,7 @@ function casaHTML(x) {
     <div class="small muted">${esc(maLabel(d.ma))} · ACS ${esc(acsDe(d.ma) || 'não informado')} · ${d.pessoas.length} morador(es) · última visita domiciliar registrada: <b>${fmt(d.ultVis)}</b>${d.ultVis ? ' (há ' + diffDays(ref, d.ultVis) + ' dias)' : ''}</div></div>
     <div class="row">${x.atr ? stTag('atrasado', x.atr + ' atrasado(s)') : ''}${x.al ? stTag('alerta', x.al + ' em alerta') : ''}${!x.atr && !x.al ? stTag('ok', 'Sem pendências') : ''}<button class="btn sm noprint" data-pcasa="${esc(d.key)}">🖨 Imprimir</button></div></div>
     <div class="tablewrap"><table><thead><tr><th>Morador</th><th>CPF/CNS · telefone</th><th>Condições</th><th>Pendências · último registro no PEC</th><th>Última visita</th></tr></thead><tbody>
-    ${x.mor.map(m => `<tr><td><b class="pn">${esc(nomeShow(m.p.nome))}</b><div class="small muted">${esc(idadeTxt(m.p.nasc, ref))} · ${esc(m.p.sexo || '')}${m.p.vinc ? '' : ' · sem vínculo'}</div></td>
+    ${x.mor.map(m => `<tr${m.bate && T.nome ? ' style="background:rgba(56,189,248,.12)"' : ''}><td>${m.bate && T.nome ? '<span title="Pessoa procurada">🔎 </span>' : ''}<b class="pn">${esc(nomeShow(m.p.nome))}</b><div class="small muted">${esc(idadeTxt(m.p.nasc, ref))} · ${esc(m.p.sexo || '')}${m.p.vinc ? '' : ' · sem vínculo'}</div></td>
       <td class="pii">${esc(pii(docFmt(m.p)))}<br>${esc(pii(telFmt(m.p)))}</td>
       <td><div class="its">${m.p.condList.map(condChip).join('') || '<span class="small muted">—</span>'}</div></td>
       <td>${m.its.length ? m.its.map(i => `<div style="margin:2px 0">${stTag(i.status, esc(REGRAS[i.cond].curto + ': ' + nomeCurto(i.nome)))} <span class="small muted">${esc(i.reg)}</span></div>`).join('') : (m.p.condList.length ? '<span class="small" style="color:var(--ok-ink)">✓ Tudo em dia</span>' : '<span class="small muted">Sem condição acompanhada</span>')}</td>
@@ -2239,10 +2244,10 @@ function renderDomic() {
   root.innerHTML = `<div class="sec-title"><h2>Busca domiciliar</h2><span class="chip">${nf(res.length)} domicílios</span></div>
   <p class="lead">Selecione a casa pela micro área, ACS, endereço ou nome de um morador. Cada cartão mostra <b>todos os moradores</b>, o que cada um tem atrasado (com o último registro no PEC) e a <b>data da última visita domiciliar</b>. As pessoas são agrupadas pelo endereço do cadastro; endereço sem número é separado pelo telefone.</p>
   <div class="card pad"><div class="fbar">
+    <div class="fld"><label>Morador (nome ou CPF)</label><input type="search" data-t="nome" value="${esc(T.nome)}" placeholder="Parte do nome ou CPF"></div>
     <div class="fld"><label>Micro área</label><select data-t="ma"><option value="todas">Todas</option>${mas.map(m => `<option value="${esc(m)}" ${sel(T.ma, m)}>${esc(maLabel(m))}</option>`).join('')}</select></div>
     <div class="fld"><label>ACS</label><select data-t="acs" ${acsL.length ? '' : 'disabled'}><option value="todos">${acsL.length ? 'Todos' : 'Configure os ACS em ⚙'}</option>${acsL.map(a => `<option ${sel(T.acs, a)}>${esc(a)}</option>`).join('')}</select></div>
     <div class="fld"><label>Endereço contém</label><input type="search" data-t="end" value="${esc(T.end)}" placeholder="Rua, quadra, lote, bairro"></div>
-    <div class="fld"><label>Morador (nome ou CPF)</label><input type="search" data-t="nome" value="${esc(T.nome)}" placeholder="Parte do nome ou CPF"></div>
     <div class="fld"><label>Mostrar</label><select data-t="sit">${[['pendente', 'Casas com pendência'], ['atrasado', 'Casas com algo atrasado'], ['todas', 'Todas as casas']].map(([v, t]) => `<option value="${v}" ${sel(T.sit, v)}>${t}</option>`).join('')}</select></div>
     <div class="fld"><label>Ordenar por</label><select data-t="ordem">${[['pend', 'Mais pendências'], ['visita', 'Visita mais antiga'], ['endereco', 'Micro área e endereço']].map(([v, t]) => `<option value="${v}" ${sel(T.ordem, v)}>${t}</option>`).join('')}</select></div>
   </div><div class="row" style="margin-top:12px"><span class="small muted">${nf(res.reduce((s, x) => s + x.d.pessoas.length, 0))} moradores · ${nf(res.reduce((s, x) => s + x.atr, 0))} itens atrasados · ${nf(res.reduce((s, x) => s + x.al, 0))} em alerta</span><span class="sp"></span><button class="btn" id="printListaCasas" ${res.length ? '' : 'disabled'} title="Uma lista só, em A4 deitado: casa, moradores com pendência, CPF/CNS, telefone e pendências">🖨 Lista única (A4)</button><button class="btn pri" id="printCasas" ${res.length ? '' : 'disabled'}>🖨 Imprimir ${nf(Math.min(res.length, 300))} casa(s)</button></div></div>
@@ -3649,12 +3654,12 @@ function renderBolsa() {
   ${semBenef ? `<div class="card pad" style="border-color:var(--warn)"><b>Nenhum beneficiário encontrado nos relatórios.</b> <span class="small">As listas temáticas do PEC trazem a coluna "Beneficiário do programa Bolsa Família"; confira se os relatórios são da versão atual. Você ainda pode incluir pessoas à mão abaixo.</span></div>` : ''}
   <div class="kpis" id="pbfKpis">${pbfKpis(membros, feitos, auto)}</div>
   <div class="card pad mt"><div class="fbar">
+    <div class="fld"><label>Procurar</label><input type="search" data-pbf="q" value="${esc(PBF_F.q)}" placeholder="Nome, CPF/CNS ou endereço"></div>
+    <div class="fld"><label>18 · Profissional (vai no mapa)</label><input type="text" data-pbprof value="${esc(vg.prof || CFG.enfermeira || '')}" placeholder="Nome do profissional"></div>
     ${eqs.length ? `<div class="fld"><label>Equipe</label><select data-pbf="eq">${eqs.map(e => `<option value="${esc(e.k)}" ${sel(eq.k, e.k)}>${esc(e.nome)}</option>`).join('')}</select></div>` : ''}
     <div class="fld"><label>Vigência</label><select data-pbf="vig">${abertas.map(v => `<option value="${v}" ${sel(PBF_F.vig, v)}>${esc(vigInfo(v).nome)}${v !== abertas[0] ? ' (fechando)' : ''}</option>`).join('')}</select></div>
     <div class="fld"><label>Micro área</label><select data-pbf="ma"><option value="todas">Todas</option>${mas.map(m => `<option value="${esc(m)}" ${sel(PBF_F.ma, m)}>${esc(m === 'FA' ? 'Incluídas à mão / fora da área' : maLabel(m))}</option>`).join('')}</select></div>
     <div class="fld"><label>Mostrar</label><select data-pbf="sit">${[['todos', 'Todos'], ['pendentes', 'Só pendentes'], ['feitos', 'Só feitos']].map(([v, t]) => `<option value="${v}" ${sel(PBF_F.sit, v)}>${t}</option>`).join('')}</select></div>
-    <div class="fld"><label>Procurar</label><input type="search" data-pbf="q" value="${esc(PBF_F.q)}" placeholder="Nome, CPF/CNS ou endereço"></div>
-    <div class="fld"><label>18 · Profissional (vai no mapa)</label><input type="text" data-pbprof value="${esc(vg.prof || CFG.enfermeira || '')}" placeholder="Nome do profissional"></div>
   </div><div class="row" style="margin-top:12px">
     <label class="small"><input type="checkbox" data-pbf="todos" ${PBF_F.todos ? 'checked' : ''}> Mostrar também beneficiários fora do público (homens ≥ 7 anos, mulheres ≥ 45)</label>
     <span class="sp"></span>
@@ -4101,8 +4106,8 @@ function recRender(forcar) {
     <div class="row mt">
       <div class="seg" role="tablist"><button data-rec="aba" data-aba="pedidos" aria-pressed="${RS.aba === 'pedidos'}">🩺 Pedidos ${nPed ? `<span class="chip">${nPed}</span>` : ''}</button><button data-rec="aba" data-aba="entregas" aria-pressed="${RS.aba === 'entregas'}">📦 Entregas ${nEnt ? `<span class="chip">${nEnt}</span>` : ''}</button></div>
       <span class="sp"></span>
-      <div class="fld" style="min-width:150px"><select data-rfil="ma" aria-label="Micro área"><option value="">Todas as micro áreas</option>${mas.map(m => `<option value="${esc(m)}" ${RS.ma === m ? 'selected' : ''}>${esc(maLabel(m))}</option>`).join('')}<option value="__sem" ${RS.ma === '__sem' ? 'selected' : ''}>Sem micro área</option></select></div>
       <div class="fld" style="min-width:200px"><input type="search" data-rfil="q" value="${esc(RS.q)}" placeholder="Procurar nome ou CPF" aria-label="Procurar"></div>
+      <div class="fld" style="min-width:150px"><select data-rfil="ma" aria-label="Micro área"><option value="">Todas as micro áreas</option>${mas.map(m => `<option value="${esc(m)}" ${RS.ma === m ? 'selected' : ''}>${esc(maLabel(m))}</option>`).join('')}<option value="__sem" ${RS.ma === '__sem' ? 'selected' : ''}>Sem micro área</option></select></div>
     </div>${corpo}
     <p class="small muted mt">Apaga sozinho: agendados 1 dia depois da data marcada, entregues e cancelados em 2 dias, itens em aberto em 3 meses. Se o navegador for limpo ("limpar dados de navegação"), os itens se perdem: faça uma <b>cópia de segurança</b> de vez em quando.${BASE ? '' : ' Com os relatórios do PEC carregados neste computador, cada item mostra se confere com o vínculo.'}</p>`;
 }
