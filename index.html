@@ -88,7 +88,7 @@ section.view{display:none}
 section.view.on{display:block}
 h2{font-size:22px;margin:0 0 4px;letter-spacing:-.015em}
 h3{font-size:16px;margin:0}
-.lead{color:var(--ink-2);margin:0 0 18px;max-width:880px}
+.lead{color:var(--ink-2);margin:0 0 18px;max-width:none}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
 .pad{padding:18px}
 .grid{display:grid;gap:14px}
@@ -556,7 +556,7 @@ a.btn{text-decoration:none;color:inherit}
 <main class="wrap">
   <div id="emptyState" class="hero-empty">
     <h2>Carregue as planilhas do PEC para começar</h2>
-    <p class="lead" style="margin:6px auto 0">Exporte os 9 relatórios do e-SUS APS (CSV ou XLSX) e arraste todos de uma vez. Pode carregar <b>várias equipes juntas</b>: cada arquivo é separado pela equipe do cabeçalho. Tudo é processado <b>neste navegador</b>: nenhum dado é enviado para a internet.</p>
+    <p class="lead" style="margin:6px auto 0;max-width:880px">Exporte os 9 relatórios do e-SUS APS (CSV ou XLSX) e arraste todos de uma vez. Pode carregar <b>várias equipes juntas</b>: cada arquivo é separado pela equipe do cabeçalho. Tudo é processado <b>neste navegador</b>: nenhum dado é enviado para a internet.</p>
     <p class="row" style="margin-top:18px;justify-content:center"><button class="btn pri" id="btnLoad2">⤒ Carregar planilhas do PEC</button> <button class="btn" data-coletor>🤖 Baixar do PEC automaticamente</button> <button class="btn" data-goto="recepcao">🛎️ Recepção</button></p>
     <div class="steps" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));max-width:1060px">
       <div class="card"><b>1. Vínculo</b><br><span class="small muted">Acompanhamento de cidadãos vinculados (todas as micro áreas)</span></div>
