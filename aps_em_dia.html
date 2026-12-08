@@ -206,10 +206,12 @@ main,section.view{min-width:0}
 /* filtros */
 .fbar{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));align-items:end}
 /* filtros da Busca Ativa/Filtros: 5 colunas × 2 linhas; a busca por nome ocupa 2 colunas na 1ª linha */
-.fbar.fbar5{grid-template-columns:repeat(5,minmax(0,1fr))!important}
-.fbar.fbar5 .fq{grid-column:span 2}
+.fbar.fbar5{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+.fbar.fbar5 .fq,.fbar.fbar5 .fw{grid-column:span 2}
+.fbar.fbar5 label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:1100px){.fbar.fbar5{grid-template-columns:repeat(3,minmax(0,1fr))!important}.fbar.fbar5 .fw{grid-column:auto}}
 @media (max-width:900px){.fbar.fbar5{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
-@media (max-width:480px){.fbar.fbar5{grid-template-columns:minmax(0,1fr)!important}.fbar.fbar5 .fq{grid-column:auto}}
+@media (max-width:480px){.fbar.fbar5{grid-template-columns:minmax(0,1fr)!important}.fbar.fbar5 .fq,.fbar.fbar5 .fw{grid-column:auto}}
 .fld label{display:block;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
 .fld select,.fld input[type=search],.fld input[type=text],.fld input[type=date],.fld input[type=number]{width:100%;padding:8px 10px;border:1px solid var(--line-2);border-radius:10px;background:var(--surface)}
 .chk{display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer}
@@ -2023,9 +2025,9 @@ function fbarHTML(id) {
     <div class="fld"><label>Situação</label><select data-f="sit">${[['atrasado', '✖ Atrasado'], ['alerta', '! Em alerta'], ['pendente', 'Atrasado ou em alerta'], ['emdia', '✓ Em dia'], ['todas', 'Todas']].map(([v, t]) => `<option value="${v}" ${sel(F.sit, v)}>${t}</option>`).join('')}</select></div>
     <div class="fld"><label>Micro área</label><select data-f="ma"><option value="todas">Todas</option>${mas.map(m => `<option value="${esc(m)}" ${sel(F.ma, m)}>${esc(maLabel(m))}${acsDe(m) ? ' · ' + esc(acsDe(m)) : ''}</option>`).join('')}</select></div>
     <div class="fld"><label>Condições com pendência</label><select data-f="minConds">${[1, 2, 3].map(n => `<option value="${n}" ${sel(+F.minConds, n)}>${n === 1 ? 'Qualquer (1 ou mais)' : n + ' ou mais condições'}</option>`).join('')}</select></div>
-    <div class="fld"><label>Itens na situação escolhida</label><select data-f="minItens">${[1, 2, 3, 4, 5, 6, 8].map(n => `<option value="${n}" ${sel(+F.minItens, n)}>${n === 1 ? '1 ou mais' : n + ' ou mais'}</option>`).join('')}</select></div>
+    <div class="fld"><label title="Itens na situação escolhida">Itens na situação</label><select data-f="minItens">${[1, 2, 3, 4, 5, 6, 8].map(n => `<option value="${n}" ${sel(+F.minItens, n)}>${n === 1 ? '1 ou mais' : n + ' ou mais'}</option>`).join('')}</select></div>
     <div class="fld"><label>Ordenar por</label><select data-f="ordem">${[['prioridade', 'Prioridade (mais pendências)'], ['ma', 'Micro área'], ['endereco', 'Micro área e endereço (rota)'], ['nome', 'Nome']].map(([v, t]) => `<option value="${v}" ${sel(F.ordem, v)}>${t}</option>`).join('')}</select></div>
-    <div class="fld"><label>Recepção · entregas</label><select data-f="rec">${[['', 'Não filtrar'], ['qualquer', 'Qualquer item na recepção']].map(([v, t]) => `<option value="${v}" ${sel(F.rec, v)}>${t}</option>`).join('')}<optgroup label="Entregas">${[['entrega', 'Qualquer item a entregar'], ...TIPOS_ENT.map(t => ['ent:' + t, t])].map(([v, t]) => `<option value="${esc(v)}" ${sel(F.rec, v)}>${esc(t)}</option>`).join('')}</optgroup><optgroup label="Pedidos">${[['pedido', 'Aguardando agendamento'], ['agendado', 'Consulta/receita agendada']].map(([v, t]) => `<option value="${v}" ${sel(F.rec, v)}>${t}</option>`).join('')}</optgroup></select></div>
+    <div class="fld fw"><label>Recepção · entregas</label><select data-f="rec">${[['', 'Não filtrar'], ['qualquer', 'Qualquer item na recepção']].map(([v, t]) => `<option value="${v}" ${sel(F.rec, v)}>${t}</option>`).join('')}<optgroup label="Entregas">${[['entrega', 'Qualquer item a entregar'], ...TIPOS_ENT.map(t => ['ent:' + t, t])].map(([v, t]) => `<option value="${esc(v)}" ${sel(F.rec, v)}>${esc(t)}</option>`).join('')}</optgroup><optgroup label="Pedidos">${[['pedido', 'Aguardando agendamento'], ['agendado', 'Consulta/receita agendada']].map(([v, t]) => `<option value="${v}" ${sel(F.rec, v)}>${t}</option>`).join('')}</optgroup></select></div>
    </div>
    <div class="row mt" style="margin-top:12px">
     <label class="chk"><input type="checkbox" data-f="ocultarPerdidos" ${F.ocultarPerdidos ? 'checked' : ''}> Ocultar itens com prazo encerrado (não recuperáveis)</label>
