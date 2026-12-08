@@ -487,7 +487,12 @@ a.btn{text-decoration:none;color:inherit}
   #print-root .plista tr.novacasa td{border-top:1.5px solid #64748b}
   #print-root .ficha .idg .idrow{grid-template-columns:1.1fr 1.35fr 1fr .8fr .9fr}
   #print-root .plista .foot{margin-top:4px;font-size:8px;color:#555}
-  #print-root .casa{box-shadow:none;border:1px solid #94a3b8;border-radius:6px;break-inside:avoid;margin-bottom:8px;background:#fff;color:#111}
+  #print-root .casa{box-shadow:none;border:1px solid #94a3b8;border-radius:6px;break-inside:auto;overflow:visible;margin-bottom:8px;background:#fff;color:#111}
+  #print-root .casa.cabe{break-inside:avoid;page-break-inside:avoid}
+  #print-root .casa .ch{break-inside:avoid;break-after:avoid;page-break-after:avoid}
+  #print-root .casa .tablewrap{overflow:visible}
+  #print-root .casa thead{display:table-header-group}
+  #print-root .casa tr{break-inside:avoid;page-break-inside:avoid}
   #print-root .casa .ch{background:#f1f5f9!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;padding:6px 10px}
   #print-root .casa .ch h3{font-size:12.5px;color:#111}
   #print-root .casa td,#print-root .casa th{font-size:9.4px;padding:3px 6px;color:#111}
@@ -2217,7 +2222,9 @@ function casasFiltradas() {
 }
 function casaHTML(x) {
   const d = x.d, ref = BASE.ref;
-  return `<article class="casa"><div class="ch"><div style="flex:1;min-width:min(240px,100%)"><h3>🏠 ${esc(pii(endCurto(d.endereco) || 'Endereço não informado'))}</h3>
+  // casa que cabe numa folha não é partida; casa grande pode quebrar, mas só entre um morador e outro
+  const linhas = x.mor.reduce((s, m) => s + Math.max(2, m.its.length), 0);
+  return `<article class="casa${linhas <= 22 ? ' cabe' : ''}"><div class="ch"><div style="flex:1;min-width:min(240px,100%)"><h3>🏠 ${esc(pii(endCurto(d.endereco) || 'Endereço não informado'))}</h3>
     <div class="small muted">${esc(maLabel(d.ma))} · ACS ${esc(acsDe(d.ma) || 'não informado')} · ${d.pessoas.length} morador(es) · última visita domiciliar registrada: <b>${fmt(d.ultVis)}</b>${d.ultVis ? ' (há ' + diffDays(ref, d.ultVis) + ' dias)' : ''}</div></div>
     <div class="row">${x.atr ? stTag('atrasado', x.atr + ' atrasado(s)') : ''}${x.al ? stTag('alerta', x.al + ' em alerta') : ''}${!x.atr && !x.al ? stTag('ok', 'Sem pendências') : ''}<button class="btn sm noprint" data-pcasa="${esc(d.key)}">🖨 Imprimir</button></div></div>
     <div class="tablewrap"><table><thead><tr><th>Morador</th><th>CPF/CNS · telefone</th><th>Condições</th><th>Pendências · último registro no PEC</th><th>Última visita</th></tr></thead><tbody>
