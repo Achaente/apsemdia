@@ -216,6 +216,9 @@ main,section.view{min-width:0}
 .fld select,.fld input[type=search],.fld input[type=text],.fld input[type=date],.fld input[type=number]{width:100%;padding:8px 10px;border:1px solid var(--line-2);border-radius:10px;background:var(--surface)}
 .chk{display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer}
 .presets{display:flex;gap:8px;flex-wrap:wrap}
+.presets.presets1{flex-wrap:nowrap;align-items:center;margin-top:10px;overflow-x:auto}
+.presets.presets1 .pbtn{white-space:nowrap;flex:0 0 auto}
+@media (max-width:900px){.presets.presets1{flex-wrap:wrap}}
 .pbtn{border:1px dashed var(--line-2);background:transparent;border-radius:99px;padding:5px 12px;cursor:pointer;font-size:13px;font-weight:600;color:var(--ink-2)}
 .pbtn:hover{border-style:solid;color:var(--ink)}
 .res td{font-size:13.5px}
@@ -2031,16 +2034,15 @@ function fbarHTML(id) {
    </div>
    <div class="row mt" style="margin-top:12px">
     <label class="chk"><input type="checkbox" data-f="ocultarPerdidos" ${F.ocultarPerdidos ? 'checked' : ''}> Ocultar itens com prazo encerrado (não recuperáveis)</label>
-    <span class="sp"></span>
-    <div class="presets"><span class="small muted">Atalhos:</span>
-      <button class="pbtn" data-preset="multi">Multicomorbidade (2+ condições atrasadas)</button>
-      <button class="pbtn" data-preset="hasdm">HAS + DM atrasados</button>
-      <button class="pbtn" data-preset="muitos">3+ itens atrasados</button>
-      <button class="pbtn" data-preset="alerta">Vencem em ${AL()} dias</button>
-      <button class="pbtn" data-preset="entregas">📦 Entregas na recepção</button>
-      <button class="pbtn" data-preset="rn">🍼 Recém-nascidos</button>
+   </div>
+   <div class="presets presets1"><span class="small muted">Atalhos:</span>
+      <button class="pbtn" data-preset="multi" title="Multicomorbidade: 2 ou mais condições atrasadas">Multicomorbidade (2+)</button>
+      <button class="pbtn" data-preset="hasdm" title="HAS e DM com itens atrasados">HAS + DM atrasados</button>
+      <button class="pbtn" data-preset="muitos" title="3 ou mais itens atrasados">3+ itens atrasados</button>
+      <button class="pbtn" data-preset="alerta" title="Itens que vencem nos próximos ${AL()} dias">Vencem em ${AL()} dias</button>
+      <button class="pbtn" data-preset="entregas" title="Pessoas com algo a entregar na recepção">📦 Entregas</button>
+      <button class="pbtn" data-preset="rn" title="Só recém-nascidos (até 30 dias)">🍼 Recém-nascidos</button>
       <button class="pbtn" data-preset="limpar">Limpar</button>
-    </div>
    </div></div>`;
 }
 function bindFbar(root) {
