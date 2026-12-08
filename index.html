@@ -538,7 +538,7 @@ a.btn{text-decoration:none;color:inherit}
   <div class="wrap" role="tablist">
     <button class="tab" role="tab" data-v="painel" aria-selected="true">📊 Painel</button>
     <button class="tab" role="tab" data-v="alertas">🚨 Alertas <span class="badge" id="alertBadge" hidden></span></button>
-    <button class="tab" role="tab" data-v="filtros">🔎 Filtros</button>
+    <button class="tab" role="tab" data-v="filtros">📑 Relatórios</button>
     <button class="tab" role="tab" data-v="busca">📋 Busca Ativa</button>
     <button class="tab" role="tab" data-v="domic">🏠 Busca domiciliar</button>
     <button class="tab" role="tab" data-v="bolsa">🤝 Bolsa Família</button>
@@ -1738,7 +1738,7 @@ function inconsistencias(B) {
     { id: 'dup', n: dups.reduce((s, x) => s + x.pessoas.length, 0), t: `Possíveis cadastros duplicados (${dups.length} grupo${dups.length === 1 ? '' : 's'})`, d: 'Mesmo nome e nascimento, ou mesmo CPF/CNS. Unificar no PEC para não dividir o histórico. Lista completa em Alertas.', grupos: dups },
     { id: 'teste', n: B.excluidos.length, t: 'Cadastros de teste/treinamento excluídos das análises', d: 'Nome com "teste", "fictício", "treinamento" etc., ou incluído na lista de exclusão em Configurações. Não entra em nenhum número.', lista: B.excluidos },
     { id: 'ni', n: maCount.NI || 0, t: 'Cadastros sem micro área informada', d: 'Sem micro área o paciente não aparece para nenhum ACS. Atualizar o cadastro.' },
-    { id: 'condni', n: P.filter(p => p.condList.length && (p.ma === 'NI' || p.ma === 'FA')).length, t: 'Pessoas com condição acompanhada sem micro área válida', d: 'Prioridade: ficam fora da busca ativa por ACS. Use Filtros › micro área "Sem micro área".' },
+    { id: 'condni', n: P.filter(p => p.condList.length && (p.ma === 'NI' || p.ma === 'FA')).length, t: 'Pessoas com condição acompanhada sem micro área válida', d: 'Prioridade: ficam fora da busca ativa por ACS. Use Relatórios › micro área "Sem micro área".' },
     { id: 'fa', n: maCount.FA || 0, t: 'Cadastros marcados como "Fora da área"', d: 'Confirmar se a pessoa ainda é da equipe; se mudou, atualizar ou transferir o vínculo.' },
     { id: 'desat', n: V.filter(p => !p.atualizacao || p.atualizacao < addMonths(ref, -24)).length, t: 'Cadastros sem atualização há mais de 24 meses', d: 'Cadastro desatualizado pode deixar de contar para o vínculo da equipe.' },
     { id: 'tel', n: V.filter(p => !p.tels.length).length, t: 'Cadastros sem nenhum telefone', d: 'Dificulta o contato para agendamento.' },
@@ -2089,7 +2089,7 @@ let LIM_FIL = 100;
 function renderFiltros() {
   const res = resultado(); const ref = BASE.ref;
   const tAtr = res.reduce((s, x) => s + x.atr, 0), tAl = res.reduce((s, x) => s + x.al, 0);
-  $('#v-filtros').innerHTML = `<div class="sec-title"><h2>Filtros interativos</h2></div>
+  $('#v-filtros').innerHTML = `<div class="sec-title"><h2>Relatórios</h2></div>
   <p class="lead">Escolha o indicador, a situação e a micro área. Para <b>multicomorbidade</b>, peça 2 ou mais condições com pendência ou um número mínimo de itens atrasados. A Busca Ativa usa exatamente estes filtros.</p>
   ${fbarHTML('fb1')}
   <div class="kpis mt">
@@ -3008,7 +3008,7 @@ function renderComo() {
     <ul style="display:grid;gap:6px;margin:0">
       <li>O arquivo HTML não tem nenhum dado de paciente. Os dados só existem no navegador de quem carregou as planilhas.</li>
       <li>O <b>Painel</b> mostra números; nomes aparecem só nas listas de cadastros a corrigir (fechadas por padrão). <b>Alertas</b> mostram nome, micro área e idade (CPF/CNS só nos cadastros duplicados, para unificar).</li>
-      <li><b>Filtros</b>, <b>Busca Ativa</b> e <b>Busca domiciliar</b> são as telas de trabalho da equipe: mostram nome, CPF, endereço e telefone. No computador da recepção, as entregas e os pedidos aparecem sozinhos na ficha e no filtro "Recepção · entregas".</li>
+      <li><b>Relatórios</b>, <b>Busca Ativa</b> e <b>Busca domiciliar</b> são as telas de trabalho da equipe: mostram nome, CPF, endereço e telefone. No computador da recepção, as entregas e os pedidos aparecem sozinhos na ficha e no filtro "Recepção · entregas".</li>
       <li>O <b>Painel</b> tem quatro partes: <b>Indicadores</b> (notas), <b>Territorialização</b> (pessoas por ACS, faixa de 650 a 750, e para qual ACS vai cada pessoa sem micro área, sem passar do limite), <b>Acompanhamento dos ACS</b> (cadastro atualizado, casas visitadas, visitas em dia, quem foi à UBS: só consulta conta; vacina e visita não) e <b>Cadastros</b> (o que corrigir no PEC).</li>
       <li><b>Situação da micro área</b> (Configurações): <b>Ativa</b> (tem ACS), <b>Da UBS</b> (a enfermagem usa só para completar o cadastro, sem ACS e sem visita) ou <b>Não existe</b> (digitada errado no PEC). Nos dois últimos casos as pessoas contam como <b>sem micro área</b> em todas as análises, e as listas mostram o código que está no PEC.</li>
       <li><b>Pasta da Secretaria</b> (opcional): a Secretaria guarda os relatórios de cada equipe numa pasta do Google Drive dela e manda um <b>link do município</b>. Em <i>Carregar planilhas</i>, cada equipe abre com a <b>senha de 6 dígitos</b> dela (a gerência pode abrir várias de uma vez). A pasta continua privada: quem entrega os arquivos é o código da própria Secretaria, só depois da senha certa; o processamento continua neste navegador.</li>
@@ -4118,7 +4118,7 @@ function recRender(forcar) {
       <button class="btn sm" data-rec="backup" title="Baixa um arquivo com os itens, para guardar ou levar para outro computador">⤓ Cópia de segurança</button>
       <button class="btn sm" data-rec="restaurar" title="Junta os itens de uma cópia de segurança aos deste computador">⤒ Restaurar cópia</button>
       <input type="file" id="recRestIn" accept=".json" hidden></div>
-    <p class="lead">Pedidos de <b>consulta</b> e de <b>renovação de receita</b> e o que a recepção tem para <b>entregar</b> (resultados, curativos, receitas). Tudo fica gravado <b>no navegador deste computador</b>: abra o site aqui e os itens estarão lá. Com os relatórios do PEC carregados, cada item aparece também na ficha da Busca Ativa, nos Filtros e nos Alertas.</p>
+    <p class="lead">Pedidos de <b>consulta</b> e de <b>renovação de receita</b> e o que a recepção tem para <b>entregar</b> (resultados, curativos, receitas). Tudo fica gravado <b>no navegador deste computador</b>: abra o site aqui e os itens estarão lá. Com os relatórios do PEC carregados, cada item aparece também na ficha da Busca Ativa, nos Relatórios e nos Alertas.</p>
     <div class="row mt">
       <div class="seg" role="tablist"><button data-rec="aba" data-aba="pedidos" aria-pressed="${RS.aba === 'pedidos'}">🩺 Pedidos ${nPed ? `<span class="chip">${nPed}</span>` : ''}</button><button data-rec="aba" data-aba="entregas" aria-pressed="${RS.aba === 'entregas'}">📦 Entregas ${nEnt ? `<span class="chip">${nEnt}</span>` : ''}</button></div>
       <span class="sp"></span>
