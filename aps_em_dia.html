@@ -1964,7 +1964,9 @@ function renderAlertas() {
 }
 
 /* ---------- FILTROS (estado compartilhado com a Busca Ativa) ---------- */
-const F = { cond: 'todas', item: 'todos', sit: 'atrasado', ma: 'todas', minConds: 1, minItens: 1, ocultarPerdidos: true, q: '', ordem: 'prioridade', outras: false, rec: '' };
+const F = { cond: 'todas', item: 'todos', sit: 'atrasado', ma: 'todas', minConds: 1, minItens: 1, ocultarPerdidos: true, q: '', ordem: 'prioridade', outras: false, rec: '', pub: '' };
+const RN_DIAS = 30; // recém-nascido = até 30 dias de vida na data dos dados (mesmo prazo da 1ª consulta)
+const ehRN = p => !!p.nasc && diffDays(BASE.ref, p.nasc) >= 0 && diffDays(BASE.ref, p.nasc) <= RN_DIAS;
 function itensDe(p, f = F) {
   let its = [];
   for (const c of p.condList) if (f.cond === 'todas' || f.cond === c) its.push(...p.conds[c].items.filter(i => f.item === 'todos' || f.cond === 'todas' || i.id === f.item));
@@ -1981,11 +1983,13 @@ function filtrar() {
     // filtro da Recepção: entra quem tem o item na recepção, com ou sem pendência nos indicadores
     const rq = F.rec ? rec.filter(o => recCasa(o, F.rec)) : null;
     if (rq && !rq.length) continue;
-    if (!rq && !p.condList.length) continue;
+    // público "recém-nascidos": entram todos os RN, com ou sem pendência e com ou sem indicador
+    const rn = F.pub === 'rn'; if (rn && !ehRN(p)) continue;
+    if (!rq && !rn && !p.condList.length) continue;
     if (F.ma !== 'todas' && p.ma !== F.ma) continue;
     if (qn && !p.nomeN.includes(qn) && !(qd.length >= 3 && (p.cpf.includes(qd) || String(p.cns || '').includes(qd)))) continue;
     const its = itensDe(p);
-    if (rq) { const a = alvo(its, F.sit === 'emdia' || F.sit === 'todas' ? 'pendente' : F.sit); const atr = its.filter(i => i.status === 'atrasado').length, al = its.filter(i => i.status === 'alerta').length; out.push({ p, its, a, atr, al, rec, nConds: new Set(a.map(i => i.cond)).size, prio: 100 + atr * 3 + al }); continue; }
+    if (rq || rn) { const a = alvo(its, F.sit === 'emdia' || F.sit === 'todas' ? 'pendente' : F.sit); const atr = its.filter(i => i.status === 'atrasado').length, al = its.filter(i => i.status === 'alerta').length; out.push({ p, its, a, atr, al, rec, nConds: new Set(a.map(i => i.cond)).size, prio: 100 + atr * 3 + al }); continue; }
     if (!its.length) continue;
     if (F.sit === 'emdia' && !its.every(i => i.status === 'ok')) continue;
     const a = alvo(its, F.sit); if (!a.length) continue;
@@ -2008,6 +2012,7 @@ function fbarHTML(id) {
   return `<div class="card pad" id="${id}">
    <div class="fbar fbar5">
     <div class="fld fq"><label>Buscar nome ou CPF</label><input type="search" data-f="q" value="${esc(F.q)}" placeholder="Parte do nome ou do CPF"></div>
+    <div class="fld"><label>Público</label><select data-f="pub"><option value="">Todos (pelos indicadores)</option><option value="rn" ${sel(F.pub, 'rn')}>🍼 Só recém-nascidos (até ${RN_DIAS} dias)</option></select></div>
     <div class="fld"><label>Indicador</label><select data-f="cond"><option value="todas">Todos os indicadores</option>${ORDEM_CONDS.map(c => `<option value="${c}" ${sel(F.cond, c)}>${esc(REGRAS[c].nome)}</option>`).join('')}</select></div>
     <div class="fld"><label>Boa prática</label><select data-f="item" ${F.cond === 'todas' ? 'disabled' : ''}><option value="todos">Todas as boas práticas</option>${itensOpt.map(i => `<option value="${i.id}" ${sel(F.item, i.id)}>${esc(i.nome)}</option>`).join('')}</select></div>
     <div class="fld"><label>Situação</label><select data-f="sit">${[['atrasado', '✖ Atrasado'], ['alerta', '! Em alerta'], ['pendente', 'Atrasado ou em alerta'], ['emdia', '✓ Em dia'], ['todas', 'Todas']].map(([v, t]) => `<option value="${v}" ${sel(F.sit, v)}>${t}</option>`).join('')}</select></div>
@@ -2026,6 +2031,7 @@ function fbarHTML(id) {
       <button class="pbtn" data-preset="muitos">3+ itens atrasados</button>
       <button class="pbtn" data-preset="alerta">Vencem em ${AL()} dias</button>
       <button class="pbtn" data-preset="entregas">📦 Entregas na recepção</button>
+      <button class="pbtn" data-preset="rn">🍼 Recém-nascidos</button>
       <button class="pbtn" data-preset="limpar">Limpar</button>
     </div>
    </div></div>`;
@@ -2046,7 +2052,8 @@ function bindFbar(root) {
     if (p === 'hasdm') Object.assign(F, { cond: 'todas', item: 'todos', sit: 'atrasado', minConds: 2, minItens: 2, hasdm: true });
     if (p === 'muitos') Object.assign(F, { sit: 'atrasado', minItens: 3, minConds: 1 });
     if (p === 'alerta') Object.assign(F, { sit: 'alerta', minItens: 1, minConds: 1 });
-    if (p === 'limpar') Object.assign(F, { cond: 'todas', item: 'todos', sit: 'atrasado', ma: 'todas', minConds: 1, minItens: 1, q: '', ocultarPerdidos: true, rec: '' });
+    if (p === 'limpar') Object.assign(F, { cond: 'todas', item: 'todos', sit: 'atrasado', ma: 'todas', minConds: 1, minItens: 1, q: '', ocultarPerdidos: true, rec: '', pub: '' });
+    if (p === 'rn') Object.assign(F, { pub: 'rn', cond: 'todas', item: 'todos', ma: 'todas', rec: '', minConds: 1, minItens: 1 });
     if (p === 'entregas') Object.assign(F, { rec: 'entrega', sit: 'pendente', minConds: 1, minItens: 1 });
     refreshLists();
   }));
@@ -2245,9 +2252,9 @@ function renderDomic() {
   <p class="lead">Selecione a casa pela micro área, ACS, endereço ou nome de um morador. Cada cartão mostra <b>todos os moradores</b>, o que cada um tem atrasado (com o último registro no PEC) e a <b>data da última visita domiciliar</b>. As pessoas são agrupadas pelo endereço do cadastro; endereço sem número é separado pelo telefone.</p>
   <div class="card pad"><div class="fbar">
     <div class="fld"><label>Morador (nome ou CPF)</label><input type="search" data-t="nome" value="${esc(T.nome)}" placeholder="Parte do nome ou CPF"></div>
+    <div class="fld"><label>Endereço contém</label><input type="search" data-t="end" value="${esc(T.end)}" placeholder="Rua, quadra, lote, bairro"></div>
     <div class="fld"><label>Micro área</label><select data-t="ma"><option value="todas">Todas</option>${mas.map(m => `<option value="${esc(m)}" ${sel(T.ma, m)}>${esc(maLabel(m))}</option>`).join('')}</select></div>
     <div class="fld"><label>ACS</label><select data-t="acs" ${acsL.length ? '' : 'disabled'}><option value="todos">${acsL.length ? 'Todos' : 'Configure os ACS em ⚙'}</option>${acsL.map(a => `<option ${sel(T.acs, a)}>${esc(a)}</option>`).join('')}</select></div>
-    <div class="fld"><label>Endereço contém</label><input type="search" data-t="end" value="${esc(T.end)}" placeholder="Rua, quadra, lote, bairro"></div>
     <div class="fld"><label>Mostrar</label><select data-t="sit">${[['pendente', 'Casas com pendência'], ['atrasado', 'Casas com algo atrasado'], ['todas', 'Todas as casas']].map(([v, t]) => `<option value="${v}" ${sel(T.sit, v)}>${t}</option>`).join('')}</select></div>
     <div class="fld"><label>Ordenar por</label><select data-t="ordem">${[['pend', 'Mais pendências'], ['visita', 'Visita mais antiga'], ['endereco', 'Micro área e endereço']].map(([v, t]) => `<option value="${v}" ${sel(T.ordem, v)}>${t}</option>`).join('')}</select></div>
   </div><div class="row" style="margin-top:12px"><span class="small muted">${nf(res.reduce((s, x) => s + x.d.pessoas.length, 0))} moradores · ${nf(res.reduce((s, x) => s + x.atr, 0))} itens atrasados · ${nf(res.reduce((s, x) => s + x.al, 0))} em alerta</span><span class="sp"></span><button class="btn" id="printListaCasas" ${res.length ? '' : 'disabled'} title="Uma lista só, em A4 deitado: casa, moradores com pendência, CPF/CNS, telefone e pendências">🖨 Lista única (A4)</button><button class="btn pri" id="printCasas" ${res.length ? '' : 'disabled'}>🖨 Imprimir ${nf(Math.min(res.length, 300))} casa(s)</button></div></div>
