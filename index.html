@@ -828,6 +828,8 @@ function tratar_(d) {
    4) Copie a URL do app da Web (termina em /exec) e cole no APS em Dia (Carregar planilhas › Pasta da Secretaria › Configurar).
    Equipe nova na pasta? Rode "configurar" de novo: só a equipe nova ganha senha (as antigas não mudam).
    Trocar ou bloquear uma senha: edite a planilha de senhas (coluna B = 6 dígitos; coluna C = SIM/NAO).
+   Histórico: o site grava "historico-aps-em-dia.csv" solto na pasta de cada equipe depois de cada carga e lê esse
+   arquivo junto com os relatórios. Não apague esse arquivo (ele guarda a evolução da equipe).
    Segurança: 5 senhas erradas seguidas bloqueiam a equipe por 15 minutos; o acesso liberado vale por 6 horas. */
 const PASTA_ID = '__PASTA_ID__';
 const MUNICIPIO = '__MUNICIPIO__';
@@ -862,20 +864,34 @@ function tabela_() {
     return { nome: String(l[0]).trim(), senha: String(l[1]).replace(/\D/g, '').padStart(6, '0'), liberada: !/^n/i.test(String(l[2]).trim()), id: String(l[3]).trim() };
   }).filter(function (e) { return e.id; });
 }
+// histórico resumido da equipe: fica SOLTO na pasta da equipe; o site lê junto com os relatórios e grava de volta a cada carga
+const HIST_NOME = 'historico-aps-em-dia.csv';
+function ehHist_(nome) { return /^historico-aps-em-dia/i.test(String(nome)); }
 // arquivos da equipe: os da própria pasta; se não tiver, os da subpasta mais recente (ex.: a pasta de data criada pelo coletor)
+// + o histórico resumido solto na pasta da equipe (sempre vai junto)
 function arquivos_(pastaId) {
   const ler = function (f) { const out = []; const it = f.getFiles();
     while (it.hasNext()) { const a = it.next(); const mt = a.getMimeType();
       if (TIPOS_OK.test(a.getName()) || mt === MimeType.GOOGLE_SHEETS) out.push({ id: a.getId(), nome: a.getName(), tam: a.getSize(), em: a.getLastUpdated().getTime(), gs: mt === MimeType.GOOGLE_SHEETS }); }
     return out; };
   const raiz = DriveApp.getFolderById(pastaId);
-  let fs = ler(raiz), de = '';
+  const doRaiz = ler(raiz), hist = doRaiz.filter(function (x) { return ehHist_(x.nome); });
+  let fs = doRaiz.filter(function (x) { return !ehHist_(x.nome); }), de = '';
   if (!fs.length) {
     let melhor = null; const it = raiz.getFolders();
-    while (it.hasNext()) { const sub = it.next(); const l = ler(sub); if (!l.length) continue; const m = Math.max.apply(null, l.map(function (x) { return x.em; })); if (!melhor || m > melhor.m) melhor = { m: m, l: l, nome: sub.getName() }; }
+    while (it.hasNext()) { const sub = it.next(); const l = ler(sub).filter(function (x) { return !ehHist_(x.nome); }); if (!l.length) continue; const m = Math.max.apply(null, l.map(function (x) { return x.em; })); if (!melhor || m > melhor.m) melhor = { m: m, l: l, nome: sub.getName() }; }
     if (melhor) { fs = melhor.l; de = melhor.nome; }
   }
-  return { arquivos: fs, subpasta: de, em: fs.length ? Math.max.apply(null, fs.map(function (x) { return x.em; })) : 0 };
+  return { arquivos: fs.concat(hist), relatorios: fs.length, hist: hist.length, subpasta: de, em: fs.length ? Math.max.apply(null, fs.map(function (x) { return x.em; })) : 0 };
+}
+// grava o histórico resumido na pasta da equipe (substitui o anterior; cópias antigas soltas vão para a lixeira)
+function salvarHist_(pastaId, csv) {
+  const pasta = DriveApp.getFolderById(pastaId);
+  const it = pasta.getFilesByName(HIST_NOME); let alvo = it.hasNext() ? it.next() : null;
+  if (alvo) alvo.setContent(csv); else alvo = pasta.createFile(HIST_NOME, csv, MimeType.CSV);
+  const todos = pasta.getFiles();
+  while (todos.hasNext()) { const f = todos.next(); if (f.getId() !== alvo.getId() && ehHist_(f.getName())) f.setTrashed(true); }
+  return alvo.getLastUpdated().getTime();
 }
 function resp_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function doGet() { return resp_({ ok: true, municipio: MUNICIPIO, app: 'apsemdia-municipio' }); }
@@ -914,6 +930,13 @@ function doPost(e) {
         if (!/\.xlsx$/i.test(nome)) nome += '.xlsx';
       } else bytes = DriveApp.getFileById(ok.id).getBlob().getBytes();
       return resp_({ ok: true, nome: nome, b64: Utilities.base64Encode(bytes) });
+    }
+    if (d.acao === 'salvarHist') {
+      const pid = cache.get('tok:' + String(d.token || '')); if (!pid) return resp_({ ok: false, erro: 'Acesso expirado: digite a senha de novo.' });
+      const csv = String(d.csv || '');
+      if (!/^﻿?APS EM DIA - HISTORICO RESUMIDO/.test(csv)) return resp_({ ok: false, erro: 'Arquivo de histórico inválido.' });
+      if (csv.length > 20000000) return resp_({ ok: false, erro: 'Histórico grande demais.' });
+      return resp_({ ok: true, em: salvarHist_(pid, csv) });
     }
     return resp_({ ok: false, erro: 'Ação desconhecida.' });
   } catch (err) { return resp_({ ok: false, erro: String(err && err.message || err) }); }
@@ -3129,6 +3152,7 @@ async function ingest(fileObjs) {
       if (!k) { if (CUR) { k = CUR; msgs.push(`“${esc(f.name)}”: equipe não informada no arquivo; incluído em ${esc(TEAMS[CUR].nome)}`); } else { msgs.push(`“${esc(f.name)}”: não foi possível identificar a equipe`); continue; } }
       if (!TEAMS[k]) TEAMS[k] = { chave: k, nome: nome || 'Equipe', ine: (t.meta && t.meta.ine) || '', tables: {}, hist: null, resumo: null };
       const T = TEAMS[k]; if (!tocadas.includes(k)) tocadas.push(k);
+      try { f._eq = k; } catch (x) { } // a pasta da Secretaria usa isto para devolver o histórico à equipe certa
       if (t.k === 'historico') { T.hist = mergeHist(T.hist, t.hist); msgs.push(`Histórico de ${esc(T.nome)} carregado (${Object.keys(t.hist.fotos).length} foto(s))`); continue; }
       T.tables[t.k] = t; if (!T.ine && t.meta.ine) T.ine = t.meta.ine;
     } catch (e) { msgs.push(`“${esc(f.name)}”: ${esc(e.message)}`); }
@@ -4298,7 +4322,7 @@ async function munBaixar() {
   const falta = eqs.filter(e => munSenha(e.id).length !== 6);
   if (falta.length) { toast('Digite a senha de 6 dígitos de ' + falta.map(e => e.nome).join(', ')); return; }
   MS.baixando = true; renderMunBox();
-  const files = [], erros = [];
+  const files = [], erros = [], grupos = [];
   for (const e of eqs) {
     $('#loadMsg').innerHTML = `Abrindo <b>${esc(e.nome)}</b>…`;
     try {
@@ -4306,6 +4330,7 @@ async function munBaixar() {
       if (!j.ok) { erros.push(j.erro); if (/incorreta/i.test(j.erro || '')) { delete PASTA.senhas[e.id]; delete MS.pw[e.id]; } continue; }
       if (PASTA.lembrar) PASTA.senhas[e.id] = munSenha(e.id);
       const lista = (j.arquivos || []).slice(); let k = 0;
+      const g = { e, token: j.token, files: [] }; grupos.push(g);
       if (!lista.length) { erros.push(`${e.nome}: a pasta da equipe está vazia`); continue; }
       const total = lista.length;
       await Promise.all([0, 1, 2].map(async () => { // 3 arquivos por vez
@@ -4314,7 +4339,7 @@ async function munBaixar() {
           try {
             const r = await munApi({ acao: 'arquivo', token: j.token, fid: a.id }); if (!r.ok) throw new Error(r.erro);
             const s = atob(r.b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
-            files.push(new File([u], r.nome)); k++;
+            const fl = new File([u], r.nome); files.push(fl); g.files.push(fl); k++;
             $('#loadMsg').innerHTML = `Baixando <b>${esc(e.nome)}</b>${j.subpasta ? ' (' + esc(j.subpasta) + ')' : ''}: ${k} de ${total} arquivo(s)…`;
           } catch (x) { erros.push(`${e.nome} · ${a.nome}: ${x.message}`); }
         }
@@ -4323,6 +4348,18 @@ async function munBaixar() {
   }
   salvarMun(); MS.baixando = false; renderMunBox();
   if (files.length) await ingest(files); else $('#loadMsg').innerHTML = '';
+  // devolve o histórico (o da pasta + o deste navegador + a foto nova) para a pasta de cada equipe
+  const salvos = [];
+  for (const g of grupos) {
+    const ks = [...new Set(g.files.map(f => f._eq).filter(Boolean))]; if (ks.length !== 1) continue;
+    const T = TEAMS[ks[0]]; if (!temFotos(T)) continue;
+    try {
+      const r = await munApi({ acao: 'salvarHist', token: g.token, csv: histParaCSV(T.hist) });
+      if (!r.ok) throw new Error(/desconhecida/i.test(r.erro || '') ? 'o código da pasta é da versão antiga: a Secretaria precisa colar o código novo e publicar uma Nova versão' : r.erro);
+      salvos.push(`${T.nome} (${Object.keys(T.hist.fotos).length} foto(s))`);
+    } catch (x) { erros.push(`${g.e.nome}: histórico não foi gravado na pasta (${x.message})`); }
+  }
+  if (salvos.length) $('#loadMsg').insertAdjacentHTML('beforeend', `<div style="margin-top:6px">☁️ Histórico gravado na pasta da Secretaria: ${salvos.map(esc).join(', ')}. Na próxima carga ele vem junto automaticamente.</div>`);
   if (erros.length) $('#loadMsg').insertAdjacentHTML('beforeend', `<div style="color:var(--bad-ink);margin-top:6px">${erros.map(x => '⚠ ' + esc(x)).join('<br>')}</div>`);
 }
 $('#munBox').addEventListener('click', e => {
@@ -4356,6 +4393,7 @@ function renderMunCfg() {
       <li>Dentro dela, crie <b>uma pasta para cada equipe</b>, com o nome da equipe como aparece no PEC (ex.: <span class="code">ESF BOM SUCESSO 407</span>). É esse nome que aparece na lista para as UBS.</li>
       <li>Em cada pasta de equipe, coloque os <b>9 relatórios</b> do PEC (CSV ou XLSX; planilha Google também serve). Pode arrastar a pasta de data inteira que o coletor cria (<i>Downloads › APS em Dia › data</i>): o site usa os arquivos soltos na pasta da equipe e, se não houver, a <b>subpasta mais recente</b>.</li>
       <li>Toda semana ou todo mês: <b>troque os arquivos</b> (ou acrescente a subpasta da nova data). Não precisa mexer em mais nada.</li>
+      <li><b>Histórico:</b> depois de cada carga o site grava o arquivo <span class="code">historico-aps-em-dia.csv</span> solto na pasta da equipe e o lê de volta na carga seguinte (é assim que a aba Evolução compara as semanas). <b>Não apague esse arquivo.</b> Já tinha um histórico baixado antes? Coloque o .csv solto na pasta da equipe: o site junta tudo.</li>
       <li><b>Não compartilhe</b> a pasta com ninguém. O acesso é só pelo APS em Dia, com senha.</li>
     </ol></div>
   <div class="dlg-sec"><h4>Passo 2 · Ligar a pasta ao APS em Dia (uma vez · uns 10 minutos)</h4>
