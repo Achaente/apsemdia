@@ -420,6 +420,10 @@ html:has(#print-root .plista),html:has(#print-root .plista) body,#print-root:has
 .mapa .ft{font-size:6.5px;color:#333;margin-top:2px;display:flex;justify-content:space-between}
 /* ---- Recepção ---- */
 body.na-rec #emptyState,body.modo-acs #emptyState{display:none!important}
+.tab.perfil-off{display:none!important}
+body.perfil-mask #btnMask,body.perfil-mask #btnCfg{display:none!important}
+body.perfil-mask .top{box-shadow:inset 0 -3px 0 #f59e0b}
+body.modo-acs #selPerfil{display:none!important}
 body.modo-acs .tab:not([data-v="bolsa"]):not([data-v="como"]),body.modo-acs #btnMask,body.modo-acs #btnCfg{display:none!important}
 .seg{display:inline-flex;border:1px solid var(--line-2);border-radius:10px;overflow:hidden;background:var(--surface)}
 .seg button{border:0;background:transparent;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer;color:var(--ink-2);display:inline-flex;gap:6px;align-items:center}
@@ -529,6 +533,7 @@ a.btn{text-decoration:none;color:inherit}
       </div>
     </div>
     <div class="top-actions">
+      <select class="tsel" id="selPerfil" title="Perfil de uso: mostra as abas de cada função; os perfis de apresentação escondem os dados pessoais"></select>
       <select class="tsel" id="selEquipe" hidden title="Escolha a equipe ou a comparação do município"></select>
       <button class="tbtn" id="btnLoad" title="Carregar as planilhas exportadas do PEC">⤒ Carregar planilhas</button>
       <button class="tbtn" id="btnMask" aria-pressed="false" title="Oculta os nomes (mostra só iniciais) para projetar em reunião">◐ Modo reunião</button>
@@ -3032,6 +3037,8 @@ function renderComo() {
 
 /* ---------- navegação / diálogos ---------- */
 function go(v) {
+  // aba fora do perfil escolhido (ex.: link de outra tela): avisa em vez de abrir
+  if (v !== 'municipio' && !abaPermitida(v)) { toast(`Esta aba não faz parte do perfil ${perfil().nome}. Troque o perfil no topo para abrir.`); return; }
   // modo comparação: some com as abas da equipe; o cabeçalho passa a falar do conjunto
   const mun = v === 'municipio'; document.body.classList.toggle('modo-mun', mun);
   document.body.classList.toggle('na-rec', v === 'recepcao');
@@ -3067,7 +3074,49 @@ document.addEventListener('mousemove', e => {
 // tema
 (function () { let t = null; try { t = localStorage.getItem('apsemdia.theme'); } catch (e) { } if (t) document.documentElement.dataset.theme = t; })();
 $('#btnTheme').onclick = () => { const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); const nx = cur === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = nx; try { localStorage.setItem('apsemdia.theme', nx); } catch (e) { } };
-$('#btnMask').onclick = e => { MASK = !MASK; e.currentTarget.setAttribute('aria-pressed', String(MASK)); if (BASE) { renderPainel(); renderAlertas(); renderFiltros(); renderDomic(); renderBolsa(); } recRender(); toast(MASK ? 'Modo reunião: nomes reduzidos às iniciais' : 'Nomes completos visíveis'); };
+const reMask = () => { $('#btnMask').setAttribute('aria-pressed', String(MASK)); if (BASE) { renderPainel(); renderAlertas(); renderFiltros(); renderBusca(true); renderDomic(); renderBolsa(); } recRender(); };
+$('#btnMask').onclick = () => { MASK = !MASK; reMask(); toast(MASK ? 'Modo reunião: nomes reduzidos às iniciais' : 'Nomes completos visíveis'); };
+
+/* ---------- PERFIL DE USO ----------
+   Cada perfil mostra só as abas da função. Os perfis de apresentação (UFG e SMS) ligam o modo reunião,
+   escondem o botão que o desliga e bloqueiam a impressão de documentos com dados pessoais.
+   A escolha fica guardada neste computador e pode ser trocada a qualquer momento no menu do topo. */
+var PERFIS = {
+  todos: { nome: 'Todos', ic: '👥', abas: null },
+  enfermeiro: { nome: 'Enfermeiro(a)', ic: '🩺', abas: ['painel', 'alertas', 'filtros', 'busca', 'domic', 'evol', 'recepcao', 'bolsa', 'como'] },
+  medico: { nome: 'Médico(a)', ic: '⚕️', abas: ['painel', 'alertas', 'filtros', 'busca', 'evol', 'como'] },
+  recepcao: { nome: 'Recepção', ic: '🛎️', abas: ['recepcao', 'bolsa', 'domic', 'como'] },
+  gerente: { nome: 'Gerente', ic: '📋', abas: ['painel', 'alertas', 'filtros', 'domic', 'evol', 'recepcao', 'municipio', 'como'] },
+  ufg: { nome: 'Apresentação UFG', ic: '🎓', mask: true, abas: null, aviso: 'Apresentação UFG: dados pessoais escondidos (só iniciais) e impressão de fichas bloqueada.' },
+  sms: { nome: 'Gestores SMS', ic: '🏛️', mask: true, abas: ['painel', 'evol', 'municipio', 'como'], aviso: 'Gestores SMS: só números e visão geral, sem dados pessoais. Para comparar as equipes, use o menu de equipes.' },
+};
+var PERFIL = 'todos', MASK_ANTES = null;
+try { const p = localStorage.getItem('apsemdia.perfil'); if (PERFIS[p]) PERFIL = p; } catch (e) { }
+function perfil() { return (PERFIS && PERFIS[PERFIL]) || { nome: 'Todos', abas: null }; }
+function abaPermitida(v) { const a = perfil().abas; return !a || a.includes(v); }
+function renderPerfil() {
+  $('#selPerfil').innerHTML = `<optgroup label="Equipe">${['todos', 'enfermeiro', 'medico', 'recepcao', 'gerente'].map(k => `<option value="${k}" ${k === PERFIL ? 'selected' : ''}>${PERFIS[k].ic} ${esc(PERFIS[k].nome)}</option>`).join('')}</optgroup>
+    <optgroup label="Apresentação (sem dados pessoais)">${['ufg', 'sms'].map(k => `<option value="${k}" ${k === PERFIL ? 'selected' : ''}>${PERFIS[k].ic} ${esc(PERFIS[k].nome)}</option>`).join('')}</optgroup>`;
+}
+function aplicarPerfil(avisar) {
+  const P = perfil();
+  $$('.tab[data-v]').forEach(t => { if (t.id !== 'tabMun') t.classList.toggle('perfil-off', !abaPermitida(t.dataset.v)); });
+  document.body.classList.toggle('perfil-mask', !!P.mask); document.body.dataset.perfil = PERFIL;
+  if (P.mask) $('#print-root').innerHTML = ''; // nada de impressão antiga (com nomes) guardada na página
+  if (P.mask && !MASK) { MASK_ANTES = false; MASK = true; reMask(); }
+  else if (!P.mask && MASK_ANTES !== null) { MASK = MASK_ANTES; MASK_ANTES = null; reMask(); }
+  const at = $('.tab[aria-selected="true"]'), v = at && at.dataset.v;
+  if (v && !abaPermitida(v)) go((P.abas || ['painel'])[0] === 'municipio' ? 'painel' : (P.abas || ['painel'])[0]);
+  if (avisar) toast(P.aviso || `Perfil ${P.nome}: ${P.abas ? 'mostrando só as abas desta função' : 'todas as abas'}. Dá para trocar no menu do topo.`);
+}
+$('#selPerfil').onchange = e => { PERFIL = e.target.value; try { localStorage.setItem('apsemdia.perfil', PERFIL); } catch (x) { } aplicarPerfil(true); };
+renderPerfil();
+// apresentação: não imprime documentos com nomes (o relatório de evolução, só com números, continua liberado)
+const printOriginal = window.print.bind(window);
+window.print = () => {
+  if (perfil().mask && !$('#print-root .prel')) { $('#print-root').innerHTML = ''; toast('Impressão de documentos com dados pessoais bloqueada no perfil de apresentação. Troque o perfil no topo para imprimir.'); return; }
+  printOriginal();
+};
 // ===================== VÁRIAS EQUIPES =====================
 // Cada equipe é identificada pelo nome no cabeçalho dos relatórios ("Equipe responsável").
 // Guardado neste navegador (IndexedDB): 'equipes' (índice), 'eq:<chave>' (relatórios),
@@ -4525,6 +4574,7 @@ $('#dirIn').onchange = () => { const fs = [...$('#dirIn').files].filter(f => /\.
   render(); renderSeletor();
   let h = veioLink ? 'bolsa' : location.hash.slice(1); if (h === 'carga' || h === 'territorio') { PN_SUB = 'ter'; h = 'painel'; } if (h === 'acompanhamento') { PN_SUB = 'acomp'; h = 'painel'; } if (['painel', 'alertas', 'filtros', 'busca', 'domic', 'bolsa', 'evol', 'municipio', 'recepcao', 'como'].includes(h) && (h !== 'municipio' || Object.values(TEAMS).filter(t => t.resumo).length >= 2)) go(h);
   else if (document.body.classList.contains('modo-acs')) go('bolsa');
+  if (!document.body.classList.contains('modo-acs')) aplicarPerfil(false);
   recAtualizar(); recMigrar();
 })();
 </script>
