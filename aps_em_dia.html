@@ -536,8 +536,8 @@ a.btn{text-decoration:none;color:inherit}
       <select class="tsel" id="selPerfil" title="Perfil de uso: mostra as abas de cada função; os perfis de apresentação escondem os dados pessoais"></select>
       <select class="tsel" id="selEquipe" hidden title="Escolha a equipe ou a comparação do município"></select>
       <button class="tbtn" id="btnLoad" title="Carregar as planilhas exportadas do PEC">⤒ Carregar planilhas</button>
-      <button class="tbtn" id="btnMask" aria-pressed="false" title="Oculta os nomes (mostra só iniciais) para projetar em reunião">◐ Modo reunião</button>
-      <button class="tbtn" id="btnCfg" title="Equipe, ACS por micro área e data de referência">⚙ Configurações</button>
+      <button class="tbtn" id="btnMask" aria-pressed="false" title="Modo reunião: oculta os nomes (mostra só iniciais) para projetar" aria-label="Modo reunião">◐</button>
+      <button class="tbtn" id="btnCfg" title="Configurações: equipe, ACS por micro área e data de referência" aria-label="Configurações">⚙</button>
       <button class="tbtn" id="btnTheme" title="Alternar tema claro/escuro">☾</button>
     </div>
   </div>
@@ -3081,18 +3081,21 @@ $('#btnMask').onclick = () => { MASK = !MASK; reMask(); toast(MASK ? 'Modo reuni
    Cada perfil mostra só as abas da função. Os perfis de apresentação (UFG e SMS) ligam o modo reunião,
    escondem o botão que o desliga e bloqueiam a impressão de documentos com dados pessoais.
    A escolha fica guardada neste computador e pode ser trocada a qualquer momento no menu do topo. */
+// POR ENQUANTO nenhum perfil restringe nada (pedido do usuário em 08/12/2026): todos mostram tudo.
+// Para ligar as restrições (abas por função e proteção nos perfis de apresentação), troque para true.
+var PERFIL_RESTRINGE = false;
 var PERFIS = {
   todos: { nome: 'Todos', ic: '👥', abas: null },
   enfermeiro: { nome: 'Enfermeiro(a)', ic: '🩺', abas: ['painel', 'alertas', 'filtros', 'busca', 'domic', 'evol', 'recepcao', 'bolsa', 'como'] },
   medico: { nome: 'Médico(a)', ic: '⚕️', abas: ['painel', 'alertas', 'filtros', 'busca', 'evol', 'como'] },
   recepcao: { nome: 'Recepção', ic: '🛎️', abas: ['recepcao', 'bolsa', 'domic', 'como'] },
   gerente: { nome: 'Gerente', ic: '📋', abas: ['painel', 'alertas', 'filtros', 'domic', 'evol', 'recepcao', 'municipio', 'como'] },
-  ufg: { nome: 'Apresentação UFG', ic: '🎓', mask: true, abas: null, aviso: 'Apresentação UFG: dados pessoais escondidos (só iniciais) e impressão de fichas bloqueada.' },
-  sms: { nome: 'Gestores SMS', ic: '🏛️', mask: true, abas: ['painel', 'evol', 'municipio', 'como'], aviso: 'Gestores SMS: só números e visão geral, sem dados pessoais. Para comparar as equipes, use o menu de equipes.' },
+  ufg: { nome: 'Apresentação UFG', curto: 'UFG', ic: '🎓', mask: true, abas: null, aviso: 'Apresentação UFG: dados pessoais escondidos (só iniciais) e impressão de fichas bloqueada.' },
+  sms: { nome: 'Gestores SMS', curto: 'SMS', ic: '🏛️', mask: true, abas: ['painel', 'evol', 'municipio', 'como'], aviso: 'Gestores SMS: só números e visão geral, sem dados pessoais. Para comparar as equipes, use o menu de equipes.' },
 };
 var PERFIL = 'todos', MASK_ANTES = null;
 try { const p = localStorage.getItem('apsemdia.perfil'); if (PERFIS[p]) PERFIL = p; } catch (e) { }
-function perfil() { return (PERFIS && PERFIS[PERFIL]) || { nome: 'Todos', abas: null }; }
+function perfil() { const P = (PERFIS && PERFIS[PERFIL]) || { nome: 'Todos', abas: null }; return PERFIL_RESTRINGE ? P : Object.assign({}, P, { abas: null, mask: false, aviso: '' }); }
 function abaPermitida(v) { const a = perfil().abas; return !a || a.includes(v); }
 function renderPerfil() {
   $('#selPerfil').innerHTML = `<optgroup label="Equipe">${['todos', 'enfermeiro', 'medico', 'recepcao', 'gerente'].map(k => `<option value="${k}" ${k === PERFIL ? 'selected' : ''}>${PERFIS[k].ic} ${esc(PERFIS[k].nome)}</option>`).join('')}</optgroup>
@@ -3107,7 +3110,7 @@ function aplicarPerfil(avisar) {
   else if (!P.mask && MASK_ANTES !== null) { MASK = MASK_ANTES; MASK_ANTES = null; reMask(); }
   const at = $('.tab[aria-selected="true"]'), v = at && at.dataset.v;
   if (v && !abaPermitida(v)) go((P.abas || ['painel'])[0] === 'municipio' ? 'painel' : (P.abas || ['painel'])[0]);
-  if (avisar) toast(P.aviso || `Perfil ${P.nome}: ${P.abas ? 'mostrando só as abas desta função' : 'todas as abas'}. Dá para trocar no menu do topo.`);
+  if (avisar) toast(!PERFIL_RESTRINGE ? `Perfil ${P.nome} escolhido.` : P.aviso || `Perfil ${P.nome}: ${P.abas ? 'mostrando só as abas desta função' : 'todas as abas'}. Dá para trocar no menu do topo.`);
 }
 $('#selPerfil').onchange = e => { PERFIL = e.target.value; try { localStorage.setItem('apsemdia.perfil', PERFIL); } catch (x) { } aplicarPerfil(true); };
 renderPerfil();
