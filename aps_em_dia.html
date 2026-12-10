@@ -496,6 +496,9 @@ a.btn{text-decoration:none;color:inherit}
   #print-root .plista tr.novacasa td{border-top:1.5px solid #64748b}
   #print-root .ficha .idg .idrow{grid-template-columns:1.1fr 1.35fr 1fr .8fr .9fr}
   #print-root .plista .foot{margin-top:4px;font-size:8px;color:#555}
+  #print-root .plista h2{font-size:10.5px;margin:8px 0 1px;break-after:avoid}
+  #print-root .plista .incd{font-size:8px;color:#444;margin:0 0 3px}
+  #print-root .plista tr.grp td{border-top:1.5px solid #64748b}
   #print-root .casa{box-shadow:none;border:1px solid #94a3b8;border-radius:6px;break-inside:auto;overflow:visible;margin-bottom:8px;background:#fff;color:#111}
   #print-root .casa.cabe{break-inside:avoid;page-break-inside:avoid}
   #print-root .casa .ch{break-inside:avoid;break-after:avoid;page-break-after:avoid}
@@ -2368,10 +2371,12 @@ function renderCadastros() {
   <p class="small muted">O ACS atualiza o cadastro individual e o domiciliar na visita. Cadastro parado há mais de 24 meses pode deixar de contar no vínculo da equipe.</p>
 
   <details class="acc mt" id="det-dup" ${A.dups.length ? 'open' : ''}><summary>${chev}<h3>Possíveis cadastros duplicados</h3><span class="chip">${nf(A.dups.length)} grupos</span><span class="sp"></span><span class="small muted">unificar no PEC</span></summary><div class="body">
+    ${A.dups.length ? `<div class="row" style="margin-bottom:8px"><button class="btn sm" id="printDups">🖨 Duplicados em PDF (${nf(A.dups.length)} grupos)</button></div>` : ''}
     ${A.dups.length ? `<div class="tablewrap"><table class="minitbl"><thead><tr><th>Grupo</th><th>Nome</th><th>Nascimento</th><th>CPF/CNS</th><th>Micro área</th><th>Cadastro atualizado</th></tr></thead><tbody>${A.dups.map((gp, i) => gp.pessoas.map((p, j) => `<tr${j === 0 && i ? ' style="border-top:2px solid var(--line-2)"' : ''}><td>${j === 0 ? `<b>${i + 1}</b><div class="small muted">${esc(gp.motivo)}</div>` : ''}</td><td class="pn">${esc(nomeShow(p.nome))}</td><td>${fmt(p.nasc)}</td><td class="pii">${esc(pii(docFmt(p)))}</td><td>${esc(maShow(p))}</td><td>${fmt(p.atualizacao)}</td></tr>`).join('')).join('')}</tbody></table></div>` : '<div class="empty">✓ Nenhum duplicado encontrado.</div>'}
   </div></details>
 
   <details class="acc" id="det-corr"><summary>${chev}<h3>Todos os erros de cadastro</h3><span class="chip" style="color:var(--bad-ink)">${nInc} tipos de erro</span><span class="sp"></span><span class="small muted">corrija no PEC e exporte de novo</span></summary><div class="body">
+    <div class="row" style="margin-bottom:8px"><button class="btn sm" id="printErros" ${nInc ? '' : 'disabled'}>🖨 Erros de cadastro em PDF</button><span class="small muted" style="margin-left:8px">resumo + lista nominal de cada erro (listas acima de 300 cadastros saem só com a contagem)</span></div>
     ${A.inc.map(x => `<div class="inc"><div class="num ${x.n ? '' : 'z'}">${nf(x.n)}</div><div><b>${esc(x.t)}</b><p>${esc(x.d)}</p>
       ${x.lista && x.lista.length ? `<details ${x.id === 'ma' ? 'open' : ''}><summary>Ver ${x.lista.length === 1 ? 'o cadastro' : 'os ' + x.lista.length + ' cadastros'}</summary>${listaMini(x.lista)}</details>` : ''}
       ${x.grupos && x.grupos.length ? `<details><summary>Ver os ${x.grupos.length} grupos</summary>${listaMini(x.grupos.flatMap(gp => gp.pessoas))}</details>` : ''}
@@ -2380,6 +2385,48 @@ function renderCadastros() {
   $$('[data-cadlista]', root).forEach(b => b.onclick = () => { const m = b.dataset.cadlista, g = A.porMA.get(m);
     listaTerritorio(`Conferir: endereço da ${maLabel(m)}${acsDe(m) ? ' · ACS ' + acsDe(m) : ''}`, g.itens.map(i => ({ p: i.p, rua: i.quadra, obs: i.quadra + (i.tipo === 'sem' ? ' · hoje sem MA' + (i.p.maObs ? ' (' + maPecTxt(i.p) + ')' : '') : ' · hoje na ' + maLabel(i.p.ma)) }))); });
   $$('[data-desat]', root).forEach(b => b.onclick = () => { const m = b.dataset.desat; listaTerritorio(`Atualizar cadastro · ${maLabel(m)}${acsDe(m) ? ' · ACS ' + acsDe(m) : ''}`, A.desat.get(m).a12.map(p => ({ p, rua: ruaNome(p.endereco), obs: 'última atualização ' + (p.atualizacao ? fmt(p.atualizacao) : 'sem data') }))); });
+  const bd = $('#printDups', root); if (bd) bd.onclick = () => imprimirDuplicados(A.dups);
+  const be = $('#printErros', root); if (be) be.onclick = () => imprimirErrosCadastro(A.inc);
+}
+
+/* PDFs (A4) da guia Cadastros: duplicados por grupo e todos os erros de cadastro. Dados pessoais: uso exclusivo da equipe. */
+const LIM_ERRO_PDF = 300;
+const cadLinha = (p, extra = '') => `<tr${extra}><td><b>${esc(p.nome)}</b><div class="sub">${esc(docFmt(p))} · nasc. ${fmt(p.nasc)}</div></td><td>${esc(endCurto(p.endereco) || '—')}</td><td>${esc(p.tels ? telFmt(p) : '—')}</td><td>${esc(maShow(p))}${acsDe(p.ma) ? `<div class="sub">ACS ${esc(acsDe(p.ma))}</div>` : ''}</td><td>${p.atualizacao ? fmt(p.atualizacao) : '—'}</td><td>☐</td></tr>`;
+const cadThead = (primeira = '') => `<thead><tr>${primeira}<th>Nome · CPF/CNS</th><th>Endereço</th><th>Telefone</th><th>Micro área</th><th>Atualizado</th><th>Feito</th></tr></thead>`;
+function cadPrint(titulo, sub, corpo) {
+  const m = MASK; MASK = false;
+  $('#print-root').innerHTML = `<section class="plista"><div class="ph"><div><h1>${esc(titulo)}</h1>${esc(equipeNome())} · ${esc(BASE.meta.unidade || '')}</div><div style="text-align:right">Dados de ${fmt(BASE.ref)}<br>${sub}</div></div>
+    ${corpo(m)}
+    <div class="foot">Documento com dados pessoais e de saúde (LGPD — Lei 13.709/2018). Uso exclusivo da equipe; descartar de forma segura. · APS em Dia</div></section>`;
+  MASK = m; setTimeout(() => window.print(), 50);
+}
+function imprimirDuplicados(dups) {
+  const n = dups.reduce((s, g) => s + g.pessoas.length, 0);
+  cadPrint('Possíveis cadastros duplicados', `${nf(dups.length)} grupos · ${nf(n)} cadastros<br>Conferir e unificar no PEC`, () =>
+    `<table>${cadThead('<th>Grupo</th>')}<tbody>${dups.map((g, i) => g.pessoas.map((p, j) => cadLinha(p, j === 0 && i ? ' class="grp"' : '').replace('<td>', `<td>${j === 0 ? `<b>${i + 1}</b><div class="sub">${esc(g.motivo)}</div>` : ''}</td><td>`)).join('')).join('')}</tbody></table>`);
+}
+function imprimirErrosCadastro(inc) {
+  const B = BASE, ref = B.ref, P = B.pessoas, V = P.filter(p => p.vinc);
+  const listas = {
+    ni: V.filter(p => p.ma === 'NI'), fa: V.filter(p => p.ma === 'FA'),
+    condni: P.filter(p => p.condList.length && (p.ma === 'NI' || p.ma === 'FA')),
+    desat: V.filter(p => !p.atualizacao || p.atualizacao < addMonths(ref, -24)),
+    tel: V.filter(p => !p.tels.length), cpf: V.filter(p => !p.cpf),
+    dpp: P.filter(p => p.puerp && !p.puerp.ativo), lista: P.filter(p => p.flagNaoLista), nv: P.filter(p => !p.vinc)
+  };
+  const ord = l => l.slice().sort((a, b) => String(a.ma || '').localeCompare(String(b.ma || '')) || String(a.nome || '').localeCompare(String(b.nome || '')));
+  const itens = inc.filter(x => x.id !== 'teste' && x.n);
+  cadPrint('Erros de cadastro', `${nf(itens.length)} tipos de erro<br>Corrigir no PEC e exportar de novo`, () => {
+    const resumo = `<h2>Resumo</h2><table><thead><tr><th>Erro</th><th style="text-align:right">Cadastros</th></tr></thead><tbody>${itens.map(x => `<tr><td>${esc(x.t)}</td><td style="text-align:right">${nf(x.n)}</td></tr>`).join('')}</tbody></table>`;
+    return resumo + itens.map(x => {
+      const cab = `<h2>${esc(x.t)} · ${nf(x.n)}</h2><div class="incd">${esc(x.d)}</div>`;
+      if (x.grupos) return cab + `<table>${cadThead('<th>Grupo</th>')}<tbody>${x.grupos.map((g, i) => g.pessoas.map((p, j) => cadLinha(p, j === 0 && i ? ' class="grp"' : '').replace('<td>', `<td>${j === 0 ? `<b>${i + 1}</b><div class="sub">${esc(g.motivo)}</div>` : ''}</td><td>`)).join('')).join('')}</tbody></table>`;
+      const l = x.lista || listas[x.id] || [];
+      if (!l.length) return cab;
+      if (l.length > LIM_ERRO_PDF) return cab + `<div class="incd"><i>Lista com ${nf(l.length)} cadastros: longa demais para imprimir aqui.</i></div>`;
+      return cab + `<table>${cadThead()}<tbody>${ord(l).map(p => cadLinha(p)).join('')}</tbody></table>`;
+    }).join('');
+  });
 }
 
 /* ---------- PAINEL: sub-abas Indicadores · Territorialização · Acompanhamento dos ACS ---------- */
