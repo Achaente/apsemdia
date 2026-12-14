@@ -1231,16 +1231,34 @@ function construirBase() {
     const p = nova({ nome: r['nome'], nasc: pDate(r['data de nascimento']), sexo: r['sexo'], cpf: isCpf ? idd : '', cns: idd.length === 15 ? idd : '', ma: normMA(r['microarea']), endereco: r['endereco'], atualizacao: pDate(r['ultima atualizacao cadastral']), origem: r['origem'], vinc: true });
     addTel(p, r['telefone celular'], r['telefone residencial'], r['telefone de contato']);
   }
-  // 2.2 Relatórios de condições: cruzamento por CPF -> CNS -> nome+nascimento
+  // 2.2 Relatórios de condições: cruzamento por CPF -> nome+nascimento -> CNS (último caso, marcado como provável erro)
   const conds = ['geral', 'has', 'dm', 'gestacao', 'crianca', 'idoso', 'mulher', 'bucal'];
   for (const k of conds) {
     if (!TABLES[k]) continue;
     for (const r of TABLES[k].recs) {
       // CNS válido tem 15 dígitos. Se a planilha passou pelo Excel, o CNS vira "7,06E+14" -> "70614",
-      // e pessoas diferentes passam a ter o mesmo "CNS". Nesse caso ignora e cruza por nome+nascimento.
+      // e pessoas diferentes passam a ter o mesmo "CNS". Nesse caso ignora.
       const cpf0 = digits(r['cpf']), cns0 = digits(r['cns']);
       const cpf = cpf0.length === 11 ? cpf0 : '', cns = cns0.length === 15 ? cns0 : ''; const nasc = pDate(r['data de nascimento']);
-      let p = (cpf && byId.get(cpf)) || (cns && byId.get(cns)) || byNome.get(nomeKey(r['nome'], nasc));
+      // Ordem de confiança: CPF > nome + nascimento > CNS (o que mais dá erro).
+      // O certo é baterem os 4; o que não bater vira aviso de provável erro (Alertas e Cadastros).
+      // CPFs diferentes nunca são juntados: são pessoas diferentes.
+      const cpfOk = q => !(cpf && q.cpf && q.cpf !== cpf);
+      let p = (cpf && byId.get(cpf)) || null;
+      if (!p) { const q = byNome.get(nomeKey(r['nome'], nasc)); if (q && cpfOk(q)) p = q; }
+      if (!p && cns) { const q = byId.get(cns); if (q && cpfOk(q)) p = q; }
+      if (p) {
+        const div = [];
+        if (nkey(p.nome) !== nkey(r['nome'])) div.push('nome diferente');
+        if (fmt(p.nasc) !== fmt(nasc)) div.push('data de nascimento diferente');
+        if (cpf && !p.cpf) div.push('CPF só no relatório');
+        else if (!cpf && p.cpf) div.push('relatório sem CPF');
+        if (cns && p.cns && p.cns !== cns) div.push('CNS diferente');
+        const viaCns = !(cpf && p.cpf === cpf) && nomeKey(p.nome, p.nasc) !== nomeKey(r['nome'], nasc);
+        // CNS diferente com CPF + nome + nascimento iguais é comum (pessoa com mais de um cartão): não é erro
+        const grave = viaCns || div.some(d => d !== 'CNS diferente' && d !== 'relatório sem CPF' && d !== 'CPF só no relatório');
+        if (grave) (p.cruzAviso = p.cruzAviso || []).push({ rel: k, nome: r['nome'], nasc, sexo: r['sexo'], cpf, cns, via: cpf && p.cpf === cpf ? 'CPF' : viaCns ? 'só CNS' : 'nome + nascimento', div });
+      }
       if (!p) p = nova({ nome: r['nome'], nasc, sexo: r['sexo'], cpf, cns, ma: normMA(r['microarea']), vinc: false });
       if (!p.cpf && cpf.length === 11) { p.cpf = cpf; byId.set(cpf, p); }
       if (!p.cns && cns) { p.cns = cns; byId.set(cns, p); }
@@ -1749,6 +1767,7 @@ function inconsistencias(B) {
   const dups = gruposDuplicados(B);
   return [
     { id: 'ma', n: V.filter(p => maRaras.includes(p.ma)).length, t: 'Pessoas em micro área com até 5 cadastros' + (maRaras.length ? ` (${maRaras.map(m => 'MA ' + m).join(', ')})` : ''), d: 'Provável erro de digitação do código da micro área. Corrigir no cadastro individual/domiciliar.', lista: V.filter(p => maRaras.includes(p.ma)) },
+    { id: 'cruz', n: P.filter(p => p.cruzAviso).length, t: 'Cruzamento duvidoso entre relatórios (CPF, nome, nascimento ou CNS não batem)', d: 'Uma linha de um relatório foi ligada a este cadastro, mas nem todos os dados batem (por exemplo, só o CNS igual). Provável erro: conferir no PEC se é a mesma pessoa. Detalhes em Alertas.', lista: P.filter(p => p.cruzAviso) },
     { id: 'dup', n: dups.reduce((s, x) => s + x.pessoas.length, 0), t: `Possíveis cadastros duplicados (${dups.length} grupo${dups.length === 1 ? '' : 's'})`, d: 'Mesmo nome e nascimento, ou mesmo CPF/CNS. Unificar no PEC para não dividir o histórico. Lista completa em Alertas.', grupos: dups },
     { id: 'teste', n: B.excluidos.length, t: 'Cadastros de teste/treinamento excluídos das análises', d: 'Nome com "teste", "fictício", "treinamento" etc., ou incluído na lista de exclusão em Configurações. Não entra em nenhum número.', lista: B.excluidos },
     { id: 'ni', n: maCount.NI || 0, t: 'Cadastros sem micro área informada', d: 'Sem micro área o paciente não aparece para nenhum ACS. Atualizar o cadastro.' },
@@ -1972,6 +1991,10 @@ function renderAlertas() {
   // 11. cadastros duplicados
   const dups = gruposDuplicados(B);
   grupos.push({ ic: '👥', cor: 'blu', t: 'Cadastros duplicados', d: 'Mesmo nome e data de nascimento, ou mesmo CPF/CNS. Unificar os cadastros no PEC (o histórico fica dividido entre eles).', itens: dups.map(gp => `<div class="acard blu"><div class="row"><h4 class="pn">${esc(nomeShow(gp.pessoas[0].nome))}</h4></div><div class="meta">${gp.pessoas.length} cadastros · ${esc(gp.motivo)}</div><ul>${gp.pessoas.map(p => `<li><span class="chip">${esc(maShow(p))}</span><span><span class="pn">${esc(nomeShow(p.nome))}</span> · nasc. ${fmt(p.nasc)} · <span class="pii">${esc(pii(docFmt(p)))}</span><br><span class="muted">cadastro atualizado em ${fmt(p.atualizacao)} · origem ${esc(p.origem || '—')}</span></span></li>`).join('')}</ul></div>`) });
+  // 11b. cruzamento duvidoso entre relatórios
+  const REL_NOME = { geral: 'atendimentos', has: 'hipertensão', dm: 'diabetes', gestacao: 'gestação/puerpério', crianca: 'criança', idoso: 'idoso', mulher: 'saúde da mulher', bucal: 'saúde bucal' };
+  const cruz = P.filter(p => p.cruzAviso);
+  grupos.push({ ic: '⚠️', cor: 'blu', t: 'Cruzamento duvidoso: provável erro de cadastro', d: 'Linhas de relatórios ligadas a este cadastro sem que CPF, nome, nascimento e CNS batam. Conferir no PEC se é a mesma pessoa; se não for, a condição listada pode estar no cadastro errado.', itens: cruz.map(p => card(p, 'blu', `<div class="meta">Cadastro: <b class="pn">${esc(nomeShow(p.nome))}</b> · nasc. ${fmt(p.nasc)} · ${esc(p.sexo || '—')} · <span class="pii">${esc(pii(docFmt(p)))}</span>${p.cns ? ` · <span class="pii">CNS ${esc(pii(p.cns))}</span>` : ''}</div><ul>${p.cruzAviso.map(a => `<li><span>Relatório de ${esc(REL_NOME[a.rel] || a.rel)}: <span class="pn">${esc(nomeShow(a.nome))}</span> · nasc. ${fmt(a.nasc)} · ${esc(a.sexo || '—')}${a.cpf ? ` · <span class="pii">CPF ${esc(pii(a.cpf))}</span>` : ''}${a.cns ? ` · <span class="pii">CNS ${esc(pii(a.cns))}</span>` : ''}<br><span class="muted">ligado por ${esc(a.via)} · ${esc(a.div.join(', ') || '—')}</span></span></li>`).join('')}</ul>`, null)) });
   // 12. micro área com código suspeito
   const inc = inconsistencias(B).find(x => x.id === 'ma');
   grupos.push({ ic: '🗺️', cor: 'blu', t: 'Micro área com código suspeito (até 5 cadastros)', d: 'Provável erro de digitação. Corrigir a micro área no cadastro individual/domiciliar.', itens: inc.lista.map(p => card(p, 'blu', `<div class="meta">Código digitado: <b>${esc(p.ma)}</b> · nasc. ${fmt(p.nasc)} · cadastro atualizado em ${fmt(p.atualizacao)} · origem ${esc(p.origem || '—')}</div>`, null)) });
@@ -2885,7 +2908,7 @@ const serieRazao = (pers, a, b, x = 100) => pers.map(p => { const n = p.foto.m[a
 const serieMov = (pers, k) => pers.map(p => p.movs.length ? p.movs.reduce((s, m) => s + (m[k] || 0), 0) : null);
 const NOMES_MOV = { entradas: 'Entraram no vínculo', saidas: 'Saíram do vínculo', mudou_ma: 'Mudaram de micro área', mudou_endereco: 'Mudaram de endereço', regularizados: 'Saíram do atraso (tudo em dia agora)', novos_atrasados: 'Entraram em atraso', corrigidos: 'Erros de cadastro corrigidos', novos_erros: 'Novos erros de cadastro' };
 const POP = { has: 'Hipertensos', dm: 'Diabéticos', gestante: 'Gestantes', puerpera: 'Puérperas', crianca: 'Crianças < 2 anos', idoso: 'Pessoas idosas', mulher: 'Mulheres (saúde da mulher)', bucal: 'Saúde bucal (atendidos)' };
-const NOMES_INC = { ma: 'Micro área suspeita (até 5 cadastros)', dup: 'Possíveis duplicados', teste: 'Cadastros de teste excluídos', ni: 'Sem micro área', condni: 'Condição acompanhada sem micro área', fa: 'Fora da área', desat: 'Sem atualização há 24 meses', tel: 'Sem telefone', cpf: 'Só CNS (sem CPF)', dpp: 'Gestação com DPP vencida > 42 dias', lista: 'HAS/DM fora da lista de problemas', nv: 'Atendidos sem vínculo' };
+const NOMES_INC = { ma: 'Micro área suspeita (até 5 cadastros)', cruz: 'Cruzamento duvidoso entre relatórios', dup:'Possíveis duplicados', teste: 'Cadastros de teste excluídos', ni: 'Sem micro área', condni: 'Condição acompanhada sem micro área', fa: 'Fora da área', desat: 'Sem atualização há 24 meses', tel: 'Sem telefone', cpf: 'Só CNS (sem CPF)', dpp: 'Gestação com DPP vencida > 42 dias', lista: 'HAS/DM fora da lista de problemas', nv: 'Atendidos sem vínculo' };
 const BUCAL_N = [['B1', 'B1 · 1ª consulta programada (% ao mês)', 'up'], ['B2', 'B2 · Tratamento concluído (%)', 'up'], ['B3', 'B3 · Exodontia (%, estimativa)', null], ['B4', 'B4 · Escovação 6–12 anos (% ao mês)', 'up'], ['B5', 'B5 · Preventivos (%, estimativa)', null]];
 
 const ordMA = (a, b) => (a === 'NI' || a === 'FA') - (b === 'NI' || b === 'FA') || a.localeCompare(b);
