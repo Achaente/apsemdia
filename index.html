@@ -1228,7 +1228,7 @@ function construirBase() {
   // 2.1 Vínculo = cadastro territorial (base da equipe)
   for (const r of (TABLES.vinculo ? TABLES.vinculo.recs : [])) {
     const idd = digits(r['cpf cns']); const isCpf = idd.length === 11;
-    const p = nova({ nome: r['nome'], nasc: pDate(r['data de nascimento']), sexo: r['sexo'], cpf: isCpf ? idd : '', cns: isCpf ? '' : idd, ma: normMA(r['microarea']), endereco: r['endereco'], atualizacao: pDate(r['ultima atualizacao cadastral']), origem: r['origem'], vinc: true });
+    const p = nova({ nome: r['nome'], nasc: pDate(r['data de nascimento']), sexo: r['sexo'], cpf: isCpf ? idd : '', cns: idd.length === 15 ? idd : '', ma: normMA(r['microarea']), endereco: r['endereco'], atualizacao: pDate(r['ultima atualizacao cadastral']), origem: r['origem'], vinc: true });
     addTel(p, r['telefone celular'], r['telefone residencial'], r['telefone de contato']);
   }
   // 2.2 Relatórios de condições: cruzamento por CPF -> CNS -> nome+nascimento
@@ -1236,7 +1236,10 @@ function construirBase() {
   for (const k of conds) {
     if (!TABLES[k]) continue;
     for (const r of TABLES[k].recs) {
-      const cpf = digits(r['cpf']), cns = digits(r['cns']); const nasc = pDate(r['data de nascimento']);
+      // CNS válido tem 15 dígitos. Se a planilha passou pelo Excel, o CNS vira "7,06E+14" -> "70614",
+      // e pessoas diferentes passam a ter o mesmo "CNS". Nesse caso ignora e cruza por nome+nascimento.
+      const cpf0 = digits(r['cpf']), cns0 = digits(r['cns']);
+      const cpf = cpf0.length === 11 ? cpf0 : '', cns = cns0.length === 15 ? cns0 : ''; const nasc = pDate(r['data de nascimento']);
       let p = (cpf && byId.get(cpf)) || (cns && byId.get(cns)) || byNome.get(nomeKey(r['nome'], nasc));
       if (!p) p = nova({ nome: r['nome'], nasc, sexo: r['sexo'], cpf, cns, ma: normMA(r['microarea']), vinc: false });
       if (!p.cpf && cpf.length === 11) { p.cpf = cpf; byId.set(cpf, p); }
