@@ -2383,8 +2383,17 @@ function renderCadastros() {
     <div class="card kpi mini"><div class="lbl">Endereço de um ACS, fora dele</div><div class="val" style="color:var(--bad-ink)">${nf(nEnd)}</div><div class="sub">${nf(nSemEnd)} sem micro área · ${nf(nEnd - nSemEnd)} em outra MA</div></div>
     <div class="card kpi mini"><div class="lbl">Precisam atualizar</div><div class="val" style="color:var(--warn-ink)">${nf(tot12)}</div><div class="sub">${pct(tot12, A.V.length)}% sem atualização há mais de 12 meses</div></div>
     <div class="card kpi mini"><div class="lbl">Possíveis duplicados</div><div class="val">${nf(A.dups.length)}</div><div class="sub">grupos · ${nf(A.dups.reduce((s, x) => s + x.pessoas.length, 0))} cadastros</div></div>
-    <div class="card kpi mini"><div class="lbl">Tipos de erro</div><div class="val">${nInc}</div><div class="sub">lista completa no fim da página</div></div>
+    <div class="card kpi mini"><div class="lbl">Tipos de erro</div><div class="val">${nInc}</div><div class="sub">lista completa logo abaixo</div></div>
   </div>
+
+  <details class="acc mt" id="det-corr"><summary>${chev}<h3>Todos os erros de cadastro</h3><span class="chip" style="color:var(--bad-ink)">${nInc} tipos de erro</span><span class="sp"></span><span class="small muted">corrija no PEC e exporte de novo</span></summary><div class="body">
+    <div class="row" style="margin-bottom:8px"><button class="btn sm" id="printErros" ${nInc ? '' : 'disabled'}>🖨 Erros de cadastro em PDF</button><span class="small muted" style="margin-left:8px">resumo + lista nominal de cada erro (listas acima de 300 cadastros saem só com a contagem; para a lista completa, use o botão de cada erro)</span></div>
+    ${A.inc.map(x => `<div class="inc"><div class="num ${x.n ? '' : 'z'}">${nf(x.n)}</div><div><b>${esc(x.t)}</b><p>${esc(x.d)}</p>
+      ${x.n ? `<button class="btn sm" style="margin-top:6px" data-incpdf="${esc(x.id)}">🖨 PDF para corrigir (${nf(x.n)})</button>` : ''}
+      ${x.lista && x.lista.length ? `<details ${x.id === 'ma' ? 'open' : ''}><summary>Ver ${x.lista.length === 1 ? 'o cadastro' : 'os ' + x.lista.length + ' cadastros'}</summary>${listaMini(x.lista)}</details>` : ''}
+      ${x.grupos && x.grupos.length ? `<details><summary>Ver os ${x.grupos.length} grupos</summary>${listaMini(x.grupos.flatMap(gp => gp.pessoas))}</details>` : ''}
+    </div></div>`).join('')}
+  </div></details>
 
   <h3 class="mt">Endereço que parece ser de um ACS, mas o cadastro não está com ele</h3>
   <p class="small muted" style="margin:4px 0 10px">O site olha a <b>quadra e o bairro</b> do endereço. Se pelo menos 60% dos moradores cadastrados daquela quadra são de uma micro área (e são 3 ou mais), quem está <b>sem micro área</b> ali provavelmente é desse ACS. Se 80% ou mais são de uma micro área e a pessoa está em <b>outra</b>, vale conferir. Ex.: a MA 06 tem a Qd 13 e a Qd 14 do Vale das Brisas, então os cadastros dessas quadras sem micro área aparecem no cartão da MA 06. Aqui a pergunta é só "de quem é este endereço"; se o ACS comporta mais gente, veja <a href="#" data-pn="ter">Territorialização</a>.</p>
@@ -2400,15 +2409,6 @@ function renderCadastros() {
   <details class="acc mt" id="det-dup" ${A.dups.length ? 'open' : ''}><summary>${chev}<h3>Possíveis cadastros duplicados</h3><span class="chip">${nf(A.dups.length)} grupos</span><span class="sp"></span><span class="small muted">unificar no PEC</span></summary><div class="body">
     ${A.dups.length ? `<div class="row" style="margin-bottom:8px"><button class="btn sm" id="printDups">🖨 Duplicados em PDF (${nf(A.dups.length)} grupos)</button></div>` : ''}
     ${A.dups.length ? `<div class="tablewrap"><table class="minitbl"><thead><tr><th>Grupo</th><th>Nome</th><th>Nascimento</th><th>CPF/CNS</th><th>Micro área</th><th>Cadastro atualizado</th></tr></thead><tbody>${A.dups.map((gp, i) => gp.pessoas.map((p, j) => `<tr${j === 0 && i ? ' style="border-top:2px solid var(--line-2)"' : ''}><td>${j === 0 ? `<b>${i + 1}</b><div class="small muted">${esc(gp.motivo)}</div>` : ''}</td><td class="pn">${esc(nomeShow(p.nome))}</td><td>${fmt(p.nasc)}</td><td class="pii">${esc(pii(docFmt(p)))}</td><td>${esc(maShow(p))}</td><td>${fmt(p.atualizacao)}</td></tr>`).join('')).join('')}</tbody></table></div>` : '<div class="empty">✓ Nenhum duplicado encontrado.</div>'}
-  </div></details>
-
-  <details class="acc" id="det-corr"><summary>${chev}<h3>Todos os erros de cadastro</h3><span class="chip" style="color:var(--bad-ink)">${nInc} tipos de erro</span><span class="sp"></span><span class="small muted">corrija no PEC e exporte de novo</span></summary><div class="body">
-    <div class="row" style="margin-bottom:8px"><button class="btn sm" id="printErros" ${nInc ? '' : 'disabled'}>🖨 Erros de cadastro em PDF</button><span class="small muted" style="margin-left:8px">resumo + lista nominal de cada erro (listas acima de 300 cadastros saem só com a contagem; para a lista completa, use o botão de cada erro)</span></div>
-    ${A.inc.map(x => `<div class="inc"><div class="num ${x.n ? '' : 'z'}">${nf(x.n)}</div><div><b>${esc(x.t)}</b><p>${esc(x.d)}</p>
-      ${x.n ? `<button class="btn sm" style="margin-top:6px" data-incpdf="${esc(x.id)}">🖨 PDF para corrigir (${nf(x.n)})</button>` : ''}
-      ${x.lista && x.lista.length ? `<details ${x.id === 'ma' ? 'open' : ''}><summary>Ver ${x.lista.length === 1 ? 'o cadastro' : 'os ' + x.lista.length + ' cadastros'}</summary>${listaMini(x.lista)}</details>` : ''}
-      ${x.grupos && x.grupos.length ? `<details><summary>Ver os ${x.grupos.length} grupos</summary>${listaMini(x.grupos.flatMap(gp => gp.pessoas))}</details>` : ''}
-    </div></div>`).join('')}
   </div></details>`;
   $$('[data-cadlista]', root).forEach(b => b.onclick = () => { const m = b.dataset.cadlista, g = A.porMA.get(m);
     listaTerritorio(`Conferir: endereço da ${maLabel(m)}${acsDe(m) ? ' · ACS ' + acsDe(m) : ''}`, g.itens.map(i => ({ p: i.p, rua: i.quadra, obs: i.quadra + (i.tipo === 'sem' ? ' · hoje sem MA' + (i.p.maObs ? ' (' + maPecTxt(i.p) + ')' : '') : ' · hoje na ' + maLabel(i.p.ma)) }))); });
