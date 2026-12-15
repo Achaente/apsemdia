@@ -499,6 +499,7 @@ a.btn{text-decoration:none;color:inherit}
   #print-root .plista h2{font-size:10.5px;margin:8px 0 1px;break-after:avoid}
   #print-root .plista .incd{font-size:8px;color:#444;margin:0 0 3px}
   #print-root .plista tr.grp td{border-top:1.5px solid #64748b}
+  #print-root .plista tr.mah td{background:#f1f5f9!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-weight:700;font-size:9px;border-top:1.5px solid #64748b;break-after:avoid}
   #print-root .casa{box-shadow:none;border:1px solid #94a3b8;border-radius:6px;break-inside:auto;overflow:visible;margin-bottom:8px;background:#fff;color:#111}
   #print-root .casa.cabe{break-inside:avoid;page-break-inside:avoid}
   #print-root .casa .ch{break-inside:avoid;break-after:avoid;page-break-after:avoid}
@@ -2402,8 +2403,9 @@ function renderCadastros() {
   </div></details>
 
   <details class="acc" id="det-corr"><summary>${chev}<h3>Todos os erros de cadastro</h3><span class="chip" style="color:var(--bad-ink)">${nInc} tipos de erro</span><span class="sp"></span><span class="small muted">corrija no PEC e exporte de novo</span></summary><div class="body">
-    <div class="row" style="margin-bottom:8px"><button class="btn sm" id="printErros" ${nInc ? '' : 'disabled'}>🖨 Erros de cadastro em PDF</button><span class="small muted" style="margin-left:8px">resumo + lista nominal de cada erro (listas acima de 300 cadastros saem só com a contagem)</span></div>
+    <div class="row" style="margin-bottom:8px"><button class="btn sm" id="printErros" ${nInc ? '' : 'disabled'}>🖨 Erros de cadastro em PDF</button><span class="small muted" style="margin-left:8px">resumo + lista nominal de cada erro (listas acima de 300 cadastros saem só com a contagem; para a lista completa, use o botão de cada erro)</span></div>
     ${A.inc.map(x => `<div class="inc"><div class="num ${x.n ? '' : 'z'}">${nf(x.n)}</div><div><b>${esc(x.t)}</b><p>${esc(x.d)}</p>
+      ${x.n ? `<button class="btn sm" style="margin-top:6px" data-incpdf="${esc(x.id)}">🖨 PDF para corrigir (${nf(x.n)})</button>` : ''}
       ${x.lista && x.lista.length ? `<details ${x.id === 'ma' ? 'open' : ''}><summary>Ver ${x.lista.length === 1 ? 'o cadastro' : 'os ' + x.lista.length + ' cadastros'}</summary>${listaMini(x.lista)}</details>` : ''}
       ${x.grupos && x.grupos.length ? `<details><summary>Ver os ${x.grupos.length} grupos</summary>${listaMini(x.grupos.flatMap(gp => gp.pessoas))}</details>` : ''}
     </div></div>`).join('')}
@@ -2413,11 +2415,12 @@ function renderCadastros() {
   $$('[data-desat]', root).forEach(b => b.onclick = () => { const m = b.dataset.desat; listaTerritorio(`Atualizar cadastro · ${maLabel(m)}${acsDe(m) ? ' · ACS ' + acsDe(m) : ''}`, A.desat.get(m).a12.map(p => ({ p, rua: ruaNome(p.endereco), obs: 'última atualização ' + (p.atualizacao ? fmt(p.atualizacao) : 'sem data') }))); });
   const bd = $('#printDups', root); if (bd) bd.onclick = () => imprimirDuplicados(A.dups);
   const be = $('#printErros', root); if (be) be.onclick = () => imprimirErrosCadastro(A.inc);
+  $$('[data-incpdf]', root).forEach(b => b.onclick = () => { const x = A.inc.find(i => i.id === b.dataset.incpdf); if (x) imprimirUmErro(x); });
 }
 
 /* PDFs (A4) da guia Cadastros: duplicados por grupo e todos os erros de cadastro. Dados pessoais: uso exclusivo da equipe. */
 const LIM_ERRO_PDF = 300;
-const cadLinha = (p, extra = '') => `<tr${extra}><td><b>${esc(p.nome)}</b><div class="sub">${esc(docFmt(p))} · nasc. ${fmt(p.nasc)}</div></td><td>${esc(endCurto(p.endereco) || '—')}</td><td>${esc(p.tels ? telFmt(p) : '—')}</td><td>${esc(maShow(p))}${acsDe(p.ma) ? `<div class="sub">ACS ${esc(acsDe(p.ma))}</div>` : ''}</td><td>${p.atualizacao ? fmt(p.atualizacao) : '—'}</td><td>☐</td></tr>`;
+const cadLinha = (p, extra = '', obs = '') => `<tr${extra}><td><b>${esc(p.nome)}</b><div class="sub">${esc(docFmt(p))} · nasc. ${fmt(p.nasc)}</div>${obs ? `<div class="sub"><b>${esc(obs)}</b></div>` : ''}</td><td>${esc(endCurto(p.endereco) || '—')}</td><td>${esc(p.tels ? telFmt(p) : '—')}</td><td>${esc(maShow(p))}${acsDe(p.ma) ? `<div class="sub">ACS ${esc(acsDe(p.ma))}</div>` : ''}</td><td>${p.atualizacao ? fmt(p.atualizacao) : '—'}</td><td>☐</td></tr>`;
 const cadThead = (primeira = '') => `<thead><tr>${primeira}<th>Nome · CPF/CNS</th><th>Endereço</th><th>Telefone</th><th>Micro área</th><th>Atualizado</th><th>Feito</th></tr></thead>`;
 function cadPrint(titulo, sub, corpo) {
   const m = MASK; MASK = false;
@@ -2431,16 +2434,35 @@ function imprimirDuplicados(dups) {
   cadPrint('Possíveis cadastros duplicados', `${nf(dups.length)} grupos · ${nf(n)} cadastros<br>Conferir e unificar no PEC`, () =>
     `<table>${cadThead('<th>Grupo</th>')}<tbody>${dups.map((g, i) => g.pessoas.map((p, j) => cadLinha(p, j === 0 && i ? ' class="grp"' : '').replace('<td>', `<td>${j === 0 ? `<b>${i + 1}</b><div class="sub">${esc(g.motivo)}</div>` : ''}</td><td>`)).join('')).join('')}</tbody></table>`);
 }
-function imprimirErrosCadastro(inc) {
+/* Lista nominal de cada tipo de erro que não traz a lista pronta em inconsistencias(). */
+function listasErroCadastro() {
   const B = BASE, ref = B.ref, P = B.pessoas, V = P.filter(p => p.vinc);
-  const listas = {
+  return {
     ni: V.filter(p => p.ma === 'NI'), fa: V.filter(p => p.ma === 'FA'),
     condni: P.filter(p => p.condList.length && (p.ma === 'NI' || p.ma === 'FA')),
     desat: V.filter(p => !p.atualizacao || p.atualizacao < addMonths(ref, -24)),
     tel: V.filter(p => !p.tels.length), cpf: V.filter(p => !p.cpf),
     dpp: P.filter(p => p.puerp && !p.puerp.ativo), lista: P.filter(p => p.flagNaoLista), nv: P.filter(p => !p.vinc)
   };
-  const ord = l => l.slice().sort((a, b) => String(a.ma || '').localeCompare(String(b.ma || '')) || String(a.nome || '').localeCompare(String(b.nome || '')));
+}
+const ordErro = l => l.slice().sort((a, b) => String(a.ma || '').localeCompare(String(b.ma || ''), 'pt', { numeric: true }) || String(a.nome || '').localeCompare(String(b.nome || ''), 'pt'));
+const obsErro = (id, p) => id === 'cruz' && p.cruzAviso ? 'Não bate: ' + [...new Set(p.cruzAviso.flatMap(a => a.div && a.div.length ? a.div : ['ligado só pelo CNS']))].join(', ') : '';
+/* PDF de um único tipo de erro: lista completa (sem limite), separada por micro área, com o ACS e a contagem de cada uma. */
+function imprimirUmErro(x) {
+  const l = x.grupos ? null : (x.lista || listasErroCadastro()[x.id] || []);
+  const n = x.grupos ? x.grupos.reduce((s, g) => s + g.pessoas.length, 0) : l.length;
+  cadPrint(x.t, `${nf(n)} cadastro${n === 1 ? '' : 's'}<br>Corrigir no PEC e exportar de novo`, () => {
+    const cab = `<div class="incd">${esc(x.d)}</div>`;
+    if (x.grupos) return cab + `<table>${cadThead('<th>Grupo</th>')}<tbody>${x.grupos.map((g, i) => g.pessoas.map((p, j) => cadLinha(p, j === 0 && i ? ' class="grp"' : '').replace('<td>', `<td>${j === 0 ? `<b>${i + 1}</b><div class="sub">${esc(g.motivo)}</div>` : ''}</td><td>`)).join('')).join('')}</tbody></table>`;
+    const porMA = new Map(); ordErro(l).forEach(p => { const k = p.ma || ''; if (!porMA.has(k)) porMA.set(k, []); porMA.get(k).push(p); });
+    const resumo = porMA.size > 1 ? `<div class="incd"><b>Por micro área:</b> ${[...porMA].map(([m, ps]) => `${esc(m ? maLabel(m) : 'sem micro área')} (${nf(ps.length)})`).join(' · ')}</div>` : '';
+    return cab + resumo + `<table>${cadThead()}<tbody>${[...porMA].map(([m, ps]) =>
+      `<tr class="mah"><td colspan="6">${esc(m ? maLabel(m) : 'Sem micro área')}${m && acsDe(m) ? ' · ACS ' + esc(acsDe(m)) : ''} · ${nf(ps.length)} cadastro${ps.length === 1 ? '' : 's'}</td></tr>` +
+      ps.map(p => cadLinha(p, '', obsErro(x.id, p))).join('')).join('')}</tbody></table>`;
+  });
+}
+function imprimirErrosCadastro(inc) {
+  const listas = listasErroCadastro(), ord = ordErro;
   const itens = inc.filter(x => x.id !== 'teste' && x.n);
   cadPrint('Erros de cadastro', `${nf(itens.length)} tipos de erro<br>Corrigir no PEC e exportar de novo`, () => {
     const resumo = `<h2>Resumo</h2><table><thead><tr><th>Erro</th><th style="text-align:right">Cadastros</th></tr></thead><tbody>${itens.map(x => `<tr><td>${esc(x.t)}</td><td style="text-align:right">${nf(x.n)}</td></tr>`).join('')}</tbody></table>`;
