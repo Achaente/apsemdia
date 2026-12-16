@@ -329,6 +329,7 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
 .pnav .pt b{font-size:15px}.pnav .pt span{font-size:12.5px;color:var(--ink-2)}
 .pnav button[aria-selected="true"]{border-color:var(--brand);background:var(--brand-bg);box-shadow:inset 0 -3px 0 var(--brand)}
 @media (max-width:900px){.pnav{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.pnav button{gap:8px;padding:10px}.pnav .pi{font-size:20px}.pnav .pt b{font-size:14px;overflow-wrap:anywhere;hyphens:auto}.pnav .pt span{font-size:12px}}
 .pnsub .lead,#v-recepcao .lead{max-width:none}
 /* pasta da Secretaria */
 .munlist{display:grid;gap:4px;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px}
@@ -2456,7 +2457,7 @@ function renderCadastros() {
   </div></details>
 
   <h3 class="mt">Endereço que parece ser de um ACS, mas o cadastro não está com ele</h3>
-  <p class="small muted" style="margin:4px 0 10px">O site olha a <b>quadra e o bairro</b> do endereço. Se pelo menos 60% dos moradores cadastrados daquela quadra são de uma micro área (e são 3 ou mais), quem está <b>sem micro área</b> ali provavelmente é desse ACS. Se 80% ou mais são de uma micro área e a pessoa está em <b>outra</b>, vale conferir. Ex.: a MA 06 tem a Qd 13 e a Qd 14 do Vale das Brisas, então os cadastros dessas quadras sem micro área aparecem no cartão da MA 06. Aqui a pergunta é só "de quem é este endereço"; se o ACS comporta mais gente, veja <a href="#" data-pn="ter">Territorialização</a>.</p>
+  <p class="small muted" style="margin:4px 0 10px">O site olha a <b>quadra e o bairro</b> do endereço. Se pelo menos 60% dos moradores cadastrados daquela quadra são de uma micro área (e são 3 ou mais), quem está <b>sem micro área</b> ali provavelmente é desse ACS. Se 80% ou mais são de uma micro área e a pessoa está em <b>outra</b>, vale conferir. Ex.: a MA 06 tem a Qd 13 e a Qd 14 do Vale das Brisas, então os cadastros dessas quadras sem micro área aparecem no cartão da MA 06. Aqui a pergunta é só "de quem é este endereço"; se o ACS comporta mais gente, veja <a href="#" data-pn="ter">Território</a>.</p>
   <div class="tcards">${cards || '<div class="empty card">Nenhum endereço fora da micro área encontrado (ou os endereços não trazem a quadra).</div>'}</div>
 
   <h3 class="mt">Cadastros que precisam ser atualizados</h3>
@@ -2537,9 +2538,9 @@ function imprimirErrosCadastro(inc) {
   });
 }
 
-/* ---------- PAINEL: sub-abas Indicadores · Territorialização · Acompanhamento dos ACS ---------- */
+/* ---------- PAINEL: sub-abas Indicadores · Território · Situação dos ACS ---------- */
 let PN_SUB = 'ind'; try { PN_SUB = localStorage.getItem('apsemdia.pnsub') || 'ind'; } catch (e) { }
-const PN_SUBS = [['ind', '📊', 'Indicadores', 'Notas e boas práticas'], ['ter', '🗺️', 'Territorialização', 'Pessoas por ACS'], ['acomp', '👥', 'Acompanhamento dos ACS', 'Visitas, cadastro e consultas'], ['cad', '🗂️', 'Cadastros', 'O que corrigir no PEC']];
+const PN_SUBS = [['ind', '📊', 'Indicadores', 'Notas e boas práticas'], ['ter', '🗺️', 'Território', 'Pessoas por ACS'], ['acomp', '👥', 'Situação dos ACS', 'Visitas, cadastro e consultas'], ['cad', '🗂️', 'Cadastros', 'O que corrigir no PEC']];
 function painelShell() {
   const root = $('#v-painel');
   if (!root.querySelector('#pn-cad')) root.innerHTML = `<nav class="pnav" role="tablist" aria-label="Partes do painel">${PN_SUBS.map(([k, i, t, d]) => `<button role="tab" data-pn="${k}"><span class="pi" aria-hidden="true">${i}</span><span class="pt"><b>${t}</b><span>${d}</span></span></button>`).join('')}</nav><div id="pn-ind" class="pnsub"></div><div id="pn-ter" class="pnsub"></div><div id="pn-acomp" class="pnsub"></div><div id="pn-cad" class="pnsub"></div>`;
@@ -2665,7 +2666,7 @@ function renderTerritorio() {
     }
   }
   const cheiaR = agrupaRuas(A.cheia), semR = agrupaRuas(A.semRef);
-  root.innerHTML = `<div class="sec-title"><h2>Territorialização</h2><span class="chip">${fmt(A.ref)}</span><span class="sp"></span><button class="btn sm" data-cfg>⚙ Faixa por ACS e áreas rurais</button><button class="btn sm" id="printTer">🖨 Imprimir resumo</button></div>
+  root.innerHTML = `<div class="sec-title"><h2>Território</h2><span class="chip">${fmt(A.ref)}</span><span class="sp"></span><button class="btn sm" data-cfg>⚙ Faixa por ACS e áreas rurais</button><button class="btn sm" id="printTer">🖨 Imprimir resumo</button></div>
   <p class="lead">Quantas pessoas cada ACS acompanha e <b>para qual ACS vai cada pessoa sem micro área</b>. A sugestão nunca passa do limite da micro área.</p>
   ${LX ? `<div class="kpis">
     <div class="card kpi mini"><div class="lbl">Pessoas na ${esc(maLabel(X))}</div><div class="val">${nf(LX.g.n)}</div><div class="sub">${nf(LX.g.doms.size)} casas · ${nf(LX.g.prio)} prioritárias</div></div>
@@ -2710,7 +2711,7 @@ function renderTerritorio() {
     else { const l = A.linhas.find(x => x.m === k); listaTerritorio(`Incluir na ${maLabel(k)}${acsDe(k) ? ' · ACS ' + acsDe(k) : ''}`, l.rec.map(x => ({ p: x.p, rua: ruaTxt(x.p.endereco), obs: x.como === 'casa' ? 'mesma casa de morador da MA' : x.como === 'quadra' ? (quadraDe(x.p.endereco) || {}).txt + ' é da MA' : 'rua da MA' }))); }
   });
   $('#printTer').onclick = () => {
-    $('#print-root').innerHTML = `<section class="plista"><div class="ph"><div><h1>Territorialização · ${esc(equipeNome())}</h1>${esc([BASE.meta.unidade, BASE.meta.municipio].filter(Boolean).join(' · '))}</div><div style="text-align:right">Dados de ${fmt(A.ref)}</div></div><ul>${rec.map(r => `<li>${r}</li>`).join('')}</ul>${root.querySelector('table.ctbl').outerHTML}<div class="foot">Somente totais, sem dados pessoais. APS em Dia.</div></section>`;
+    $('#print-root').innerHTML = `<section class="plista"><div class="ph"><div><h1>Território · ${esc(equipeNome())}</h1>${esc([BASE.meta.unidade, BASE.meta.municipio].filter(Boolean).join(' · '))}</div><div style="text-align:right">Dados de ${fmt(A.ref)}</div></div><ul>${rec.map(r => `<li>${r}</li>`).join('')}</ul>${root.querySelector('table.ctbl').outerHTML}<div class="foot">Somente totais, sem dados pessoais. APS em Dia.</div></section>`;
     setTimeout(() => window.print(), 50);
   };
 }
@@ -2763,7 +2764,7 @@ function renderAcomp() {
       <div class="ftrack"><span class="ffoi" style="width:${n ? foi / n * 100 : 0}%"></span></div>
       <div class="fv"><b>${pc}%</b> <span class="small muted">${nf(foi)} de ${nf(n)}</span><div class="small muted">médico ${nf(med)} · enfermagem ${nf(enf)}</div></div></div>`; }).join('');  // cadastros e atendimentos por micro área (barras)
   const maxN = Math.max(750, ...ordem.map(m => G.get(m).n)) * 1.05;
-  root.innerHTML = `<div class="sec-title"><h2>Acompanhamento dos ACS</h2><span class="chip">${fmt(ref)}</span><span class="sp"></span><button class="btn sm" id="printAcomp">🖨 Imprimir para a reunião</button></div>
+  root.innerHTML = `<div class="sec-title"><h2>Situação dos ACS</h2><span class="chip">${fmt(ref)}</span><span class="sp"></span><button class="btn sm" id="printAcomp">🖨 Imprimir para a reunião</button></div>
   <p class="lead">Para enfermagem e medicina verem, por micro área, se o trabalho no território está acontecendo: <span class="nowrap">${stTag('ok', 'bom')}</span> <span class="nowrap">${stTag('alerta', 'atenção')}</span> <span class="nowrap">${stTag('atrasado', 'cobrar')}</span> (passe o mouse para ver a explicação).</p>
   <div class="card mt tablewrap"><table class="res ctbl acomp">
     <thead><tr><th>Micro área · ACS</th><th class="n">Pessoas</th><th class="n">Cadastro atualizado<div class="small muted">em 12 meses</div></th><th class="n">Casas visitadas<div class="small muted">em 90 dias</div></th><th class="n">Visitas dos indicadores<div class="small muted">em dia</div></th><th class="n">Foram à UBS<div class="small muted">consulta em 12 meses</div></th><th class="n">Prioritários sem consulta<div class="small muted">ACS deve trazer</div></th><th class="n">Com algo atrasado</th>${E.semTel ? '<th class="n">Sem telefone</th>' : ''}</tr></thead>
@@ -2795,7 +2796,7 @@ function renderAcomp() {
   </div></details>`;
   $('#acompMA').onchange = e => { ACOMP_MA = e.target.value; renderAcomp(); };
   $('#printAcomp').onclick = () => {
-    $('#print-root').innerHTML = `<section class="plista"><div class="ph"><div><h1>Acompanhamento dos ACS · ${esc(equipeNome())}</h1>${esc([BASE.meta.unidade, BASE.meta.municipio].filter(Boolean).join(' · '))}</div><div style="text-align:right">Dados de ${fmt(ref)}</div></div>${root.querySelector('table.acomp').outerHTML}<div class="foot">Somente totais, sem dados pessoais. Cadastro atualizado em 12 meses · casas visitadas em 90 dias · visitas dos indicadores em dia · consulta em 12 meses. APS em Dia.</div></section>`;
+    $('#print-root').innerHTML = `<section class="plista"><div class="ph"><div><h1>Situação dos ACS · ${esc(equipeNome())}</h1>${esc([BASE.meta.unidade, BASE.meta.municipio].filter(Boolean).join(' · '))}</div><div style="text-align:right">Dados de ${fmt(ref)}</div></div>${root.querySelector('table.acomp').outerHTML}<div class="foot">Somente totais, sem dados pessoais. Cadastro atualizado em 12 meses · casas visitadas em 90 dias · visitas dos indicadores em dia · consulta em 12 meses. APS em Dia.</div></section>`;
     setTimeout(() => window.print(), 50);
   };
 }
@@ -3191,7 +3192,7 @@ function renderComo() {
       <li>O arquivo HTML não tem nenhum dado de paciente. Os dados só existem no navegador de quem carregou as planilhas.</li>
       <li>O <b>Painel</b> mostra números; nomes aparecem só nas listas de cadastros a corrigir (fechadas por padrão). <b>Alertas</b> mostram nome, micro área e idade (CPF/CNS só nos cadastros duplicados, para unificar).</li>
       <li><b>Relatórios</b>, <b>Busca Ativa</b> e <b>Busca domiciliar</b> são as telas de trabalho da equipe: mostram nome, CPF, endereço e telefone. No computador da recepção, as entregas e os pedidos aparecem sozinhos na ficha e no filtro "Recepção · entregas".</li>
-      <li>O <b>Painel</b> tem quatro partes: <b>Indicadores</b> (notas), <b>Territorialização</b> (pessoas por ACS, faixa de 650 a 750, e para qual ACS vai cada pessoa sem micro área, sem passar do limite), <b>Acompanhamento dos ACS</b> (cadastro atualizado, casas visitadas, visitas em dia, quem foi à UBS: só consulta conta; vacina e visita não) e <b>Cadastros</b> (o que corrigir no PEC).</li>
+      <li>O <b>Painel</b> tem quatro partes: <b>Indicadores</b> (notas), <b>Território</b> (pessoas por ACS, faixa de 650 a 750, e para qual ACS vai cada pessoa sem micro área, sem passar do limite), <b>Situação dos ACS</b> (cadastro atualizado, casas visitadas, visitas em dia, quem foi à UBS: só consulta conta; vacina e visita não) e <b>Cadastros</b> (o que corrigir no PEC).</li>
       <li><b>Situação da micro área</b> (Configurações): <b>Ativa</b> (tem ACS), <b>Da UBS</b> (a enfermagem usa só para completar o cadastro, sem ACS e sem visita) ou <b>Não existe</b> (digitada errado no PEC). Nos dois últimos casos as pessoas contam como <b>sem micro área</b> em todas as análises, e as listas mostram o código que está no PEC.</li>
       <li><b>Pasta da Secretaria</b> (opcional): a Secretaria guarda os relatórios de cada equipe numa pasta do Google Drive dela e manda um <b>link do município</b>. Em <i>Carregar planilhas</i>, cada equipe abre com a <b>senha de 6 dígitos</b> dela (a gerência pode abrir várias de uma vez). A pasta continua privada: quem entrega os arquivos é o código da própria Secretaria, só depois da senha certa; o processamento continua neste navegador.</li>
       <li>O <b>Modo reunião</b> reduz os nomes às iniciais e esconde CPF, endereço e telefone, para projetar na tela.</li>
@@ -3624,7 +3625,7 @@ $('#btnCfg').onclick = () => {
     <select data-mast="${esc(m)}" style="margin-top:4px" aria-label="Situação da ${esc(maLabel(m))}">${Object.entries(MA_ST).map(([k, t]) => `<option value="${k}" ${st === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
     ${n != null && n <= 5 && st === 'acs' ? '<div class="small" style="color:var(--warn-ink);margin-top:2px">Poucos cadastros: provável erro de digitação</div>' : ''}
     <label class="chk small" style="margin-top:4px;text-transform:none;letter-spacing:0"><input type="checkbox" data-rural="${esc(m)}" ${ehRural(m) ? 'checked' : ''} ${st !== 'acs' ? 'disabled' : ''}> Área rural</label></div>`; }).join('') || '<p class="small muted">Carregue o relatório de vínculo para listar as micro áreas.</p>'}</div>
-  <h3 class="mt">Carga dos ACS e da equipe</h3><p class="small muted" style="margin:4px 0 10px">Usado em Painel › <b>Territorialização</b>. Faixa por ACS em pessoas-equivalentes (pessoa prioritária conta mais). Área rural marcada acima tem faixa menor.</p>
+  <h3 class="mt">Carga dos ACS e da equipe</h3><p class="small muted" style="margin:4px 0 10px">Usado em Painel › <b>Território</b>. Faixa por ACS em pessoas-equivalentes (pessoa prioritária conta mais). Área rural marcada acima tem faixa menor.</p>
   <div class="cfggrid">
     <div class="fld"><label>Mínimo de pessoas por ACS</label><input type="number" id="cMin" min="100" max="2000" value="${cargaPar().min}"></div>
     <div class="fld"><label>Máximo de pessoas por ACS</label><input type="number" id="cMax" min="100" max="2000" value="${cargaPar().max}"><div class="small muted" style="margin-top:4px">PNAB 2017: até 750</div></div>
