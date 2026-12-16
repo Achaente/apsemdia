@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>APS em Dia</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='.35' y2='1'%3E%3Cstop offset='0' stop-color='%2338bdf8'/%3E%3Cstop offset='1' stop-color='%230284c7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='48' height='48' rx='12' fill='url(%23g)'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 23.3 23.5 8.9l6.6 5.8M36.6 20.1l3.7 3.5'/%3E%3Cpath d='M11.6 21.2V36.6a2.6 2.6 0 0 0 2.6 2.6h19.7a2.6 2.6 0 0 0 2.6-2.6V22.6'/%3E%3Cpath d='M28.2 17.4l3 3 6.6-7.3'/%3E%3Cpath d='M19.9 21.3h4.6v4h4v4.6h-4v4h-4.6v-4h-4v-4.6h4z' fill='%23fff' stroke-width='1.2'/%3E%3C/g%3E%3C/svg%3E">
 <meta name="description" content="Painel de acompanhamento, alertas e busca ativa de equipes de APS a partir das planilhas do e-SUS APS/PEC. Nenhum dado sai deste computador.">
 <style>
 :root{
@@ -68,12 +69,21 @@ a{color:var(--brand)}
 .wrap{max-width:1240px;margin:0 auto;padding:0 16px}
 /* ---------- topo ---------- */
 .top{background:var(--navy);color:#e2e8f0}
-.top .wrap{display:flex;align-items:center;gap:16px;padding-top:14px;padding-bottom:14px;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:12px;margin-right:auto;min-width:0}
-.logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#38bdf8,#0284c7);display:grid;place-items:center;flex:none}
-.brand h1{font-size:18px;margin:0;color:#fff;letter-spacing:-.01em}
-.brand p{margin:0;font-size:12.5px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.top-actions{display:flex;gap:8px;flex-wrap:wrap}
+/* faixa 1: marca + equipe */
+.top-head{display:flex;align-items:center;gap:12px 24px;padding-top:14px;padding-bottom:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;flex:none}
+.logo{width:44px;height:44px;border-radius:12px;background:linear-gradient(160deg,#38bdf8,#0284c7);display:grid;place-items:center;flex:none;overflow:hidden;box-shadow:0 4px 14px rgba(56,189,248,.25)}
+.logo svg{width:100%;height:100%;display:block}
+.brand h1{font-size:22px;line-height:1.1;margin:0;color:#fff;letter-spacing:-.02em;font-weight:800}
+.brand h1 span{color:#38bdf8}
+.brand-txt p{margin:2px 0 0;font-size:11.5px;color:#94a3b8;letter-spacing:.02em}
+.ctx{margin-left:auto;min-width:0;text-align:right;padding-left:20px;border-left:1px solid rgba(255,255,255,.1)}
+.ctx-eq{font-size:16px;font-weight:700;color:#fff;line-height:1.25;overflow-wrap:anywhere}
+.ctx p{margin:2px 0 0;font-size:12.5px;color:#94a3b8}
+/* faixa 2: barra de controles */
+.toolbar{background:rgba(255,255,255,.03);border-top:1px solid rgba(255,255,255,.07)}
+.top-actions{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;padding-top:9px;padding-bottom:9px}
+.tgroup{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
 .tbtn{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#e2e8f0;border-radius:10px;padding:7px 12px;cursor:pointer;font-size:13.5px;display:inline-flex;align-items:center;gap:6px}
 .tbtn:hover{background:rgba(255,255,255,.14)}
 .tbtn[aria-pressed="true"]{background:#38bdf8;color:#0f172a;border-color:#38bdf8}
@@ -200,7 +210,7 @@ details.acc>.body{padding:0 18px 18px}
 .kpis{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
 .fbar{grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr))!important}
 details.acc>.body{min-width:0}
-@media (max-width:640px){ .top .wrap{gap:10px} .tbtn{padding:6px 9px;font-size:12.5px} details.acc>summary{padding:12px} details.acc>.body{padding:0 12px 12px} .acard .meta,.acard li{overflow-wrap:anywhere} .ficha{padding:14px} .ficha .idg{grid-template-columns:1fr} .brand p{white-space:normal} }
+@media (max-width:640px){ .tbtn{padding:6px 9px;font-size:12.5px} details.acc>summary{padding:12px} details.acc>.body{padding:0 12px 12px} .acard .meta,.acard li{overflow-wrap:anywhere} .ficha{padding:14px} .ficha .idg{grid-template-columns:1fr} }
 main,section.view{min-width:0}
 .empty{padding:14px;color:var(--muted);font-size:14px}
 /* filtros */
@@ -430,9 +440,16 @@ body.modo-acs #selPerfil,body.modo-acs #selMA{display:none!important}
   .tabs .wrap{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-left:8px;padding-right:8px}
   .tabs .wrap::-webkit-scrollbar{display:none}
   .tab{flex:0 0 auto;padding:10px 9px;font-size:13.5px;gap:5px}
-  .top .wrap{padding-top:10px;padding-bottom:10px}
-  .top-actions{width:100%;gap:6px}
-  .top-actions .tsel{flex:1 1 120px;min-width:0;max-width:none;padding:6px 6px;font-size:12.5px}
+  .top-head{padding-top:12px;padding-bottom:10px;gap:10px}
+  .logo{width:38px;height:38px;border-radius:10px}
+  .brand h1{font-size:19px}
+  .ctx{margin-left:0;flex:1 1 100%;text-align:left;padding-left:0;border-left:0;border-top:1px solid rgba(255,255,255,.08);padding-top:8px}
+  .ctx-eq{font-size:14.5px}
+  .ctx p{font-size:12px}
+  .top-actions{gap:6px;padding-top:8px;padding-bottom:8px}
+  .tg-sel{flex:1 1 100%}
+  .tg-btn{flex:1 1 100%;justify-content:flex-end}
+  .tg-sel .tsel{flex:1 1 120px;min-width:0;max-width:none;padding:6px 6px;font-size:12.5px}
   .top-actions .tbtn{flex:0 0 auto}
   .hide-sm{display:none}
   .ficha{max-width:calc(100vw - 32px);overflow-x:auto} /* ficha da busca ativa não alarga a página; a tabela rola dentro dela */
@@ -541,22 +558,35 @@ a.btn{text-decoration:none;color:inherit}
 </head>
 <body>
 <header class="top">
-  <div class="wrap">
+  <!-- faixa 1: marca à esquerda, equipe aberta à direita -->
+  <div class="wrap top-head">
     <div class="brand">
-      <div class="logo" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div>
-      <div style="min-width:0">
-        <h1>APS em Dia · <span id="hdrEquipe">Equipe</span></h1>
-        <p id="hdrSub">Painel de acompanhamento e busca ativa · e-SUS APS / PEC</p>
+      <!-- LOGO (casa + cruz + check): o fundo em gradiente vem do CSS .logo; o mesmo desenho está no favicon do <head> -->
+      <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 23.3 23.5 8.9l6.6 5.8M36.6 20.1l3.7 3.5"/><path d="M11.6 21.2V36.6a2.6 2.6 0 0 0 2.6 2.6h19.7a2.6 2.6 0 0 0 2.6-2.6V22.6"/><path d="M28.2 17.4l3 3 6.6-7.3"/><path d="M19.9 21.3h4.6v4h4v4.6h-4v4h-4.6v-4h-4v-4.6h4z" fill="#fff" stroke-width="1.2"/></svg></div>
+      <div class="brand-txt">
+        <h1>APS <span>em Dia</span></h1>
+        <p>Atenção Primária · e-SUS APS / PEC</p>
       </div>
     </div>
-    <div class="top-actions">
-      <select class="tsel" id="selPerfil" title="Visualização: Geral mostra a equipe toda; ACS mostra só a micro área escolhida, em todas as abas"></select>
-      <select class="tsel" id="selMA" hidden title="Micro área do ACS: todas as abas passam a mostrar só esta micro área"></select>
-      <select class="tsel" id="selEquipe" hidden title="Escolha a equipe ou a comparação do município"></select>
-      <button class="tbtn" id="btnLoad" title="Carregar as planilhas exportadas do PEC">⤒<span class="hide-sm"> Carregar planilhas</span></button>
-      <button class="tbtn" id="btnMask" aria-pressed="false" title="Modo reunião: oculta os nomes (mostra só iniciais) para projetar" aria-label="Modo reunião">◐</button>
-      <button class="tbtn" id="btnCfg" title="Configurações: equipe, ACS por micro área e data de referência" aria-label="Configurações">⚙</button>
-      <button class="tbtn" id="btnTheme" title="Alternar tema claro/escuro">☾</button>
+    <div class="ctx">
+      <div class="ctx-eq" id="hdrEquipe">Equipe</div>
+      <p id="hdrSub">Painel de acompanhamento e busca ativa</p>
+    </div>
+  </div>
+  <!-- faixa 2: barra de controles (visualização, micro área, equipe e ações) -->
+  <div class="toolbar">
+    <div class="wrap top-actions">
+      <div class="tgroup tg-sel">
+        <select class="tsel" id="selPerfil" title="Visualização: Geral mostra a equipe toda; ACS mostra só a micro área escolhida, em todas as abas"></select>
+        <select class="tsel" id="selMA" hidden title="Micro área do ACS: todas as abas passam a mostrar só esta micro área"></select>
+        <select class="tsel" id="selEquipe" hidden title="Escolha a equipe ou a comparação do município"></select>
+      </div>
+      <div class="tgroup tg-btn">
+        <button class="tbtn" id="btnLoad" title="Carregar as planilhas exportadas do PEC">⤒<span class="hide-sm"> Carregar planilhas</span></button>
+        <button class="tbtn" id="btnMask" aria-pressed="false" title="Modo reunião: oculta os nomes (mostra só iniciais) para projetar" aria-label="Modo reunião">◐</button>
+        <button class="tbtn" id="btnCfg" title="Configurações: equipe, ACS por micro área e data de referência" aria-label="Configurações">⚙</button>
+        <button class="tbtn" id="btnTheme" title="Alternar tema claro/escuro">☾</button>
+      </div>
     </div>
   </div>
 </header>
