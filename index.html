@@ -420,10 +420,23 @@ html:has(#print-root .plista),html:has(#print-root .plista) body,#print-root:has
 .mapa .ft{font-size:6.5px;color:#333;margin-top:2px;display:flex;justify-content:space-between}
 /* ---- Recepção ---- */
 body.na-rec #emptyState,body.modo-acs #emptyState{display:none!important}
-.tab.perfil-off{display:none!important}
-body.perfil-mask #btnMask,body.perfil-mask #btnCfg{display:none!important}
-body.perfil-mask .top{box-shadow:inset 0 -3px 0 #f59e0b}
-body.modo-acs #selPerfil{display:none!important}
+/* ---- modo de visualização ACS: tudo recortado para a micro área escolhida ---- */
+body.vis-acs .top{box-shadow:inset 0 -3px 0 #38bdf8}
+body.vis-acs #tabMun{display:none!important}
+#selMA.pede{border-color:#f59e0b;box-shadow:0 0 0 2px rgba(245,158,11,.35)}
+body.modo-acs #selPerfil,body.modo-acs #selMA{display:none!important}
+/* celular: abas numa linha só (arrasta para o lado) e topo mais compacto */
+@media (max-width:640px){
+  .tabs .wrap{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-left:8px;padding-right:8px}
+  .tabs .wrap::-webkit-scrollbar{display:none}
+  .tab{flex:0 0 auto;padding:10px 9px;font-size:13.5px;gap:5px}
+  .top .wrap{padding-top:10px;padding-bottom:10px}
+  .top-actions{width:100%;gap:6px}
+  .top-actions .tsel{flex:1 1 120px;min-width:0;max-width:none;padding:6px 6px;font-size:12.5px}
+  .top-actions .tbtn{flex:0 0 auto}
+  .hide-sm{display:none}
+  .ficha{max-width:calc(100vw - 32px);overflow-x:auto} /* ficha da busca ativa não alarga a página; a tabela rola dentro dela */
+}
 body.modo-acs .tab:not([data-v="bolsa"]):not([data-v="como"]),body.modo-acs #btnMask,body.modo-acs #btnCfg{display:none!important}
 .seg{display:inline-flex;border:1px solid var(--line-2);border-radius:10px;overflow:hidden;background:var(--surface)}
 .seg button{border:0;background:transparent;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer;color:var(--ink-2);display:inline-flex;gap:6px;align-items:center}
@@ -537,9 +550,10 @@ a.btn{text-decoration:none;color:inherit}
       </div>
     </div>
     <div class="top-actions">
-      <select class="tsel" id="selPerfil" title="Perfil de uso: mostra as abas de cada função; os perfis de apresentação escondem os dados pessoais"></select>
+      <select class="tsel" id="selPerfil" title="Visualização: Geral mostra a equipe toda; ACS mostra só a micro área escolhida, em todas as abas"></select>
+      <select class="tsel" id="selMA" hidden title="Micro área do ACS: todas as abas passam a mostrar só esta micro área"></select>
       <select class="tsel" id="selEquipe" hidden title="Escolha a equipe ou a comparação do município"></select>
-      <button class="tbtn" id="btnLoad" title="Carregar as planilhas exportadas do PEC">⤒ Carregar planilhas</button>
+      <button class="tbtn" id="btnLoad" title="Carregar as planilhas exportadas do PEC">⤒<span class="hide-sm"> Carregar planilhas</span></button>
       <button class="tbtn" id="btnMask" aria-pressed="false" title="Modo reunião: oculta os nomes (mostra só iniciais) para projetar" aria-label="Modo reunião">◐</button>
       <button class="tbtn" id="btnCfg" title="Configurações: equipe, ACS por micro área e data de referência" aria-label="Configurações">⚙</button>
       <button class="tbtn" id="btnTheme" title="Alternar tema claro/escuro">☾</button>
@@ -1050,6 +1064,8 @@ function usarCfg(team) {
 function saveCfg() { CFG_ALL[CFG_TEAM] = CFG; try { localStorage.setItem(CFG_KEY, JSON.stringify(CFG_ALL)); } catch (e) { } }
 // nome da equipe sempre como vem no cabeçalho do relatório do PEC (ex.: "ESF BOM SUCESSO 407")
 const equipeNome = () => (BASE && BASE.meta.equipe) || (CUR && TEAMS[CUR] && TEAMS[CUR].nome) || 'Equipe';
+// nome para mostrar na tela e nas impressões: no modo ACS acrescenta a micro área (equipeNome() continua sendo a identidade da equipe)
+const escopoNome = () => equipeNome() + (BASE && BASE.acsMA ? ' · ' + maLabel(BASE.acsMA) + (acsDe(BASE.acsMA) ? ' (' + acsDe(BASE.acsMA) + ')' : '') : '');
 
 /* =====================================================================
    1) INGESTÃO
@@ -1753,18 +1769,20 @@ function indicadoresBucal(B) {
 /* ---------- inconsistências cadastrais ---------- */
 function gruposDuplicados(B) {
   const m = new Map(); const add = (k, p) => { if (!m.has(k)) m.set(k, []); m.get(k).push(p); };
-  B.pessoas.filter(p => p.vinc).forEach(p => { if (p.nasc) add('n|' + p.nomeN + '|' + fmt(p.nasc), p); if (p.cpf) add('c|' + p.cpf, p); if (p.cns) add('s|' + p.cns, p); });
+  // procura na equipe toda; no modo ACS ficam só os grupos com alguém da micro área dele
+  (B.todas || B.pessoas).filter(p => p.vinc).forEach(p => { if (p.nasc) add('n|' + p.nomeN + '|' + fmt(p.nasc), p); if (p.cpf) add('c|' + p.cpf, p); if (p.cns) add('s|' + p.cns, p); });
   const vistos = new Set(), out = [];
   for (const [k, l] of m) {
     if (l.length < 2) continue; const sig = l.map(p => p.id).sort().join(','); if (vistos.has(sig)) continue; vistos.add(sig);
     out.push({ motivo: k[0] === 'n' ? 'mesmo nome e data de nascimento' : k[0] === 'c' ? 'mesmo CPF' : 'mesmo CNS', pessoas: l });
   }
-  return out;
+  return B.acsMA ? out.filter(gp => gp.pessoas.some(p => p.ma === B.acsMA)) : out;
 }
 function inconsistencias(B) {
   const ref = B.ref, P = B.pessoas, V = P.filter(p => p.vinc);
   const maCount = {}; V.forEach(p => maCount[p.ma] = (maCount[p.ma] || 0) + 1);
-  const maRaras = Object.keys(maCount).filter(m => m !== 'NI' && m !== 'FA' && maCount[m] <= 5).sort();
+  const maTot = {}; (B.todas || P).forEach(p => { if (p.vinc) maTot[p.ma] = (maTot[p.ma] || 0) + 1; }); // micro área rara: olha a equipe toda
+  const maRaras = Object.keys(maTot).filter(m => m !== 'NI' && m !== 'FA' && maTot[m] <= 5).sort();
   const dups = gruposDuplicados(B);
   return [
     { id: 'ma', n: V.filter(p => maRaras.includes(p.ma)).length, t: 'Cadastros com micro área possivelmente equivocada' + (maRaras.length ? ` (${maRaras.map(m => 'MA ' + m).join(', ').replace(/, (?=[^,]*$)/, ' e ')})` : ''), d: 'Micro área com 5 cadastros ou menos costuma ser erro de digitação do código. Conferir o endereço e corrigir no cadastro individual/domiciliar.', lista: V.filter(p => maRaras.includes(p.ma)) },
@@ -1805,11 +1823,11 @@ function render() {
   const has = !!BASE;
   $('#emptyState').style.display = has ? 'none' : '';
   $$('section.view').forEach(s => s.style.visibility = has ? '' : 'hidden');
-  aplicarModoAcs(); recRender(true);
+  aplicarModoAcs(); renderVis(); recRender(true);
   if (!has) { $$('section.view:not(#v-recepcao)').forEach(s => s.innerHTML = ''); renderComo(); $('#v-como').style.visibility = ''; $('#v-recepcao').style.visibility = ''; if (recOn()) renderBolsa(); if (Object.values(TEAMS).filter(t => t.resumo).length >= 2) { renderMunicipio(); $('#v-municipio').style.visibility = ''; } $('#hdrEquipe').textContent = CUR && TEAMS[CUR] ? TEAMS[CUR].nome : 'Equipe'; $('#hdrSub').textContent = CUR && TEAMS[CUR] ? 'aguardando os relatórios desta equipe' : 'Painel de acompanhamento e busca ativa · e-SUS APS / PEC'; $('#alertBadge').hidden = true; return; }
-  $('#hdrEquipe').textContent = equipeNome();
+  $('#hdrEquipe').textContent = escopoNome();
   $('#hdrSub').textContent = [BASE.meta.unidade || 'Unidade de Saúde', BASE.meta.municipio, 'dados de ' + fmt(BASE.ref)].filter(Boolean).join(' · ');
-  document.title = 'APS em Dia · ' + equipeNome();
+  document.title = 'APS em Dia · ' + escopoNome();
   renderPainel(); renderAlertas(); renderFiltros(); renderBusca(); renderDomic(); renderBolsa(); renderEvol(); renderMunicipio(); renderComo();
 }
 
@@ -1825,7 +1843,8 @@ function renderPainel() {
   const semMA = mas.NI ? mas.NI.n : 0;
   const R = regulador(B); const inc = inconsistencias(B); const SB = indicadoresBucal(B);
   const maxN = Math.max(750, ...Object.values(mas).map(m => m.n)) * 1.05;
-  const pnab = V.length >= 2000 && V.length <= 3500 ? 'ok' : V.length > 3500 ? 'atrasado' : 'alerta';
+  const X = B.acsMA; // modo ACS: os números abaixo são só da micro área dele
+  const pnab = X ? (V.length <= 750 ? 'ok' : 'atrasado') : V.length >= 2000 && V.length <= 3500 ? 'ok' : V.length > 3500 ? 'atrasado' : 'alerta';
   const p2 = v => v.toFixed(1).replace('.', ',');
   const prof = [CFG.enfermeira && '<span style="white-space:nowrap">Enfermagem: <b>' + esc(CFG.enfermeira) + '</b></span>', CFG.medico && '<span style="white-space:nowrap">Medicina: <b>' + esc(CFG.medico) + '</b></span>', CFG.recepcionista && '<span style="white-space:nowrap">Recepção: <b>' + esc(CFG.recepcionista) + '</b></span>'].filter(Boolean);
   const nInc = inc.filter(x => x.id !== 'teste' && x.n).length;
@@ -1834,11 +1853,12 @@ function renderPainel() {
 
   painelShell(); renderTerritorio(); renderAcomp(); renderCadastros();
   $('#pn-ind').innerHTML = (B.avisos && B.avisos.length ? `<div class="lgpd" style="margin-bottom:16px;border-color:var(--bad);background:var(--bad-bg)"><span style="font-size:22px">⚠</span><div><b>Confira os relatórios desta equipe antes de usar os números:</b><ul style="margin:6px 0 0;padding-left:18px">${B.avisos.map(a => `<li>${a}</li>`).join('')}</ul></div></div>` : '') + `
-  <div class="sec-title"><h2>Indicadores · ${esc(equipeNome())}</h2><span class="chip">📅 Dados de ${fmt(ref)}</span></div>
+  <div class="sec-title"><h2>Indicadores · ${esc(escopoNome())}</h2><span class="chip">📅 Dados de ${fmt(ref)}</span></div>
+  ${X ? `<p class="small muted" style="margin:-4px 0 10px">Visualização ACS: todos os números desta página são só da <b>${esc(maLabel(X))}</b>. Para ver a equipe toda, troque para <b>Geral</b> no topo.</p>` : ''}
   <p class="lead" style="margin-bottom:12px;max-width:none">${esc([B.meta.unidade, B.meta.municipio].filter(Boolean).join(' · '))}${prof.length ? ' · ' + prof.join(' · ') : ' · <a href="#" data-cfg>informe enfermeira(o), médica(o) e ACS em Configurações</a>'}</p>
 
   <div class="kpis">
-    <div class="card kpi mini" data-tip="Referência PNAB: 2.000 a 3.500 pessoas por equipe"><div class="lbl">Pessoas vinculadas</div><div class="val">${nf(V.length)}</div><div class="sub">${stTag(pnab, pnab === 'ok' ? 'PNAB adequado' : pnab === 'alerta' ? 'abaixo de 2.000' : 'acima de 3.500')}</div></div>
+    <div class="card kpi mini" data-tip="${X ? 'Referência federal: até 750 pessoas por ACS' : 'Referência PNAB: 2.000 a 3.500 pessoas por equipe'}"><div class="lbl">Pessoas vinculadas</div><div class="val">${nf(V.length)}</div><div class="sub">${stTag(pnab, X ? (pnab === 'ok' ? 'até 750 por ACS' : 'acima de 750') : pnab === 'ok' ? 'PNAB adequado' : pnab === 'alerta' ? 'abaixo de 2.000' : 'acima de 3.500')}</div></div>
     <div class="card kpi mini"><div class="lbl">Atendidas em 12 meses</div><div class="val">${pct(at12, V.length)}%</div><div class="sub">${nf(at12)} pessoas</div></div>
     <div class="card kpi mini" data-tip="Pessoas vinculadas sem nenhum atendimento nos últimos 36 meses"><div class="lbl">Nunca atendidas</div><div class="val">${nf(V.length - at36)}</div><div class="sub">${pct(V.length - at36, V.length)}% das vinculadas · em 36 meses</div></div>
     <div class="card kpi mini"><div class="lbl">Domicílios</div><div class="val">${nf(domTotal)}</div><div class="sub">${maValidas.length} micro áreas · média ${nf(media)} pessoas</div></div>
@@ -1906,7 +1926,7 @@ function renderPainel() {
       </tbody></table></div>
     <div class="card pad"><h3>Parâmetros da equipe</h3>
       <div style="display:grid;gap:10px;margin-top:10px">
-      <div class="param">${stTag(pnab, pnab === 'ok' ? 'Adequado' : pnab === 'alerta' ? 'Abaixo' : 'Acima')}<div><b>${nf(V.length)}</b> vinculadas · PNAB: 2.000 a 3.500 por equipe</div></div>
+      <div class="param">${stTag(pnab, pnab === 'ok' ? 'Adequado' : pnab === 'alerta' ? 'Abaixo' : 'Acima')}<div><b>${nf(V.length)}</b> vinculadas · ${X ? 'referência: até 750 por ACS' : 'PNAB: 2.000 a 3.500 por equipe'}</div></div>
       <div class="param">${stTag(media <= 750 ? 'ok' : 'atrasado', media <= 750 ? 'Adequado' : 'Acima')}<div>Média de <b>${nf(media)}</b> pessoas por micro área · PNAB: até 750 por ACS</div></div>
       <div class="param">${stTag(pct(semMA, V.length) <= 5 ? 'ok' : 'atrasado', pct(semMA, V.length) + '%')}<div>dos cadastros <b>sem micro área</b> (meta: até 5%)</div></div>
       <div class="param">${stTag(pct(at12, V.length) >= 50 ? 'ok' : 'alerta', pct(at12, V.length) + '%')}<div>das vinculadas atendidas nos <b>últimos 12 meses</b></div></div>
@@ -2118,7 +2138,7 @@ function filtroResumo() {
 function listaHTML(res) {
   const rows = res.map((x, k) => { const p = x.p; const pend = {}; x.a.forEach(i => (pend[i.cond] = pend[i.cond] || []).push((i.status === 'alerta' ? '!' : '') + nomeCurto(i.nome)));
     return `<tr><td><b>${esc(p.nome)}</b><div class="sub">${esc(docFmt(p))}</div></td><td>${esc(endCurto(p.endereco) || '—')}</td><td>${esc(telFmt(p))}</td><td><b>${esc(maShow(p))}</b><div class="sub">${esc(acsDe(p.ma) || '—')}</div></td><td>${(x.rec || []).map(o => '<b>' + esc(recTxt(o, true)) + '</b>; ').join('')}${Object.entries(pend).map(([c, l]) => `<b>${esc(REGRAS[c].curto)}:</b> ${esc(l.join(', '))}`).join('; ')}</td><td>☐</td></tr>`; }).join('');
-  return `<section class="plista"><div class="ph"><div><h1>Lista de busca ativa · ${esc(equipeNome())}</h1>${esc([BASE.meta.unidade, BASE.meta.municipio].filter(Boolean).join(' · '))}</div><div style="text-align:right">Dados de ${fmt(BASE.ref)} · ${nf(res.length)} pessoa(s)<br>Filtro: ${esc(filtroResumo())}</div></div>
+  return `<section class="plista"><div class="ph"><div><h1>Lista de busca ativa · ${esc(escopoNome())}</h1>${esc([BASE.meta.unidade, BASE.meta.municipio].filter(Boolean).join(' · '))}</div><div style="text-align:right">Dados de ${fmt(BASE.ref)} · ${nf(res.length)} pessoa(s)<br>Filtro: ${esc(filtroResumo())}</div></div>
   <table><thead><tr><th>Nome · CPF / CNS</th><th>Endereço</th><th>Telefone</th><th>Micro área · ACS</th><th>Pendências (! = em alerta)</th><th>Feito</th></tr></thead><tbody>${rows}</tbody></table>
   <div class="foot">Documento com dados pessoais e de saúde (LGPD — Lei 13.709/2018). Uso exclusivo da equipe; não deixar exposto e descartar de forma segura. · APS em Dia</div></section>`;
 }
@@ -2285,7 +2305,7 @@ function listaCasasHTML(res) {
       <td><b>${esc(m.p.nome)}</b><div class="sub">${esc(docFmt(m.p))} · ${esc(idadeTxt(m.p.nasc, BASE.ref))}</div></td><td>${esc(telFmt(m.p))}</td><td>${m.its.length ? pendTxt(m.its) : '<span class="sub">sem pendência</span>'}</td><td>${fmt(m.p.ultVis)}</td><td>☐</td></tr>`).join('');
   }).join('');
   const filtro = [T.ma !== 'todas' ? maLabel(T.ma) : '', T.acs !== 'todos' ? 'ACS ' + T.acs : '', T.end ? 'endereço "' + T.end + '"' : '', T.nome ? 'morador "' + T.nome + '"' : '', { pendente: 'casas com pendência', atrasado: 'casas com algo atrasado', todas: 'todas as casas' }[T.sit]].filter(Boolean).join(' · ');
-  return `<section class="plista"><div class="ph"><div><h1>Lista de busca domiciliar · ${esc(equipeNome())}</h1>${esc([BASE.meta.unidade, BASE.meta.municipio].filter(Boolean).join(' · '))}</div><div style="text-align:right">Dados de ${fmt(BASE.ref)} · ${nf(res.length)} casa(s) · ${nf(nMor)} morador(es)<br>Filtro: ${esc(filtro)}</div></div>
+  return `<section class="plista"><div class="ph"><div><h1>Lista de busca domiciliar · ${esc(escopoNome())}</h1>${esc([BASE.meta.unidade, BASE.meta.municipio].filter(Boolean).join(' · '))}</div><div style="text-align:right">Dados de ${fmt(BASE.ref)} · ${nf(res.length)} casa(s) · ${nf(nMor)} morador(es)<br>Filtro: ${esc(filtro)}</div></div>
   <table class="lcasas"><thead><tr><th>Domicílio · micro área · ACS</th><th>Morador · CPF / CNS</th><th>Telefone</th><th>Pendências (! = em alerta)</th><th>Última visita</th><th>Feito</th></tr></thead><tbody>${rows}</tbody></table>
   <div class="foot">Documento com dados pessoais e de saúde (LGPD — Lei 13.709/2018). Uso exclusivo da equipe; não deixar exposto e descartar de forma segura. · APS em Dia</div></section>`;
 }
@@ -2312,7 +2332,7 @@ function renderDomic() {
     if (el.type === 'search') { clearTimeout(renderDomic._t); renderDomic._t = setTimeout(fn, 250); } else fn();
   }));
   const mb = $('#moreDom'); if (mb) mb.onclick = () => { LIM_DOM += 20; renderDomic(); };
-  const cab = n => `<div class="phdr"><b>Busca domiciliar · ${esc(equipeNome())}</b><span>${esc(BASE.meta.unidade || '')} · dados de ${fmt(BASE.ref)} · ${n} casa(s)</span></div>`;
+  const cab = n => `<div class="phdr"><b>Busca domiciliar · ${esc(escopoNome())}</b><span>${esc(BASE.meta.unidade || '')} · dados de ${fmt(BASE.ref)} · ${n} casa(s)</span></div>`;
   const imp = l => { const m = MASK; MASK = false; $('#print-root').innerHTML = cab(l.length) + l.map(casaHTML).join('') + '<p style="font-size:8px;color:#555">Documento com dados pessoais e de saúde (LGPD). Uso exclusivo da equipe.</p>'; MASK = m; setTimeout(() => window.print(), 50); };
   $('#printListaCasas').onclick = () => { const m = MASK; MASK = false; $('#print-root').innerHTML = listaCasasHTML(res); MASK = m; setTimeout(() => window.print(), 50); };
   $('#printCasas').onclick = () => { const l = res.slice(0, 300); if (l.length > 60 && !confirm(`Imprimir ${l.length} casas?`)) return; imp(l); };
@@ -2339,12 +2359,14 @@ const quadraDona = (mq, e) => { const q = quadraDe(e); if (!q) return null; cons
 
 /* ---------- CADASTROS: duplicados, erros, desatualizados e endereço que é de um ACS mas não está com ele ---------- */
 function analiseCadastros() {
-  const B = BASE, ref = B.ref, V = B.pessoas.filter(p => p.vinc);
-  const cnt = {}; V.forEach(p => cnt[p.ma] = (cnt[p.ma] || 0) + 1);
+  const B = BASE, ref = B.ref, V = B.pessoas.filter(p => p.vinc), X = B.acsMA;
+  // "de quem é a quadra" precisa da equipe toda, mesmo no modo ACS
+  const VT = (B.todas || B.pessoas).filter(p => p.vinc);
+  const cnt = {}; VT.forEach(p => cnt[p.ma] = (cnt[p.ma] || 0) + 1);
   const valida = new Set(Object.keys(cnt).filter(m => m !== 'NI' && m !== 'FA' && cnt[m] > 5));
-  const mq = mapaQuadras(V, valida);
+  const mq = mapaQuadras(VT, valida);
   const porMA = new Map(); // MA sugerida → { quadras: Map(txt → {sem, outra}), itens: [] }
-  for (const p of V) {
+  for (const p of VT) {
     const x = quadraDona(mq, p.endereco); if (!x || p.ma === x.top) continue;
     let tipo = null;
     if (p.ma === 'NI') tipo = 'sem';
@@ -2353,6 +2375,14 @@ function analiseCadastros() {
     if (!porMA.has(x.top)) porMA.set(x.top, { quadras: new Map(), itens: [] });
     const g = porMA.get(x.top); const k = x.q.txt; if (!g.quadras.has(k)) g.quadras.set(k, { sem: 0, outra: 0, de: x.topN }); g.quadras.get(k)[tipo]++;
     g.itens.push({ p, tipo, quadra: k });
+  }
+  // modo ACS: fica o cartão da micro área dele (endereços dele cadastrados fora) e, nos outros cartões,
+  // só os cadastros que estão com ele mas parecem ser de outro ACS
+  if (X) for (const [m, g] of [...porMA]) {
+    if (m === X) continue;
+    const its = g.itens.filter(i => i.p.ma === X); if (!its.length) { porMA.delete(m); continue; }
+    const qs = new Map(); its.forEach(i => { if (!qs.has(i.quadra)) qs.set(i.quadra, { sem: 0, outra: 0, de: g.quadras.get(i.quadra).de }); qs.get(i.quadra)[i.tipo]++; });
+    porMA.set(m, { quadras: qs, itens: its });
   }
   const d12 = addMonths(ref, -12), d24 = addMonths(ref, -24);
   const desat = new Map();
@@ -2424,7 +2454,7 @@ const cadLinha = (p, extra = '', obs = '') => `<tr${extra}><td><b>${esc(p.nome)}
 const cadThead = (primeira = '') => `<thead><tr>${primeira}<th>Nome · CPF/CNS</th><th>Endereço</th><th>Telefone</th><th>Micro área</th><th>Atualizado</th><th>Feito</th></tr></thead>`;
 function cadPrint(titulo, sub, corpo) {
   const m = MASK; MASK = false;
-  $('#print-root').innerHTML = `<section class="plista"><div class="ph"><div><h1>${esc(titulo)}</h1>${esc(equipeNome())} · ${esc(BASE.meta.unidade || '')}</div><div style="text-align:right">Dados de ${fmt(BASE.ref)}<br>${sub}</div></div>
+  $('#print-root').innerHTML = `<section class="plista"><div class="ph"><div><h1>${esc(titulo)}</h1>${esc(escopoNome())} · ${esc(BASE.meta.unidade || '')}</div><div style="text-align:right">Dados de ${fmt(BASE.ref)}<br>${sub}</div></div>
     ${corpo(m)}
     <div class="foot">Documento com dados pessoais e de saúde (LGPD — Lei 13.709/2018). Uso exclusivo da equipe; descartar de forma segura. · APS em Dia</div></section>`;
   MASK = m; setTimeout(() => window.print(), 50);
@@ -2514,7 +2544,8 @@ const ruaNome = e => { const s = ruaTxt(e); if (!nkey(s)) return '(cadastro sem 
 const consultasAno = (p, ref) => ((p.conds.has || p.conds.dm) ? 2 : 0) + (p.conds.gestante ? 7 : 0) + (p.conds.puerpera ? 1 : 0) + (p.nasc && diffDays(ref, p.nasc) < 730 ? 4.5 : 0) + (anos(p.nasc, ref) >= 60 && !p.conds.has && !p.conds.dm ? 1 : 0);
 const faixaDe = (p, ref) => { const a = anos(p.nasc, ref); return a == null ? -1 : FAIXAS_ID.findIndex(f => a >= f[2] && a <= f[3]); };
 function analiseTerritorio() {
-  const B = BASE, ref = B.ref, P = cargaPar();
+  // sempre com a equipe toda (a distribuição dos sem micro área depende de todas as micro áreas); o modo ACS só recorta a tela
+  const B = Object.assign({}, BASE, { pessoas: BASE.todas || BASE.pessoas, doms: BASE.domsTodos || BASE.doms }), ref = B.ref, P = cargaPar();
   const V = B.pessoas.filter(p => p.vinc);
   const peso = p => 1 + (prioritaria(p, ref) ? P.peso : 0);
   const porMA = new Map(); const semMA = [], fora = [];
@@ -2565,14 +2596,16 @@ const ruasTxt = (arr, max = 6) => arr.slice(0, max).map(([r, n]) => `${esc(r)} <
 function listaTerritorio(titulo, itens) {
   const m = MASK; MASK = false;
   const rows = itens.slice().sort((a, b) => (a.rua || '').localeCompare(b.rua || '') || a.p.dom.localeCompare(b.p.dom)).map(x => `<tr><td><b>${esc(x.p.nome)}</b><div class="sub">${esc(docFmt(x.p))} · nasc. ${fmt(x.p.nasc)}</div></td><td>${esc(endCurto(x.p.endereco) || '—')}</td><td>${esc(telFmt(x.p))}</td><td>${esc([x.obs, x.p.maObs && !String(x.obs || '').includes('no PEC') ? maPecTxt(x.p) : ''].filter(Boolean).join(' · '))}</td><td>☐</td></tr>`).join('');
-  $('#print-root').innerHTML = `<section class="plista"><div class="ph"><div><h1>${esc(titulo)}</h1>${esc(equipeNome())} · ${esc(BASE.meta.unidade || '')}</div><div style="text-align:right">Dados de ${fmt(BASE.ref)} · ${nf(itens.length)} pessoa(s)<br>Conferir no território e corrigir a micro área no cadastro do PEC</div></div>
+  $('#print-root').innerHTML = `<section class="plista"><div class="ph"><div><h1>${esc(titulo)}</h1>${esc(escopoNome())} · ${esc(BASE.meta.unidade || '')}</div><div style="text-align:right">Dados de ${fmt(BASE.ref)} · ${nf(itens.length)} pessoa(s)<br>Conferir no território e corrigir a micro área no cadastro do PEC</div></div>
     <table><thead><tr><th>Nome · CPF/CNS</th><th>Endereço</th><th>Telefone</th><th>Observação</th><th>Feito</th></tr></thead><tbody>${rows}</tbody></table>
     <div class="foot">Documento com dados pessoais e de saúde (LGPD — Lei 13.709/2018). Uso exclusivo da equipe; descartar de forma segura. · APS em Dia</div></section>`;
   MASK = m; setTimeout(() => window.print(), 50);
 }
 function renderTerritorio() {
   const root = $('#pn-ter'); if (!root || !BASE) return;
-  const A = analiseTerritorio(), P = A.P;
+  const A = analiseTerritorio(), P = A.P, X = BASE.acsMA;
+  // modo ACS: só a linha e o cartão da micro área dele (a conta acima continua sendo da equipe toda)
+  if (X) { A.linhas = A.linhas.filter(l => l.m === X); A.cheia = A.cheia.filter(c => c.m === X); A.semRef = []; }
   const f0 = v => Math.round(v).toLocaleString('pt-BR');
   const SIT = { abaixo: ['Cabe mais', 'Suficiente'], ok: ['Na faixa', 'Bom'], acima: ['Acima do limite', 'Regular'] };
   const sitTag = s => `<span class="cls ${SIT[s][1]}">${SIT[s][0]}</span>`;
@@ -2590,10 +2623,27 @@ function renderTerritorio() {
   else if (A.media < P.min) rec.push(`Com todos distribuídos, a média fica em <b>${f0(A.media)}</b> por ACS (abaixo de ${f0(P.min)}): <b>não faltam ACS</b>; falta equilibrar as áreas. ${baixo.length ? baixo.map(l => `${maLabel(l.m)} (${f0(l.depois)})`).join(', ') + ' podem crescer recebendo ruas vizinhas.' : ''}`);
   else if (baixo.length) rec.push(`${baixo.map(l => `${maLabel(l.m)} (${f0(l.depois)})`).join(', ')} ficam abaixo de ${f0(P.min)}: podem receber ruas vizinhas.`);
   if (!rec.length) rec.push('Todas as micro áreas estão dentro da faixa e não há pessoas sem micro área.');
+  const LX = X && A.linhas[0];
+  if (X) { // modo ACS: o que interessa à micro área dele
+    rec.length = 0;
+    if (!LX) rec.push(`${esc(maLabel(X))} não tem cadastros suficientes para a análise.`);
+    else {
+      rec.push(`Hoje a ${esc(maLabel(X))} tem <b>${nf(LX.g.n)}</b> pessoas em <b>${nf(LX.g.doms.size)}</b> casas (carga ${f0(LX.pond)}; faixa ${f0(LX.lo)} a ${f0(LX.hi)}): ${LX.sit === 'acima' ? '<b>acima do limite</b>. A equipe decide se passa ruas da borda para um ACS vizinho.' : LX.sit === 'ok' ? 'dentro da faixa.' : 'ainda cabe mais gente.'}`);
+      if (LX.rec.length) rec.push(`<b>${nf(LX.rec.length)}</b> pessoas sem micro área moram na sua casa, quadra ou rua e podem passar para você. Imprima a lista abaixo, confira na visita e corrija a micro área no cadastro do PEC.`);
+      if (A.cheia.length) rec.push(`<b>${nf(A.cheia.length)}</b> pessoas sem micro área moram no seu território, mas a micro área já está no limite: leve para a reunião de equipe.`);
+      if (!LX.rec.length && !A.cheia.length) rec.push('Nenhuma pessoa sem micro área aponta para o seu território.');
+    }
+  }
   const cheiaR = agrupaRuas(A.cheia), semR = agrupaRuas(A.semRef);
   root.innerHTML = `<div class="sec-title"><h2>Territorialização</h2><span class="chip">${fmt(A.ref)}</span><span class="sp"></span><button class="btn sm" data-cfg>⚙ Faixa por ACS e áreas rurais</button><button class="btn sm" id="printTer">🖨 Imprimir resumo</button></div>
   <p class="lead">Quantas pessoas cada ACS acompanha e <b>para qual ACS vai cada pessoa sem micro área</b>. A sugestão nunca passa do limite da micro área.</p>
-  <div class="kpis">
+  ${LX ? `<div class="kpis">
+    <div class="card kpi mini"><div class="lbl">Pessoas na ${esc(maLabel(X))}</div><div class="val">${nf(LX.g.n)}</div><div class="sub">${nf(LX.g.doms.size)} casas · ${nf(LX.g.prio)} prioritárias</div></div>
+    <div class="card kpi mini"><div class="lbl">Carga hoje</div><div class="val" style="color:${LX.sit === 'acima' ? 'var(--bad-ink)' : LX.sit === 'ok' ? 'var(--ok-ink)' : 'var(--warn-ink)'}">${f0(LX.pond)}</div><div class="sub">faixa ${f0(LX.lo)}–${f0(LX.hi)}${LX.rural ? ' (rural)' : ''}</div></div>
+    <div class="card kpi mini"><div class="lbl">Podem passar para você</div><div class="val">${nf(LX.rec.length)}</div><div class="sub">sem micro área, na sua casa, quadra ou rua</div></div>
+    <div class="card kpi mini"><div class="lbl">Depois</div><div class="val">${f0(LX.depois)}</div><div class="sub">${sitTag(LX.sitD)}</div></div>
+  </div>` : ''}
+  <div class="kpis" ${X ? 'hidden' : ''}>
     <div class="card kpi mini"><div class="lbl">Vinculados</div><div class="val">${nf(A.V.length)}</div><div class="sub">${nf(A.linhas.length)} micro áreas com ACS</div></div>
     <div class="card kpi mini"><div class="lbl">Sem micro área</div><div class="val" style="color:var(--bad-ink)">${nf(A.semMA.length)}</div><div class="sub">${pct(A.semMA.length, A.V.length)}% · meta até 5% · fora da área: ${nf(A.fora.length)}${maSemAcsTxt()}</div></div>
     <div class="card kpi mini"><div class="lbl">Média por ACS</div><div class="val" style="color:${A.media < P.min ? 'var(--warn-ink)' : A.media > P.max ? 'var(--bad-ink)' : 'var(--ok-ink)'}">${f0(A.media)}</div><div class="sub">com todos distribuídos · faixa ${f0(P.min)}–${f0(P.max)}</div></div>
@@ -2609,7 +2659,7 @@ function renderTerritorio() {
       <td class="n">${nf(l.g.n)}</td><td class="n">${nf(l.g.doms.size)}</td><td class="n"><b>${f0(l.pond)}</b><div class="small muted">${sitTag(l.sit)}</div></td><td>${barra(l)}</td>
       <td class="n">${l.rec.length ? '+' + nf(l.rec.length) : '—'}</td><td>${sitTag(l.sitD)} <span class="small muted">${f0(l.depois)}</span></td></tr>`).join('')}</tbody></table></div>
 
-  <h3 class="mt">Para onde vão as ${nf(A.semMA.length)} pessoas sem micro área</h3>
+  <h3 class="mt">${X ? 'Pessoas sem micro área que podem passar para você' : `Para onde vão as ${nf(A.semMA.length)} pessoas sem micro área`}</h3>
   <p class="small muted" style="margin:4px 0 10px">Leia assim: cada cartão é um ACS e as ruas que ele passa a cobrir. "Pela casa" = alguém da mesma casa já é dessa micro área (só faltou corrigir o cadastro). "Pela quadra" = a maioria dos moradores daquela quadra e bairro é dessa micro área. "Pela rua" = a maioria da rua é dessa micro área. Imprima a lista, o ACS confere na visita e corrige a micro área no cadastro do PEC.</p>
   <div class="tcards">${A.linhas.filter(l => l.rec.length).sort((a, b) => b.rec.length - a.rec.length).map(l => { const casa = l.rec.filter(x => x.como === 'casa').length, quad = l.rec.filter(x => x.como === 'quadra').length;
     return `<div class="card pad tcard"><div class="row"><h3>${esc(maLabel(l.m))}${acsDe(l.m) ? ' · ' + esc(acsDe(l.m)) : ''}</h3><span class="sp"></span><span class="chip">+${nf(l.rec.length)} pessoas</span></div>
@@ -3042,7 +3092,7 @@ function renderEvol() {
   html += `<h2 class="mt2">2. Detalhar</h2><p class="lead" style="margin-bottom:12px">Escolha o indicador e a micro área. Todas as seções abaixo seguem essa escolha.</p>
   <div class="card pad evfil"><div class="fbar">
     <div class="fld"><label>Indicador</label><select data-ev="bloco">${BLOCOS.map(b => `<option value="${b.id}" ${sel(EV.bloco, b.id)}>${esc(b.nome)}</option>`).join('')}</select></div>
-    <div class="fld"><label>Micro área</label><select data-ev="ma"><option value="">Equipe toda</option>${mas.map(m => `<option value="${esc(m)}" ${sel(EV.ma, m)}>${esc(maLabel(m))}${acsDe(m) ? ' · ' + esc(acsDe(m)) : ''}</option>`).join('')}</select></div>
+    <div class="fld"><label>Micro área</label><select data-ev="ma" ${BASE && BASE.acsMA ? 'disabled title="Visualização ACS: só a sua micro área"' : ''}><option value="">Equipe toda</option>${mas.map(m => `<option value="${esc(m)}" ${sel(EV.ma, m)}>${esc(maLabel(m))}${acsDe(m) ? ' · ' + esc(acsDe(m)) : ''}</option>`).join('')}</select></div>
   </div></div>`;
   html += evolMicro(h, pers, EV.ma, EV.bloco).map(s => `<details class="acc" ${s.open ? 'open' : ''}><summary>${chev}<h3>${esc(s.t)}</h3></summary><div class="body">${s.html}</div></details>`).join('');
   html += `<p class="small muted mt">Como ler: indicadores, populações e cadastros usam a <b>última carga de cada período</b>; movimentos somam todas as comparações do período. "Variação" compara o último período com o anterior; verde = melhora, vermelho = piora (quando dá para dizer o que é melhor).</p>`;
@@ -3054,9 +3104,9 @@ function bindEvol() {
 }
 function imprimirEvol() {
   const h = HISTX; const pers = periodosHist(h, EV.per); const per = PERIODOS.find(p => p[0] === EV.per)[1];
-  $('#print-root').innerHTML = `<section class="prel"><div class="phdr"><b>Relatório de evolução · ${esc(equipeNome())}</b><span>${esc([BASE.meta.unidade, BASE.meta.municipio].filter(Boolean).join(' · '))} · ${per.toLowerCase()} · ${pers[0].label} a ${pers[pers.length - 1].label}</span></div>
+  $('#print-root').innerHTML = `<section class="prel"><div class="phdr"><b>Relatório de evolução · ${esc(escopoNome())}</b><span>${esc([BASE.meta.unidade, BASE.meta.municipio].filter(Boolean).join(' · '))} · ${per.toLowerCase()} · ${pers[0].label} a ${pers[pers.length - 1].label}</span></div>
   <div class="psec"><h3>1. Visão geral da equipe</h3>${evolMacro(h, pers, true)}</div>
-  ${evolMicro(h, pers, '', EV.bloco, true).map(s => `<div class="psec"><h3>${esc(s.t)}</h3>${s.html}</div>`).join('')}
+  ${evolMicro(h, pers, (BASE && BASE.acsMA) || '', EV.bloco, true).map(s => `<div class="psec"><h3>${esc(s.t)}</h3>${s.html}</div>`).join('')}
   <p class="foot">Somente totais (sem dados pessoais). Indicadores = última carga de cada período; movimentos = soma das comparações entre cargas. Gerado pelo APS em Dia em ${fmt(BASE.ref)}.</p></section>`;
   setTimeout(() => window.print(), 50);
 }
@@ -3115,6 +3165,7 @@ function renderComo() {
       <li><b>Situação da micro área</b> (Configurações): <b>Ativa</b> (tem ACS), <b>Da UBS</b> (a enfermagem usa só para completar o cadastro, sem ACS e sem visita) ou <b>Não existe</b> (digitada errado no PEC). Nos dois últimos casos as pessoas contam como <b>sem micro área</b> em todas as análises, e as listas mostram o código que está no PEC.</li>
       <li><b>Pasta da Secretaria</b> (opcional): a Secretaria guarda os relatórios de cada equipe numa pasta do Google Drive dela e manda um <b>link do município</b>. Em <i>Carregar planilhas</i>, cada equipe abre com a <b>senha de 6 dígitos</b> dela (a gerência pode abrir várias de uma vez). A pasta continua privada: quem entrega os arquivos é o código da própria Secretaria, só depois da senha certa; o processamento continua neste navegador.</li>
       <li>O <b>Modo reunião</b> reduz os nomes às iniciais e esconde CPF, endereço e telefone, para projetar na tela.</li>
+      <li><b>Visualização</b> (menu do topo): <b>Geral</b> mostra a equipe toda. <b>ACS</b> pede a micro área e passa a mostrar só ela em todas as abas: indicadores, alertas, relatórios, busca ativa e domiciliar, cadastros a corrigir, territorialização, Bolsa Família e Recepção. As contas que dependem da equipe inteira (de quem é cada quadra, duplicados, histórico) continuam sendo feitas com a equipe toda; só o resultado é recortado. Os relatórios do PEC precisam estar carregados no aparelho.</li>
       <li>Pacientes de teste/treinamento são excluídos automaticamente de todas as análises.</li>
       <li>Em computador compartilhado, use <i>Apagar dados deste computador</i> ao terminar.</li>
     </ul></div></details>
@@ -3132,18 +3183,21 @@ function renderComo() {
 
 /* ---------- navegação / diálogos ---------- */
 function go(v) {
-  // aba fora do perfil escolhido (ex.: link de outra tela): avisa em vez de abrir
-  if (v !== 'municipio' && !abaPermitida(v)) { toast(`Esta aba não faz parte do perfil ${perfil().nome}. Troque o perfil no topo para abrir.`); return; }
+  // modo ACS: a comparação entre equipes fica só no modo Geral
+  if (v === 'municipio' && BASE && BASE.acsMA) { toast('A comparação entre equipes fica na visualização Geral.'); v = 'painel'; }
   // modo comparação: some com as abas da equipe; o cabeçalho passa a falar do conjunto
   const mun = v === 'municipio'; document.body.classList.toggle('modo-mun', mun);
   document.body.classList.toggle('na-rec', v === 'recepcao');
   if (mun) { const n = Object.values(TEAMS).filter(t => t.resumo).length; $('#hdrEquipe').textContent = 'Comparação entre equipes'; $('#hdrSub').textContent = n + ' equipe(s) carregada(s) neste computador'; }
-  else if (BASE) { $('#hdrEquipe').textContent = equipeNome(); $('#hdrSub').textContent = [BASE.meta.unidade || 'Unidade de Saúde', BASE.meta.municipio, 'dados de ' + fmt(BASE.ref)].filter(Boolean).join(' · '); }
+  else if (BASE) { $('#hdrEquipe').textContent = escopoNome(); $('#hdrSub').textContent = [BASE.meta.unidade || 'Unidade de Saúde', BASE.meta.municipio, 'dados de ' + fmt(BASE.ref)].filter(Boolean).join(' · '); }
   $$('.tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.v === v)));
   $$('section.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
   const sel = $('#selEquipe'); if (sel && !sel.hidden) sel.value = mun ? '__mun__' : (CUR || ''); // menu do topo acompanha a aba
   if (location.hash !== '#' + v) history.replaceState(null, '', '#' + v);
   window.scrollTo({ top: 0 });
+  // celular: as abas ficam numa linha que rola para o lado; traz a aba aberta para o meio
+  const ta = $(`.tab[aria-selected="true"]`), wr = ta && ta.parentElement;
+  if (wr && wr.scrollWidth > wr.clientWidth) wr.scrollLeft += ta.getBoundingClientRect().left - wr.getBoundingClientRect().left - (wr.clientWidth - ta.offsetWidth) / 2;
   if (v === 'recepcao') { recRender(true); recAtualizar(); }
   if (v === 'bolsa' && !BASE) renderBolsa();
   if (v === 'bolsa' && pbfOnline() && PBR.fila.length) pbfDescarregar();
@@ -3172,49 +3226,61 @@ $('#btnTheme').onclick = () => { const cur = document.documentElement.dataset.th
 const reMask = () => { $('#btnMask').setAttribute('aria-pressed', String(MASK)); if (BASE) { renderPainel(); renderAlertas(); renderFiltros(); renderBusca(true); renderDomic(); renderBolsa(); } recRender(); };
 $('#btnMask').onclick = () => { MASK = !MASK; reMask(); toast(MASK ? 'Modo reunião: nomes reduzidos às iniciais' : 'Nomes completos visíveis'); };
 
-/* ---------- PERFIL DE USO ----------
-   Cada perfil mostra só as abas da função. Os perfis de apresentação (UFG e SMS) ligam o modo reunião,
-   escondem o botão que o desliga e bloqueiam a impressão de documentos com dados pessoais.
-   A escolha fica guardada neste computador e pode ser trocada a qualquer momento no menu do topo. */
-// POR ENQUANTO nenhum perfil restringe nada (pedido do usuário em 08/12/2026): todos mostram tudo.
-// Para ligar as restrições (abas por função e proteção nos perfis de apresentação), troque para true.
-var PERFIL_RESTRINGE = false;
-var PERFIS = {
-  todos: { nome: 'Todos', ic: '👥', abas: null },
-  enfermeiro: { nome: 'Enfermeiro(a)', ic: '🩺', abas: ['painel', 'alertas', 'filtros', 'busca', 'domic', 'evol', 'recepcao', 'bolsa', 'como'] },
-  medico: { nome: 'Médico(a)', ic: '⚕️', abas: ['painel', 'alertas', 'filtros', 'busca', 'evol', 'como'] },
-  recepcao: { nome: 'Recepção', ic: '🛎️', abas: ['recepcao', 'bolsa', 'domic', 'como'] },
-  gerente: { nome: 'Gerente', ic: '📋', abas: ['painel', 'alertas', 'filtros', 'domic', 'evol', 'recepcao', 'municipio', 'como'] },
-  ufg: { nome: 'Apresentação UFG', curto: 'UFG', ic: '🎓', mask: true, abas: null, aviso: 'Apresentação UFG: dados pessoais escondidos (só iniciais) e impressão de fichas bloqueada.' },
-  sms: { nome: 'Gestores SMS', curto: 'SMS', ic: '🏛️', mask: true, abas: ['painel', 'evol', 'municipio', 'como'], aviso: 'Gestores SMS: só números e visão geral, sem dados pessoais. Para comparar as equipes, use o menu de equipes.' },
-};
-var PERFIL = 'todos', MASK_ANTES = null;
-try { const p = localStorage.getItem('apsemdia.perfil'); if (PERFIS[p]) PERFIL = p; } catch (e) { }
-function perfil() { const P = (PERFIS && PERFIS[PERFIL]) || { nome: 'Todos', abas: null }; return PERFIL_RESTRINGE ? P : Object.assign({}, P, { abas: null, mask: false, aviso: '' }); }
-function abaPermitida(v) { const a = perfil().abas; return !a || a.includes(v); }
-function renderPerfil() {
-  $('#selPerfil').innerHTML = `<optgroup label="Equipe">${['todos', 'enfermeiro', 'medico', 'recepcao', 'gerente'].map(k => `<option value="${k}" ${k === PERFIL ? 'selected' : ''}>${PERFIS[k].ic} ${esc(PERFIS[k].nome)}</option>`).join('')}</optgroup>
-    <optgroup label="Apresentação (sem dados pessoais)">${['ufg', 'sms'].map(k => `<option value="${k}" ${k === PERFIL ? 'selected' : ''}>${PERFIS[k].ic} ${esc(PERFIS[k].nome)}</option>`).join('')}</optgroup>`;
+/* ---------- VISUALIZAÇÃO: Geral ou ACS ----------
+   Geral: a equipe toda, como sempre foi.
+   ACS: a pessoa escolhe a equipe (menu de equipes) e a micro área dela; TODAS as abas passam a mostrar só essa micro área
+   (indicadores, alertas, relatórios, busca ativa, busca domiciliar, cadastros, territorialização, Bolsa Família e Recepção).
+   As contas que dependem da equipe inteira (de quem é cada quadra, para onde vão os sem micro área, duplicados,
+   histórico e comparação entre equipes) continuam usando a equipe toda; só o resultado é recortado.
+   A escolha fica guardada neste navegador: a visualização vale para todas as equipes; a micro área, por equipe. */
+var VIS = 'geral';
+try { if (localStorage.getItem('apsemdia.vis') === 'acs') VIS = 'acs'; } catch (e) { }
+const visMaKey = () => 'apsemdia.acsma.' + (CUR || '_');
+const VIS_MEM = {}; // se o navegador não deixar guardar (janela anônima), vale enquanto a página estiver aberta
+function visMA() { if (VIS !== 'acs') return ''; let m = VIS_MEM[visMaKey()]; if (m == null) try { m = localStorage.getItem(visMaKey()); } catch (e) { } return m || ''; }
+// micro áreas válidas da equipe aberta (mais de 5 cadastros vinculados; menos que isso é erro de digitação)
+function masDaEquipe() {
+  if (!BASE) return [];
+  const c = {}; (BASE.todas || BASE.pessoas).forEach(p => { if (p.vinc && p.ma !== 'NI' && p.ma !== 'FA') c[p.ma] = (c[p.ma] || 0) + 1; });
+  return Object.keys(c).filter(m => c[m] > 5).sort();
 }
-function aplicarPerfil(avisar) {
-  const P = perfil();
-  $$('.tab[data-v]').forEach(t => { if (t.id !== 'tabMun') t.classList.toggle('perfil-off', !abaPermitida(t.dataset.v)); });
-  document.body.classList.toggle('perfil-mask', !!P.mask); document.body.dataset.perfil = PERFIL;
-  if (P.mask) $('#print-root').innerHTML = ''; // nada de impressão antiga (com nomes) guardada na página
-  if (P.mask && !MASK) { MASK_ANTES = false; MASK = true; reMask(); }
-  else if (!P.mask && MASK_ANTES !== null) { MASK = MASK_ANTES; MASK_ANTES = null; reMask(); }
-  const at = $('.tab[aria-selected="true"]'), v = at && at.dataset.v;
-  if (v && !abaPermitida(v)) go((P.abas || ['painel'])[0] === 'municipio' ? 'painel' : (P.abas || ['painel'])[0]);
-  if (avisar) toast(!PERFIL_RESTRINGE ? `Perfil ${P.nome} escolhido.` : P.aviso || `Perfil ${P.nome}: ${P.abas ? 'mostrando só as abas desta função' : 'todas as abas'}. Dá para trocar no menu do topo.`);
+// chamada depois de construirBase(): guarda a equipe toda (BASE.todas) e deixa em BASE.pessoas só a micro área do ACS
+function aplicarRecorte() {
+  if (!BASE) return;
+  if (!BASE.todas) { BASE.todas = BASE.pessoas; BASE.domsTodos = BASE.doms; BASE.exclTodos = BASE.excluidos; }
+  let m = visMA(); if (m && !masDaEquipe().includes(m)) m = '';
+  BASE.acsMA = m;
+  if (!m) { BASE.pessoas = BASE.todas; BASE.doms = BASE.domsTodos; BASE.excluidos = BASE.exclTodos; }
+  else {
+    BASE.pessoas = BASE.todas.filter(p => p.ma === m);
+    BASE.doms = new Map([...BASE.domsTodos].filter(([, d]) => d.pessoas.some(p => p.ma === m)));
+    BASE.excluidos = BASE.exclTodos.filter(p => p.ma === m);
+  }
+  // filtros de micro área das abas acompanham a troca (só quando a micro área muda, para não apagar o que a pessoa escolheu)
+  const chave = (CUR || '') + '|' + m;
+  if (aplicarRecorte._ult !== chave) {
+    aplicarRecorte._ult = chave;
+    F.ma = 'todas'; T.ma = 'todas'; T.acs = 'todos'; ACOMP_MA = ''; EV.ma = m; PBF_F.ma = m || 'todas'; RS.ma = m;
+    LIM_FIL = 100; LIM_BA = 20; LIM_DOM = 20; LIM_PBF = 30;
+  }
 }
-$('#selPerfil').onchange = e => { PERFIL = e.target.value; try { localStorage.setItem('apsemdia.perfil', PERFIL); } catch (x) { } aplicarPerfil(true); };
-renderPerfil();
-// apresentação: não imprime documentos com nomes (o relatório de evolução, só com números, continua liberado)
-const printOriginal = window.print.bind(window);
-window.print = () => {
-  if (perfil().mask && !$('#print-root .prel')) { $('#print-root').innerHTML = ''; toast('Impressão de documentos com dados pessoais bloqueada no perfil de apresentação. Troque o perfil no topo para imprimir.'); return; }
-  printOriginal();
-};
+function renderVis() {
+  $('#selPerfil').innerHTML = `<option value="geral" ${VIS === 'geral' ? 'selected' : ''}>👥 Geral</option><option value="acs" ${VIS === 'acs' ? 'selected' : ''}>🏘️ ACS</option>`;
+  const s = $('#selMA'), m = (BASE && BASE.acsMA) || '';
+  s.hidden = VIS !== 'acs' || !BASE;
+  if (!s.hidden) s.innerHTML = `<option value="">Escolha sua micro área</option>` + masDaEquipe().map(x => `<option value="${esc(x)}" ${x === m ? 'selected' : ''}>${esc(maLabel(x))}${acsDe(x) ? ' · ' + esc(acsDe(x)) : ''}</option>`).join('');
+  s.classList.toggle('pede', !s.hidden && !m);
+  document.body.classList.toggle('vis-acs', !!m);
+}
+function trocarVisao() {
+  const at = $('.tab[aria-selected="true"]'), v = (at && at.dataset.v) || 'painel';
+  aplicarRecorte(); render(); renderSeletor();
+  go(v === 'municipio' && BASE && BASE.acsMA ? 'painel' : v);
+  const m = BASE && BASE.acsMA;
+  toast(VIS === 'geral' ? 'Visualização Geral: equipe toda' : m ? `Visualização ACS: só ${maLabel(m)}${acsDe(m) ? ' · ' + acsDe(m) : ''}` : BASE ? 'Visualização ACS: escolha sua micro área no menu do topo' : 'Visualização ACS: carregue os relatórios da equipe para escolher a micro área');
+}
+$('#selPerfil').onchange = e => { VIS = e.target.value === 'acs' ? 'acs' : 'geral'; try { localStorage.setItem('apsemdia.vis', VIS); } catch (x) { } trocarVisao(); };
+$('#selMA').onchange = e => { VIS_MEM[visMaKey()] = e.target.value; try { localStorage.setItem(visMaKey(), e.target.value); } catch (x) { } trocarVisao(); };
 // ===================== VÁRIAS EQUIPES =====================
 // Cada equipe é identificada pelo nome no cabeçalho dos relatórios ("Equipe responsável").
 // Guardado neste navegador (IndexedDB): 'equipes' (índice), 'eq:<chave>' (relatórios),
@@ -3275,15 +3341,16 @@ function selecionarEquipe(k, semRender) {
   TABLES = t ? t.tables : {}; HIST = t ? t.hist : null; HISTX = HIST; BASE = null; HIST_MSG = '';
   LIM_FIL = 100; LIM_BA = 20; LIM_DOM = 20; LIM_PBF = 30;
   if (t && Object.keys(TABLES).length) {
-    construirBase(); t.resumo = resumoEquipe(BASE);
+    construirBase(); t.resumo = resumoEquipe(BASE); // resumo e histórico sempre com a equipe toda
     if (!TEST_MODE) IDB.set('eq:' + k + ':resumo', t.resumo);
+    aplicarRecorte(); // modo ACS: daqui em diante BASE.pessoas = só a micro área escolhida
   } else usarCfg('_');
   salvarIndice();
   if (!semRender) { render(); renderSeletor(); }
 }
 function renderSeletor() {
   const sel = $('#selEquipe'); const lista = Object.values(TEAMS).sort((a, b) => a.nome.localeCompare(b.nome));
-  const comp = lista.filter(t => t.resumo).length >= 2;
+  const comp = lista.filter(t => t.resumo).length >= 2 && !(BASE && BASE.acsMA); // modo ACS: sem comparação entre equipes
   sel.hidden = lista.length < 2;
   const ativa = $('.tab[aria-selected="true"]'); const naMun = ativa && ativa.dataset.v === 'municipio';
   sel.innerHTML = (comp ? `<option value="__mun__" ${naMun ? 'selected' : ''}>🏙️ Comparar equipes (${lista.filter(t => t.resumo).length})</option>` : '') +
@@ -3511,7 +3578,7 @@ function renderMunicipio() {
 // configurações
 $('#btnCfg').onclick = () => {
   let mas = [...new Set([...Object.keys(CFG.acs || {}), ...Object.keys(CFG.maSt || {})])].sort(); const cMa = {};
-  if (BASE) { BASE.pessoas.filter(p => p.vinc).forEach(p => cMa[p.maPec] = (cMa[p.maPec] || 0) + 1); mas = Object.keys(cMa).filter(m => m !== 'NI' && m !== 'FA').sort(); }
+  if (BASE) { (BASE.todas || BASE.pessoas).filter(p => p.vinc).forEach(p => cMa[p.maPec] = (cMa[p.maPec] || 0) + 1); mas = Object.keys(cMa).filter(m => m !== 'NI' && m !== 'FA').sort(); }
   const M = BASE ? BASE.meta : {};
   $('#cfgBody').innerHTML = `<p class="small muted" style="margin:0 0 12px">Reconhecido automaticamente nos relatórios: <b>${esc(M.equipe || '—')}</b> · ${esc(M.unidade || '—')} · ${esc(M.municipio || '—')}. As configurações ficam guardadas <b>por equipe</b> neste navegador.</p>
   <div class="cfggrid">
@@ -3725,7 +3792,8 @@ function pbfStatus(e, perf) {
 // beneficiários a partir dos relatórios do PEC (formato que também vai para a planilha)
 function pbfPessoasBase(incl, vi) {
   const inc = new Set(incl || []), out = [];
-  for (const p of BASE.pessoas) {
+  // equipe toda: esta lista também vai para a planilha online; o modo ACS recorta só na tela (pbfFiltrar)
+  for (const p of (BASE.todas || BASE.pessoas)) {
     const k = pkDe(p), benef = ehBenef(p), manual = inc.has(k); if (!benef && !manual) continue;
     const perf = pbfPerfil(p.nasc, p.sexo, p.conds.gestante), a = pbfAuto(p, vi, perf);
     out.push({ k, nome: p.nome, nasc: p.nasc ? isoD(p.nasc) : '', doc: p.cns || '', docTxt: docFmt(p), perf, auto: a.o, dica: a.dica, fk: p.dom, end: p.endereco || '', ma: p.ma, manual: manual && !benef });
@@ -3758,8 +3826,9 @@ function pbfDados() {
 }
 function pbfFiltrar(fams) {
   const q = nkey(PBF_F.q), qd = digits(PBF_F.q);
+  const X = BASE && BASE.acsMA; // modo ACS: só as famílias da micro área dele
   return fams.map(f => {
-    if (PBF_F.ma !== 'todas' && f.ma !== PBF_F.ma) return null;
+    if (X ? f.ma !== X && !f.extra : PBF_F.ma !== 'todas' && f.ma !== PBF_F.ma) return null; // incluídas à mão continuam aparecendo
     const ms = f.membros.filter(m => (PBF_F.sit === 'todos' || (PBF_F.sit === 'feitos') === m.st.feito)
       && (!q || nkey(m.nome).includes(q) || nkey(f.end).includes(q) || (qd.length >= 3 && (digits(m.docTxt).includes(qd) || String(m.doc).includes(qd)))));
     return ms.length ? Object.assign({}, f, { membros: ms }) : null;
@@ -3823,7 +3892,7 @@ function renderBolsa() {
     <div class="fld"><label>18 · Profissional (vai no mapa)</label><input type="text" data-pbprof value="${esc(vg.prof || CFG.enfermeira || '')}" placeholder="Nome do profissional"></div>
     ${eqs.length ? `<div class="fld"><label>Equipe</label><select data-pbf="eq">${eqs.map(e => `<option value="${esc(e.k)}" ${sel(eq.k, e.k)}>${esc(e.nome)}</option>`).join('')}</select></div>` : ''}
     <div class="fld"><label>Vigência</label><select data-pbf="vig">${abertas.map(v => `<option value="${v}" ${sel(PBF_F.vig, v)}>${esc(vigInfo(v).nome)}${v !== abertas[0] ? ' (fechando)' : ''}</option>`).join('')}</select></div>
-    <div class="fld"><label>Micro área</label><select data-pbf="ma"><option value="todas">Todas</option>${mas.map(m => `<option value="${esc(m)}" ${sel(PBF_F.ma, m)}>${esc(m === 'FA' ? 'Incluídas à mão / fora da área' : maLabel(m))}</option>`).join('')}</select></div>
+    <div class="fld"><label>Micro área</label><select data-pbf="ma" ${BASE && BASE.acsMA ? 'disabled title="Visualização ACS: só a sua micro área"' : ''}><option value="todas">Todas</option>${mas.map(m => `<option value="${esc(m)}" ${sel(PBF_F.ma, m)}>${esc(m === 'FA' ? 'Incluídas à mão / fora da área' : maLabel(m))}</option>`).join('')}</select></div>
     <div class="fld"><label>Mostrar</label><select data-pbf="sit">${[['todos', 'Todos'], ['pendentes', 'Só pendentes'], ['feitos', 'Só feitos']].map(([v, t]) => `<option value="${v}" ${sel(PBF_F.sit, v)}>${t}</option>`).join('')}</select></div>
   </div><div class="row" style="margin-top:12px">
     <label class="small"><input type="checkbox" data-pbf="todos" ${PBF_F.todos ? 'checked' : ''}> Mostrar também beneficiários fora do público (homens ≥ 7 anos, mulheres ≥ 45)</label>
@@ -3949,7 +4018,8 @@ function pbfImprimir() {
   const meta = BASE ? { municipio: BASE.meta.municipio, unidade: BASE.meta.unidade, nome: equipeNome() } : (vg.meta || {});
   const blocos = [];
   for (const f of fams) {
-    if (PBF_F.ma !== 'todas' && f.ma !== PBF_F.ma) continue;
+    const X = BASE && BASE.acsMA; // modo ACS: só a micro área dele
+    if (X ? f.ma !== X && !f.extra : PBF_F.ma !== 'todas' && f.ma !== PBF_F.ma) continue;
     const ms = PBF_F.imp === 'feitos' ? f.membros.filter(m => m.st.feito) : f.membros; if (!ms.length) continue;
     for (let i = 0; i < ms.length; i += 4) blocos.push({ f, ms: ms.slice(i, i + 4) });
   }
@@ -4006,8 +4076,9 @@ const docMostrar = d => d.length === 11 ? d.replace(/(\d{3})(\d{3})(\d{3})(\d{2}
 const unidadeNome = () => REC.unidade || (BASE && BASE.meta.unidade) || 'unidade de saúde';
 
 // ---- pessoa do vínculo (só quando os relatórios estão carregados neste aparelho) ----
-function pessoaPorDoc(d) { if (!BASE || !d) return null; return BASE.pessoas.find(p => p.cpf === d || p.cns === d) || null; }
-function pessoasPorNome(n) { if (!BASE) return []; const k = nkey(n); return k.length > 4 ? BASE.pessoas.filter(p => nkey(p.nome) === k) : []; }
+// conferência com o vínculo: sempre na equipe toda (no modo ACS, um pedido de outra micro área continua "conferindo")
+function pessoaPorDoc(d) { if (!BASE || !d) return null; return (BASE.todas || BASE.pessoas).find(p => p.cpf === d || p.cns === d) || null; }
+function pessoasPorNome(n) { if (!BASE) return []; const k = nkey(n); return k.length > 4 ? (BASE.todas || BASE.pessoas).filter(p => nkey(p.nome) === k) : []; }
 function conferir(o) {
   if (!BASE) return null;
   const p = pessoaPorDoc(o.doc); if (p) return { p, como: o.doc.length === 11 ? 'CPF' : 'CNS' };
@@ -4672,7 +4743,7 @@ $('#dirIn').onchange = () => { const fs = [...$('#dirIn').files].filter(f => /\.
   render(); renderSeletor();
   let h = veioLink ? 'bolsa' : location.hash.slice(1); if (h === 'carga' || h === 'territorio') { PN_SUB = 'ter'; h = 'painel'; } if (h === 'acompanhamento') { PN_SUB = 'acomp'; h = 'painel'; } if (['painel', 'alertas', 'filtros', 'busca', 'domic', 'bolsa', 'evol', 'municipio', 'recepcao', 'como'].includes(h) && (h !== 'municipio' || Object.values(TEAMS).filter(t => t.resumo).length >= 2)) go(h);
   else if (document.body.classList.contains('modo-acs')) go('bolsa');
-  if (!document.body.classList.contains('modo-acs')) aplicarPerfil(false);
+  renderVis();
   recAtualizar(); recMigrar();
 })();
 </script>
