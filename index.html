@@ -1102,7 +1102,7 @@ const escopoNome = () => equipeNome() + (BASE && BASE.acsMA ? ' · ' + maLabel(B
    1) INGESTÃO
    ===================================================================== */
 const TIPOS = [
-  { k: 'vinculo', nome: 'Cidadãos vinculados', test: t => t.includes('acompanhamento de cidadaos vinculados') },
+  { k: 'vinculo', nome: 'Cidadãos vinculados', test: t => t.includes('acompanhamento de cidadaos vinculados') || t.includes('acompanhamento de pessoas vinculadas') },
   { k: 'geral', nome: 'Geral (todos atendidos)', lista: 'geral' },
   { k: 'has', nome: 'Hipertensão', lista: 'hipertensao' },
   { k: 'dm', nome: 'Diabetes', lista: 'diabetes' },
@@ -1183,7 +1183,7 @@ function parseTable(rows, fileName) {
   let hi = -1, tipo = null;
   for (let i = 0; i < Math.min(rows.length, 60); i++) {
     const r = rows[i]; const a = nkey(r[0]);
-    if (a.includes('acompanhamento de cidadaos vinculados')) tipo = 'vinculo';
+    if (a.includes('acompanhamento de cidadaos vinculados') || a.includes('acompanhamento de pessoas vinculadas')) tipo = 'vinculo';
     if (a.startsWith('lista tematica')) { const l = nkey(r[1]); const t = TIPOS.find(x => x.lista && l === x.lista); if (t) tipo = t.k; meta.lista = r[1]; }
     if (a.startsWith('gerado em')) { const d = r.slice(1).map(pDate).find(Boolean); if (d) meta.gerado = d; }
     if (a.startsWith('equipe responsavel')) { const bruto = r.slice(1).join(' '); const ine = bruto.match(/\b0*(\d{7,10})(\.0+)?\b/); if (ine) meta.ine = String(parseInt(ine[1], 10)); meta.equipe = nomeEquipeLimpo(String(r[1] || '').split(',')[0]); }
