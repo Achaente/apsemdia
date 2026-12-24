@@ -1367,7 +1367,7 @@ const COLS_OBRIG = {
   has: ['data da ultima consulta', 'data da ultima medicao de pressao arterial', 'data da ultima medicao de peso', 'data da ultima medicao de altura', 'ultimas visitas domiciliares'],
   dm: ['data da ultima consulta', 'data da ultima medicao de pressao arterial', 'data da ultima medicao de peso', 'data da avaliacao dos pes', 'data da ultima avaliacao de hemoglobina glicada', 'ultimas visitas domiciliares'],
   gestacao: ['dum', 'quantidade de atendimentos no pre natal', 'quantidade de atendimentos ate 12 semanas no pre natal'],
-  crianca: ['data da primeira consulta', 'quantidade de consultas ate 24 meses', 'data da primeira visita domiciliar'],
+  crianca: ['data da primeira consulta presencial|data da primeira consulta', 'quantidade de consultas ate 24 meses', 'data da primeira visita domiciliar'], // PEC dez/2026: "Data da primeira consulta" virou "Data da primeira consulta presencial"
   idoso: ['influenza ultimos 12 meses', 'registros de peso e altura simultaneos nos ultimos 12 meses', 'ultimas visitas domiciliares'],
   mulher: ['data da ultima consulta de saude sexual e reprodutiva', 'exame de rastreamento de cancer de colo de utero data ultima avaliacao'],
   bucal: ['primeira consulta', 'tratamento odontologico concluido'],
@@ -1377,7 +1377,7 @@ function avisosRelatorios(tables, ref) {
   for (const t of TIPOS) {
     const tb = tables[t.k]; if (!tb) continue;
     if (tb.meta.gerado && Math.abs(diffDays(ref, tb.meta.gerado)) > 7) av.push(`<b>${t.nome}</b> foi gerado em ${fmt(tb.meta.gerado)}, ${Math.abs(diffDays(ref, tb.meta.gerado))} dias antes dos outros relatórios (${fmt(ref)}). Exporte de novo para a nota ficar certa.`);
-    const cols = new Set(Object.keys(tb.recs[0] || {})); const falta = (COLS_OBRIG[t.k] || []).filter(c => !cols.has(c));
+    const cols = new Set(Object.keys(tb.recs[0] || {})); const falta = (COLS_OBRIG[t.k] || []).filter(c => !c.split('|').some(x => cols.has(x))).map(c => c.split('|')[0]);
     if (tb.recs.length && falta.length) av.push(`<b>${t.nome}</b> não tem ${falta.length === 1 ? 'a coluna' : 'as colunas'} “${falta.join('”, “')}”: pode ser outra versão ou outro filtro do PEC. As boas práticas que dependem ${falta.length === 1 ? 'dela' : 'delas'} vão aparecer como "nunca atendido".`);
   }
   return av;
@@ -1577,7 +1577,7 @@ function aplicarRegras(B) {
         for (const def of REGRAS.crianca.itens) {
           let res;
           if (def.id === 'c1') {
-            const d1 = pDate(r['data da primeira consulta']);
+            const d1 = pDate(g(r, 'data da primeira consulta presencial', 'data da primeira consulta'));
             const ok = d1 && diffDays(d1, dn) <= def.prazoDias;
             res = porPrazo(ok, addDays(dn, def.prazoDias), ref, { ultima: d1, temRegistro: !!d1, txtFeito: d1 ? `1ª consulta em ${fmt(d1)} (${diffDays(d1, dn)} dias de vida)` : '' });
             if (!ok && d1) res.detalhe = `1ª consulta só em ${fmt(d1)} (${diffDays(d1, dn)} dias de vida) · não recuperável`;
@@ -1609,10 +1609,10 @@ function aplicarRegras(B) {
             else res = { status: 'ok', cumprido: true, detalhe: 'Esquema em dia para a idade' };
             res.reg = 'Doses: ' + esquema.map(v => `${v.n} ${v.q}`).join(' · ');
           }
-          const reg = def.id === 'c1' ? (vv(r['data da primeira consulta']) ? '1ª consulta ' + dt(r['data da primeira consulta']) : 'Sem consulta')
+          const reg = def.id === 'c1' ? (g(r, 'data da primeira consulta presencial', 'data da primeira consulta') ? '1ª consulta ' + dt(g(r, 'data da primeira consulta presencial', 'data da primeira consulta')) : 'Sem consulta')
             : def.id === 'consultas' ? `${num(r['quantidade de consultas ate 24 meses']) || 0} consulta(s) registrada(s)`
             : def.id === 'pesos' ? `${num(r['quantidade de medicoes de peso altura simultaneas ate 24 meses']) || 0} registro(s) · último peso ${dt(r['data da ultima medicao de peso'])}`
-            : def.id === 'visitas' ? `1ª visita ${dt(r['data da primeira visita domiciliar'])} · 2ª ${dt(r['data da segunda visita domiciliar'])}`
+            : def.id === 'visitas' ? `1ª visita ${dt(r['data da primeira visita domiciliar'])} · 2ª ${dt(r['data da segunda visita domiciliar'])}` + (vv(r['quantidade de visitas domiciliares ate os 24 meses de idade']) ? ` · ${r['quantidade de visitas domiciliares ate os 24 meses de idade']} visita(s) até 24 meses` : '')
             : res.reg;
           its.push(item('crianca', def, res, reg));
         }
@@ -1998,7 +1998,7 @@ function renderAlertas() {
   grupos.push({ urg: 1, ic: '👩‍🍼', cor: 'red', t: 'Puerpério: puérpera e recém-nascido', d: 'Visita domiciliar e consulta da puérpera; cadastrar o RN em até 6 dias, visita do ACS ao RN e consulta na unidade.', itens: puer.map(p => {
     const r = p.src.gestacao; const vis = (num(r['quantidade de visitas domiciliares no puerperio']) || 0) >= 1, con = (num(r['quantidade de atendimentos no puerperio']) || 0) >= 1;
     const d = p.puerp.dias; const rn = rnsDaMae(p)[0]; const rnc = rn && rn.src.crianca;
-    const rnV = rnc && pDate(rnc['data da primeira visita domiciliar']); const rnC = rnc && pDate(rnc['data da primeira consulta']);
+    const rnV = rnc && pDate(rnc['data da primeira visita domiciliar']); const rnC = rnc && pDate(g(rnc, 'data da primeira consulta presencial', 'data da primeira consulta'));
     return card(p, '', `<div class="meta">Parto provável (DPP) ${fmt(p.gest.dpp)} · <b>${d} dia(s) de puerpério</b></div><ul>
       ${li(vis ? 'ok' : (d <= 7 ? 'alerta' : 'atrasado'), 'Visita domiciliar à puérpera' + (vis ? ' realizada' : ' — agendar'))}
       ${li(con ? 'ok' : (d <= 42 - AL() ? 'alerta' : 'atrasado'), 'Consulta de puerpério' + (con ? ' realizada' : ' — agendar na unidade (até 42 dias)'))}
