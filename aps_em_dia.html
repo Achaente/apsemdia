@@ -892,6 +892,8 @@ function tratar_(d) {
    4) Copie a URL do app da Web (termina em /exec) e cole no APS em Dia (Carregar planilhas › Pasta da Secretaria › Configurar).
    Equipe nova na pasta? Rode "configurar" de novo: só a equipe nova ganha senha (as antigas não mudam).
    Trocar ou bloquear uma senha: edite a planilha de senhas (coluna B = 6 dígitos; coluna C = SIM/NAO).
+   Senha mestra (gestor): fica na aba "Gestor" da mesma planilha e abre todas as equipes liberadas. Para trocar, edite a
+   célula B2 (8 números); para desligar, escreva NAO em C2. Equipe com NAO continua fechada também para ela.
    Histórico: o site grava "historico-aps-em-dia.csv" solto na pasta de cada equipe depois de cada carga e lê esse
    arquivo junto com os relatórios. Não apague esse arquivo (ele guarda a evolução da equipe).
    Planilhas novas: jogue as novas SOLTAS na pasta da equipe, junto com as antigas. O site registra as antigas no
@@ -908,7 +910,7 @@ function configurar() {
   let ss = null; const id = props.getProperty('SENHAS_ID');
   if (id) { try { ss = SpreadsheetApp.openById(id); } catch (e) { ss = null; } }
   if (!ss) { ss = SpreadsheetApp.create('APS em Dia · Senhas das equipes'); props.setProperty('SENHAS_ID', ss.getId()); }
-  const sh = ss.getSheets()[0]; sh.setName('Senhas');
+  const sh = ss.getSheetByName('Senhas') || ss.getSheets()[0]; sh.setName('Senhas');
   if (sh.getLastRow() === 0) { sh.appendRow(['Equipe (nome da pasta)', 'Senha (6 dígitos)', 'Liberada (SIM/NAO)', 'ID da pasta (não mexer)']); sh.setFrozenRows(1); }
   sh.getRange('B:B').setNumberFormat('@');
   const linhas = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues() : [];
@@ -917,14 +919,30 @@ function configurar() {
   while (it.hasNext()) { const f = it.next(); if (!ids[f.getId()]) novas.push([f.getName(), senha_(), 'SIM', f.getId()]); }
   if (novas.length) sh.getRange(sh.getLastRow() + 1, 1, novas.length, 4).setValues(novas);
   sh.autoResizeColumns(1, 4);
+  let g = ss.getSheetByName('Gestor');
+  if (!g) g = ss.insertSheet('Gestor', ss.getSheets().length);
+  if (g.getLastRow() < 2) {
+    g.getRange('B:B').setNumberFormat('@');
+    g.getRange(1, 1, 2, 3).setValues([['Acesso', 'Senha mestra (8 números)', 'Liberada (SIM/NAO)'], ['Todas as equipes liberadas', senhaMestra_(), 'SIM']]);
+    g.setFrozenRows(1); g.autoResizeColumns(1, 3);
+  }
   CacheService.getScriptCache().remove('equipes');
   Logger.log('Planilha de senhas: ' + ss.getUrl());
   Logger.log('Equipes na pasta: ' + (linhas.length + novas.length) + ' · novas agora: ' + novas.length);
 }
 function senha_() { const h = Utilities.getUuid().replace(/-/g, ''); return String(parseInt(h.slice(0, 12), 16) % 1000000).padStart(6, '0'); }
+function senhaMestra_() { const h = Utilities.getUuid().replace(/-/g, ''); return String(parseInt(h.slice(0, 12), 16) % 100000000).padStart(8, '0'); }
+// senha mestra em vigor ('' = desligada, apagada ou sem os 8 números)
+function mestra_() {
+  const id = PropertiesService.getScriptProperties().getProperty('SENHAS_ID'); if (!id) return '';
+  const g = SpreadsheetApp.openById(id).getSheetByName('Gestor'); if (!g || g.getLastRow() < 2) return '';
+  const l = g.getRange(2, 1, 1, 3).getDisplayValues()[0], s = String(l[1]).replace(/\D/g, '');
+  return s.length === 8 && !/^n/i.test(String(l[2]).trim()) ? s : '';
+}
+function resumo_(s) { return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8)); }
 function tabela_() {
   const id = PropertiesService.getScriptProperties().getProperty('SENHAS_ID'); if (!id) throw new Error('Rode a função "configurar" primeiro.');
-  const sh = SpreadsheetApp.openById(id).getSheets()[0];
+  const ss = SpreadsheetApp.openById(id), sh = ss.getSheetByName('Senhas') || ss.getSheets()[0];
   if (sh.getLastRow() < 2) return [];
   return sh.getRange(2, 1, sh.getLastRow() - 1, 4).getDisplayValues().map(function (l) {
     return { nome: String(l[0]).trim(), senha: String(l[1]).replace(/\D/g, '').padStart(6, '0'), liberada: !/^n/i.test(String(l[2]).trim()), id: String(l[3]).trim() };
@@ -972,9 +990,31 @@ function doPost(e) {
       try { cache.put('equipes', JSON.stringify(o), 600); } catch (x) { }
       return resp_(o);
     }
+    if (d.acao === 'mestra') { // gestor: confere a senha mestra uma vez; o acesso devolvido abre cada equipe liberada
+      const trava = LockService.getScriptLock(); trava.waitLock(20000); // uma tentativa por vez: não dá para furar o limite de erros
+      try {
+      if (cache.get('bloq:mestra')) return resp_({ ok: false, erro: 'Muitas senhas mestras erradas. Espere 15 minutos.' });
+      const m = mestra_(); if (!m) return resp_({ ok: false, erro: 'A senha mestra está desligada ou não tem 8 números (aba "Gestor" da planilha de senhas).' });
+      if (String(d.senha || '').replace(/\D/g, '') !== m) {
+        const n = Number(cache.get('f:mestra') || 0) + 1; cache.put('f:mestra', String(n), BLOQUEIO_S);
+        if (n >= TENTATIVAS) { cache.put('bloq:mestra', '1', BLOQUEIO_S); cache.remove('f:mestra'); }
+        return resp_({ ok: false, erro: 'Senha mestra incorreta' + (n >= TENTATIVAS ? '. Bloqueada por 15 minutos.' : '.') });
+      }
+      cache.remove('f:mestra');
+      const token = Utilities.getUuid(); cache.put('gestor:' + token, resumo_(m), SESSAO_S);
+      return resp_({ ok: true, gestor: token });
+      } finally { trava.releaseLock(); }
+    }
     if (d.acao === 'abrir') {
       const t = tabela_().filter(function (x) { return x.id === String(d.id || ''); })[0];
       if (!t || !t.liberada) return resp_({ ok: false, erro: 'Equipe não encontrada ou bloqueada pela Secretaria.' });
+      if (d.gestor) { // acesso do gestor: deixa de valer se a senha mestra foi trocada ou desligada
+        const m = mestra_(), g = cache.get('gestor:' + String(d.gestor));
+        if (!m || !g || g !== resumo_(m)) return resp_({ ok: false, erro: 'Acesso do gestor expirado: digite a senha mestra de novo.' });
+        const tk = Utilities.getUuid(); cache.put('tok:' + tk, t.id, SESSAO_S);
+        const ar = arquivos_(t.id);
+        return resp_({ ok: true, token: tk, nome: t.nome, subpasta: ar.subpasta, arquivos: ar.arquivos });
+      }
       if (cache.get('bloq:' + t.id)) return resp_({ ok: false, erro: 'Muitas senhas erradas para ' + t.nome + '. Espere 15 minutos.' });
       if (String(d.senha || '').replace(/\D/g, '') !== t.senha) {
         const n = Number(cache.get('f:' + t.id) || 0) + 1; cache.put('f:' + t.id, String(n), BLOQUEIO_S);
@@ -3194,7 +3234,7 @@ function renderComo() {
       <li><b>Relatórios</b>, <b>Busca Ativa</b> e <b>Busca domiciliar</b> são as telas de trabalho da equipe: mostram nome, CPF, endereço e telefone. No computador da recepção, as entregas e os pedidos aparecem sozinhos na ficha e no filtro "Recepção · entregas".</li>
       <li>O <b>Painel</b> tem quatro partes: <b>Indicadores</b> (notas), <b>Território</b> (pessoas por ACS, faixa de 650 a 750, e para qual ACS vai cada pessoa sem micro área, sem passar do limite), <b>Situação dos ACS</b> (cadastro atualizado, casas visitadas, visitas em dia, quem foi à UBS: só consulta conta; vacina e visita não) e <b>Cadastros</b> (o que corrigir no PEC).</li>
       <li><b>Situação da micro área</b> (Configurações): <b>Ativa</b> (tem ACS), <b>Da UBS</b> (a enfermagem usa só para completar o cadastro, sem ACS e sem visita) ou <b>Não existe</b> (digitada errado no PEC). Nos dois últimos casos as pessoas contam como <b>sem micro área</b> em todas as análises, e as listas mostram o código que está no PEC.</li>
-      <li><b>Pasta da Secretaria</b> (opcional): a Secretaria guarda os relatórios de cada equipe numa pasta do Google Drive dela e manda um <b>link do município</b>. Em <i>Carregar planilhas</i>, cada equipe abre com a <b>senha de 6 dígitos</b> dela (a gerência pode abrir várias de uma vez). A pasta continua privada: quem entrega os arquivos é o código da própria Secretaria, só depois da senha certa; o processamento continua neste navegador.</li>
+      <li><b>Pasta da Secretaria</b> (opcional): a Secretaria guarda os relatórios de cada equipe numa pasta do Google Drive dela e manda um <b>link do município</b>. Em <i>Carregar planilhas</i>, cada equipe abre com a <b>senha de 6 dígitos</b> dela (a gerência pode abrir várias de uma vez; o gestor do município abre todas com a <b>senha mestra</b>). A pasta continua privada: quem entrega os arquivos é o código da própria Secretaria, só depois da senha certa; o processamento continua neste navegador.</li>
       <li>O <b>Modo reunião</b> reduz os nomes às iniciais e esconde CPF, endereço e telefone, para projetar na tela.</li>
       <li><b>Visualização</b> (menu do topo): <b>Geral</b> mostra a equipe toda. <b>ACS</b> pede a micro área e passa a mostrar só ela em todas as abas: indicadores, alertas, relatórios, busca ativa e domiciliar, cadastros a corrigir, territorialização, Bolsa Família e Recepção. As contas que dependem da equipe inteira (de quem é cada quadra, duplicados, histórico) continuam sendo feitas com a equipe toda; só o resultado é recortado. Os relatórios do PEC precisam estar carregados no aparelho.</li>
       <li>Pacientes de teste/treinamento são excluídos automaticamente de todas as análises.</li>
@@ -4544,10 +4584,13 @@ function recImportarLink() {
    código <script id="gasMun"> como app da Web. O site lista as equipes; cada uma só abre com a senha de 6 dígitos dela.
    Os arquivos baixados são processados aqui, como se tivessem sido arrastados (a equipe sai do cabeçalho do relatório). */
 const MUN_KEY = 'apsemdia.municipio.v1';
-const PASTA = { url: '', nome: '', senhas: {}, lembrar: false, cfgPasta: '', cfgNome: '', site: '' };
+const PASTA = { url: '', nome: '', senhas: {}, mestra: '', lembrar: false, cfgPasta: '', cfgNome: '', site: '' };
 try { Object.assign(PASTA, JSON.parse(localStorage.getItem(MUN_KEY) || '{}')); PASTA.senhas = PASTA.senhas || {}; } catch (e) { }
 const salvarMun = () => { try { localStorage.setItem(MUN_KEY, JSON.stringify(PASTA)); } catch (e) { } };
-const MS = { equipes: null, erro: '', carregando: false, marcadas: new Set(), pw: {}, q: '', baixando: false };
+const MS = { equipes: null, erro: '', carregando: false, marcadas: new Set(), pw: {}, q: '', baixando: false, gestor: !!PASTA.mestra, pwMestra: PASTA.mestra || '' };
+// modo gestor: já começa com todas as equipes que têm arquivos marcadas
+const munMarcarTodas = () => { for (const e of MS.equipes || []) if (e.em) MS.marcadas.add(e.id); };
+const munEsquecerMestra = () => { PASTA.mestra = ''; MS.pwMestra = ''; };
 const munOn = () => urlGasOk(PASTA.url);
 async function munApi(d, url) {
   const r = await fetch(url || PASTA.url, { method: 'POST', body: JSON.stringify(d) });
@@ -4559,7 +4602,7 @@ const siteBase = () => ((PASTA.site || '').trim() || (/^https?:/.test(location.p
 const linkMun = () => siteBase() + '#mun=' + b64e({ u: PASTA.url, n: PASTA.nome });
 function munConectarLink(t) {
   const m = String(t || '').match(/#mun=([\w-]+)/); if (!m) return false;
-  try { const o = b64d(m[1]); if (!urlGasOk(o.u)) return false; if (o.u !== PASTA.url) { PASTA.senhas = {}; MS.marcadas.clear(); } PASTA.url = o.u; PASTA.nome = o.n || ''; salvarMun(); MS.equipes = null; return true; } catch (e) { return false; }
+  try { const o = b64d(m[1]); if (!urlGasOk(o.u)) return false; if (o.u !== PASTA.url) { PASTA.senhas = {}; munEsquecerMestra(); MS.gestor = false; MS.marcadas.clear(); } PASTA.url = o.u; PASTA.nome = o.n || ''; salvarMun(); MS.equipes = null; return true; } catch (e) { return false; }
 }
 function munImportarLink() {
   if (!/^#mun=/.test(location.hash)) return false;
@@ -4571,7 +4614,7 @@ function munImportarLink() {
 async function munListar(forcar) {
   if (!munOn() || MS.carregando || (MS.equipes && !forcar)) return;
   MS.carregando = true; MS.erro = ''; renderMunBox();
-  try { const j = await munApi({ acao: 'equipes' }); if (!j.ok) throw new Error(j.erro || 'erro na pasta'); MS.equipes = j.equipes || []; if (j.municipio && !PASTA.nome) { PASTA.nome = j.municipio; salvarMun(); } }
+  try { const j = await munApi({ acao: 'equipes' }); if (!j.ok) throw new Error(j.erro || 'erro na pasta'); MS.equipes = j.equipes || []; if (MS.gestor && !MS.marcadas.size) munMarcarTodas(); if (j.municipio && !PASTA.nome) { PASTA.nome = j.municipio; salvarMun(); } }
   catch (e) { MS.erro = 'Não foi possível abrir a pasta da Secretaria: ' + e.message; }
   MS.carregando = false; renderMunBox();
 }
@@ -4591,26 +4634,37 @@ function renderMunBox() {
   root.innerHTML = `<div class="dlg-sec" style="margin-top:0"><div class="row"><h4 style="margin:0">☁️ Pasta da Secretaria${PASTA.nome ? ' · ' + esc(PASTA.nome) : ''}</h4><span class="sp"></span>
       <button class="btn sm" data-munatual title="Buscar de novo a lista de equipes">↻</button><button class="btn sm" data-muncfg title="Configurar (Secretaria), trocar ou desconectar a pasta">⚙</button></div>
     ${MS.carregando ? '<p class="small muted" style="margin:8px 0 0">Abrindo a pasta…</p>' : MS.erro ? `<p class="small" style="color:var(--bad-ink);margin:8px 0 0">${esc(MS.erro)} <button class="btn sm" data-munatual>Tentar de novo</button></p>` : !MS.equipes ? '' : `
-    <p class="small" style="margin:6px 0">Marque a equipe e digite a <b>senha de 6 dígitos</b> dela. Quem cuida de mais de uma equipe (gerência) marca todas e abre de uma vez.</p>
+    <label class="chk small" style="margin:8px 0 6px"><input type="checkbox" id="munGestor" ${MS.gestor ? 'checked' : ''}> <b>Sou gestor</b>: abrir as equipes com a senha mestra</label>
+    ${MS.gestor ? `<div class="rlink" style="margin-bottom:6px"><input type="password" inputmode="numeric" maxlength="8" id="munMestra" autocomplete="off" value="${esc(MS.pwMestra)}" placeholder="senha mestra (8 números)" aria-label="Senha mestra"></div>
+    <p class="small" style="margin:6px 0">As equipes com arquivos já vêm marcadas. Desmarque as que não quiser abrir.</p>` : `<p class="small" style="margin:6px 0">Marque a equipe e digite a <b>senha de 6 dígitos</b> dela. Quem cuida de mais de uma equipe marca todas e abre de uma vez.</p>`}
     ${eqs.length > 8 ? `<input type="search" id="munQ" value="${esc(MS.q)}" placeholder="Procurar equipe" aria-label="Procurar equipe" style="width:100%;margin-bottom:6px;padding:7px 10px;border:1px solid var(--line-2);border-radius:10px;background:var(--surface);color:inherit;font:inherit">` : ''}
     <div class="munlist">${vis.map(e => { const m = MS.marcadas.has(e.id); return `<div class="munrow${m ? ' on' : ''}"><label class="chk"><input type="checkbox" data-munck="${esc(e.id)}" ${m ? 'checked' : ''}> <b>${esc(e.nome)}</b></label><span class="small muted">${e.em ? 'arquivos de ' + fmt(new Date(e.em)) : 'pasta vazia'}</span>
-        ${m ? `<input type="password" inputmode="numeric" maxlength="6" autocomplete="off" data-munpw="${esc(e.id)}" value="${esc(munSenha(e.id))}" placeholder="senha" aria-label="Senha de ${esc(e.nome)}">` : '<span></span>'}</div>`; }).join('') || '<p class="small muted">Nenhuma equipe encontrada.</p>'}</div>
-    <div class="row" style="margin-top:8px"><label class="chk small"><input type="checkbox" id="munLembrar" ${PASTA.lembrar ? 'checked' : ''}> Lembrar as senhas neste computador</label><span class="sp"></span>
+        ${m && !MS.gestor ? `<input type="password" inputmode="numeric" maxlength="6" autocomplete="off" data-munpw="${esc(e.id)}" value="${esc(munSenha(e.id))}" placeholder="senha" aria-label="Senha de ${esc(e.nome)}">` : '<span></span>'}</div>`; }).join('') || '<p class="small muted">Nenhuma equipe encontrada.</p>'}</div>
+    <div class="row" style="margin-top:8px"><label class="chk small"><input type="checkbox" id="munLembrar" ${PASTA.lembrar ? 'checked' : ''}> ${MS.gestor ? 'Lembrar a senha mestra neste computador' : 'Lembrar as senhas neste computador'}</label><span class="sp"></span>
       <button class="btn pri" data-munbaixar ${!nMarc || MS.baixando ? 'disabled' : ''}>${MS.baixando ? 'Baixando…' : '⤓ Abrir ' + (nMarc > 1 ? nMarc + ' equipes' : 'equipe')}</button></div>`}
   </div>`;
 }
 async function munBaixar() {
   const eqs = (MS.equipes || []).filter(e => MS.marcadas.has(e.id));
-  const falta = eqs.filter(e => munSenha(e.id).length !== 6);
+  const falta = MS.gestor ? [] : eqs.filter(e => munSenha(e.id).length !== 6);
+  if (MS.gestor && MS.pwMestra.length !== 8) { toast('Digite a senha mestra de 8 números'); $('#munMestra')?.focus(); return; }
   if (falta.length) { toast('Digite a senha de 6 dígitos de ' + falta.map(e => e.nome).join(', ')); return; }
   MS.baixando = true; renderMunBox();
-  const erros = [], grupos = [];
+  const erros = [], grupos = []; let gestor = '';
+  if (MS.gestor) {
+    $('#loadMsg').innerHTML = 'Conferindo a senha mestra…';
+    try {
+      const j = await munApi({ acao: 'mestra', senha: MS.pwMestra });
+      if (!j.ok) { if (/incorreta/i.test(j.erro || '')) { munEsquecerMestra(); salvarMun(); } throw new Error(/desconhecida/i.test(j.erro || '') ? 'O código da pasta é da versão antiga: cole o código novo no Apps Script, rode "configurar" e publique uma Nova versão.' : j.erro); }
+      gestor = j.gestor; PASTA.mestra = PASTA.lembrar ? MS.pwMestra : '';
+    } catch (x) { MS.baixando = false; renderMunBox(); $('#loadMsg').innerHTML = `<div style="color:var(--bad-ink)">⚠ ${esc(x.message)}</div>`; return; }
+  }
   for (const e of eqs) {
     $('#loadMsg').innerHTML = `Abrindo <b>${esc(e.nome)}</b>…`;
     try {
-      const j = await munApi({ acao: 'abrir', id: e.id, senha: munSenha(e.id) });
+      const j = await munApi(gestor ? { acao: 'abrir', id: e.id, gestor } : { acao: 'abrir', id: e.id, senha: munSenha(e.id) });
       if (!j.ok) { erros.push(j.erro); if (/incorreta/i.test(j.erro || '')) { delete PASTA.senhas[e.id]; delete MS.pw[e.id]; } continue; }
-      if (PASTA.lembrar) PASTA.senhas[e.id] = munSenha(e.id);
+      if (PASTA.lembrar && !gestor) PASTA.senhas[e.id] = munSenha(e.id);
       const lista = (j.arquivos || []).slice(); let k = 0;
       const g = { e, token: j.token, files: [], solta: !j.subpasta, rodadas: [], velhas: [], okVelhas: true }; grupos.push(g);
       if (!lista.length) { erros.push(`${e.nome}: a pasta da equipe está vazia`); continue; }
@@ -4683,13 +4737,15 @@ $('#munBox').addEventListener('click', e => {
 $('#munBox').addEventListener('change', e => {
   const c = e.target.closest('[data-munck]');
   if (c) { if (c.checked) MS.marcadas.add(c.dataset.munck); else MS.marcadas.delete(c.dataset.munck); renderMunBox(); const p = c.checked && $(`#munBox [data-munpw="${CSS.escape(c.dataset.munck)}"]`); if (p && !p.value) p.focus(); return; }
-  if (e.target.id === 'munLembrar') { PASTA.lembrar = e.target.checked; if (!PASTA.lembrar) PASTA.senhas = {}; salvarMun(); }
+  if (e.target.id === 'munGestor') { MS.gestor = e.target.checked; if (MS.gestor) munMarcarTodas(); else { MS.marcadas.clear(); munEsquecerMestra(); salvarMun(); } renderMunBox(); if (MS.gestor) $('#munMestra').focus(); return; }
+  if (e.target.id === 'munLembrar') { PASTA.lembrar = e.target.checked; if (!PASTA.lembrar) { PASTA.senhas = {}; PASTA.mestra = ''; } salvarMun(); }
 });
 $('#munBox').addEventListener('input', e => {
   const p = e.target.closest('[data-munpw]'); if (p) { p.value = p.value.replace(/\D/g, '').slice(0, 6); MS.pw[p.dataset.munpw] = p.value; return; }
+  if (e.target.id === 'munMestra') { e.target.value = MS.pwMestra = e.target.value.replace(/\D/g, '').slice(0, 8); return; }
   if (e.target.id === 'munQ') { MS.q = e.target.value; const pos = e.target.selectionStart; renderMunBox(); const n = $('#munQ'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) { } } }
 });
-$('#munBox').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('[data-munpw]')) { e.preventDefault(); munBaixar(); } });
+$('#munBox').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('[data-munpw],#munMestra') && !MS.baixando) { e.preventDefault(); munBaixar(); } });
 
 // ---- configuração da pasta (Secretaria) ----
 function codigoMun() { return $('#gasMun').textContent.trim().replace('__PASTA_ID__', pastaIdDe(PASTA.cfgPasta)).replace('__MUNICIPIO__', String(PASTA.cfgNome || '').replace(/['\\\n\r]/g, ' ').trim()); }
@@ -4720,7 +4776,7 @@ function renderMunCfg() {
         <button class="btn sm pri" data-copiar="${esc(codigoMun())}">📋 Copiar código</button></li>
       <li>Abra <span class="code">script.new</span> <button class="btn sm" data-copiar="https://script.new">Copiar</button> na mesma conta da Secretaria. Apague tudo o que estiver escrito, cole o código e clique em 💾 <b>Salvar</b>. Dê o nome <b>APS em Dia - Pasta do município</b>.</li>
       <li>No topo, escolha a função <b>configurar</b> e clique em <b>Executar</b>. O Google pede autorização: <i>Revisar permissões › conta da Secretaria › Avançado › Acessar (não seguro) › Permitir</i>. É o aviso padrão do Google para scripts próprios.</li>
-      <li>Embaixo aparece o <b>Registro de execução</b> com o link da planilha <b>APS em Dia · Senhas das equipes</b>. Abra: cada equipe tem uma <b>senha de 6 dígitos</b> (coluna B). Na coluna C, <b>NAO</b> bloqueia a equipe.</li>
+      <li>Embaixo aparece o <b>Registro de execução</b> com o link da planilha <b>APS em Dia · Senhas das equipes</b>. Abra: cada equipe tem uma <b>senha de 6 dígitos</b> (coluna B). Na coluna C, <b>NAO</b> bloqueia a equipe. A aba <b>Gestor</b> tem a <b>senha mestra</b>, que abre todas as equipes liberadas: não mande para as equipes.</li>
       <li><b>Implantar › Nova implantação</b> › ⚙ tipo <b>App da Web</b> › Executar como: <b>Eu</b> › Quem pode acessar: <b>Qualquer pessoa</b> (não "Qualquer pessoa com Conta do Google") › <b>Implantar</b>. Copie a <b>URL do app da Web</b> (termina em <span class="code">/exec</span>).</li>
       <li>Cole aqui e teste:<div class="rlink"><input type="url" id="mcUrl" value="${esc(PASTA.url)}" placeholder="https://script.google.com/macros/s/…/exec"><button class="btn sm pri" id="mcTestar">Testar e salvar</button></div></li>` : '<li class="muted">Cole o link da pasta acima para ver os próximos passos.</li>'}
     </ol></div>
@@ -4733,13 +4789,14 @@ function renderMunCfg() {
       <li>Mande a <b>senha</b> de cada equipe <b>só para quem é daquela equipe</b>, em mensagem individual. A gerência de uma UBS com várias equipes recebe as senhas de todas elas.</li>
       <li>Na UBS: abrir o link › <b>Carregar planilhas</b> › marcar a equipe › digitar a senha › <b>Abrir</b>. Na semana seguinte, é só repetir (pode marcar "Lembrar as senhas").</li>
       <li>Equipe nova: crie a pasta dela e rode <b>configurar</b> de novo. Trocar uma senha: edite na planilha de senhas.</li>
-      <li>Saiu versão nova do código no site? Copie de novo, cole no Apps Script, salve e use <b>Implantar › Gerenciar implantações › ✏ › Nova versão</b>: a URL e o link continuam os mesmos.</li>
+      <li><b>Gestor do município:</b> em <b>Carregar planilhas</b>, marque <b>Sou gestor</b> e digite a senha mestra (aba <b>Gestor</b> da planilha de senhas). Para trocar, edite a célula B2 (8 números); para desligar, escreva <b>NAO</b> em C2.</li>
+      <li>Saiu versão nova do código no site? Copie de novo, cole no Apps Script, salve, execute <b>configurar</b> (as senhas atuais não mudam) e use <b>Implantar › Gerenciar implantações › ✏ › Nova versão</b>: a URL e o link continuam os mesmos.</li>
     </ol></div>` : ''}`;
   const ren = () => { salvarMun(); renderMunCfg(); };
   $('#mcPasta').onchange = e => { PASTA.cfgPasta = e.target.value.trim(); ren(); };
   $('#mcNome').onchange = e => { PASTA.cfgNome = e.target.value.trim(); ren(); };
   if ($('#mcSite')) $('#mcSite').onchange = e => { PASTA.site = e.target.value.trim(); ren(); };
-  if ($('#mcSair')) $('#mcSair').onclick = () => { if (!confirm('Desconectar este computador da pasta da Secretaria?')) return; Object.assign(PASTA, { url: '', nome: '', senhas: {} }); MS.equipes = null; MS.marcadas.clear(); ren(); renderMunBox(); };
+  if ($('#mcSair')) $('#mcSair').onclick = () => { if (!confirm('Desconectar este computador da pasta da Secretaria?')) return; Object.assign(PASTA, { url: '', nome: '', senhas: {} }); munEsquecerMestra(); MS.gestor = false; MS.equipes = null; MS.marcadas.clear(); ren(); renderMunBox(); };
   if ($('#mcTestar')) $('#mcTestar').onclick = async () => {
     const url = $('#mcUrl').value.trim();
     if (!urlGasOk(url)) { toast('Cole a URL do app da Web: começa com https://script.google.com/ e termina em /exec'); return; }
