@@ -533,6 +533,9 @@ a.btn{text-decoration:none;color:inherit}
   #print-root .plista tr:not(.novacasa) td.casa1{border-bottom-color:transparent}
   #print-root .plista tr.novacasa td{border-top:1.5px solid #64748b}
   #print-root .ficha .idg .idrow{grid-template-columns:1.1fr 1.35fr 1fr .8fr .9fr}
+  #print-root .gdoc{font-size:11px}#print-root .gdoc .ph{font-size:11px}#print-root .gdoc h1{font-size:17px;margin-bottom:4px}#print-root .gdoc h2{font-size:12.5px;margin:12px 0 4px}#print-root .gdoc th{font-size:9.5px}#print-root .gdoc th:first-child{width:26%}
+  #print-root .gdoc td{border:1px solid #999}#print-root .gdoc .dl{margin-top:8px;break-inside:avoid}#print-root .gdoc .dl i{display:block;height:20px;border-bottom:1px solid #999}
+  #print-root .gdoc .dc{list-style:none;margin:4px 0;padding:0}#print-root .gdoc .dc li{padding:3px 0;font-size:11.5px}
   #print-root .plista .foot{margin-top:4px;font-size:8px;color:#555}
   #print-root .plista h2{font-size:10.5px;margin:8px 0 1px;break-after:avoid}
   #print-root .plista .incd{font-size:8px;color:#444;margin:0 0 3px}
@@ -628,6 +631,7 @@ a.btn{text-decoration:none;color:inherit}
     </div>
   </div>
 
+  <div id="sugest" hidden></div>
   <section class="view on" id="v-painel"></section>
   <section class="view" id="v-alertas"></section>
   <section class="view" id="v-filtros"></section>
@@ -1905,7 +1909,7 @@ function render() {
   const has = !!BASE;
   $('#emptyState').style.display = has ? 'none' : '';
   $$('section.view').forEach(s => s.style.visibility = has ? '' : 'hidden');
-  aplicarModoAcs(); renderVis(); recRender(true);
+  aplicarModoAcs(); renderVis(); recRender(true); sugerir(($('.tab[aria-selected="true"]') || { dataset: {} }).dataset.v);
   if (!has) { $$('section.view:not(#v-recepcao)').forEach(s => s.innerHTML = ''); renderComo(); renderGuias(); $('#v-como').style.visibility = ''; $('#v-guias').style.visibility = ''; $('#v-recepcao').style.visibility = ''; if (recOn()) renderBolsa(); if (Object.values(TEAMS).filter(t => t.resumo).length >= 2) { renderMunicipio(); $('#v-municipio').style.visibility = ''; } $('#hdrEquipe').textContent = CUR && TEAMS[CUR] ? TEAMS[CUR].nome : 'Equipe'; $('#hdrSub').textContent = CUR && TEAMS[CUR] ? 'aguardando os relatórios desta equipe' : 'Painel de acompanhamento e busca ativa · e-SUS APS / PEC'; $('#alertBadge').hidden = true; return; }
   $('#hdrEquipe').textContent = escopoNome();
   $('#hdrSub').textContent = [BASE.meta.unidade || 'Unidade de Saúde', BASE.meta.municipio, 'dados de ' + fmt(BASE.ref)].filter(Boolean).join(' · ');
@@ -2601,6 +2605,7 @@ function mostrarSub() {
   if (!PN_SUBS.some(s => s[0] === PN_SUB)) PN_SUB = 'ind';
   $$('#v-painel [data-pn]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.pn === PN_SUB)));
   $$('#v-painel .pnsub').forEach(d => d.hidden = d.id !== 'pn-' + PN_SUB);
+  if ($('#v-painel').classList.contains('on')) sugerir('painel');
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-pn]'); if (!b) return;
@@ -3230,7 +3235,53 @@ const GUIAS = [
     p: ['Escolha <b>um dia fixo</b> e uma pessoa responsável.', 'Gere os 9 relatórios no PEC, à mão ou com o <b>Coletor do PEC</b>.', 'Carregue no site e confira a data no topo.', 'O gestor pode abrir todas as equipes pela Pasta da Secretaria, com a senha mestra.', 'Computador compartilhado: ao terminar, use <b>Apagar tudo deste computador</b>.'],
     d: 'O PEC pode levar algum tempo para mostrar o que foi registrado hoje. Não refaça o registro só porque o número ainda não mudou.' }
 ];
-const AULAS = [['O SUS e a integralidade do cuidado', 'O papel da atenção primária e seus limites.'], ['Territorialização e planejamento territorial', 'Conhecer a área, cadastrar, mapear e priorizar.'], ['Modelos de atenção à saúde', 'Condições agudas e crônicas pedem cuidados diferentes.'], ['Uso racional dos recursos', 'De onde vem o dinheiro e como gastar bem.'], ['Cuidado multiprofissional', 'Plano de cuidado e trabalho compartilhado.'], ['Ferramentas para coordenar o cuidado', 'Tecnologias que ajudam a equipe a não perder ninguém.'], ['A atenção primária e a rede', 'Primeiro contato, encaminhamento e retorno.'], ['Risco e vulnerabilidade', 'A escala de vulnerabilidade familiar na prática.'], ['Promoção e vigilância em saúde', 'Juntar prevenção, vigilância e rotina da UBS.'], ['Saúde digital na gestão da clínica', 'e-SUS APS, Siaps, privacidade e uso dos dados.'], ['Telessaúde e novas tecnologias', 'Quando usar cada tipo de atendimento a distância.'], ['Saúde bucal', 'A rede de saúde bucal e o câncer de boca.'], ['Pesquisa, avaliação e qualidade', 'Transformar dado em informação útil.'], ['Planejar para melhorar o cuidado', 'Achar o problema e organizar o trabalho.'], ['Cuidado da pessoa com câncer', 'Prevenção, suspeita e caminho na rede.'], ['Cuidados paliativos', 'Reconhecer a necessidade e apoiar a família.'], ['Saúde mental 1', 'Sofrimento mental e cuidado na comunidade.'], ['Saúde mental 2', 'A rede de atenção psicossocial e o risco.'], ['Saúde mental 3', 'Álcool, outras drogas e redução de danos.'], ['Pessoas neurodivergentes', 'Cuidado sem estigma, com a família.']];
+const AULAS = [
+  ['O SUS e a integralidade do cuidado', 'O papel da atenção primária e seus limites.', 'A unidade continua responsável pela pessoa mesmo depois de encaminhar.', 'Escolha 3 pessoas encaminhadas neste mês e confira se foram atendidas e se voltaram.'],
+  ['Territorialização e planejamento territorial', 'Conhecer a área, cadastrar, mapear e priorizar.', 'Território é onde a vida acontece: barreiras, renda e apoio contam tanto quanto a rua.', 'Marque no mapa da micro área 3 pontos de risco e 3 pontos de apoio e leve à reunião.'],
+  ['Modelos de atenção à saúde', 'Condições agudas e crônicas pedem cuidados diferentes.', 'A crise de uma doença crônica quase sempre mostra uma falha no acompanhamento.', 'Toda vez que um hipertenso ou diabético chegar em crise, veja quando foi a última consulta e marque o retorno antes de ele sair.'],
+  ['Uso racional dos recursos', 'De onde vem o dinheiro e como gastar bem.', 'Gastar bem é evitar repetição e fazer o que tem resultado.', 'Antes de pedir um exame, veja no prontuário se já existe um recente.'],
+  ['Cuidado multiprofissional', 'Plano de cuidado e trabalho compartilhado.', 'O plano de cuidado só funciona com metas claras, combinadas com a pessoa.', 'Leve um caso difícil por reunião e preencha o Plano de cuidado compartilhado.'],
+  ['Ferramentas para coordenar o cuidado', 'Tecnologias que ajudam a equipe a não perder ninguém.', 'O Projeto Terapêutico Singular tem quatro momentos: conhecer, combinar metas, dividir tarefas e reavaliar.', 'Escolha uma família e saia da reunião com responsável, prazo e data de revisão.'],
+  ['A atenção primária e a rede', 'Primeiro contato, encaminhamento e retorno.', 'Um bom encaminhamento conta o que a unidade já fez e o que espera do especialista.', 'Use o Roteiro de encaminhamento e combine quem acompanha a pessoa durante a espera.'],
+  ['Risco e vulnerabilidade', 'A escala de vulnerabilidade familiar na prática.', 'Risco é da doença; vulnerabilidade é da vida da família. As duas definem a frequência das visitas.', 'Calcule a pontuação de 5 famílias e veja se a visita está no ritmo certo.'],
+  ['Promoção e vigilância em saúde', 'Juntar prevenção, vigilância e rotina da UBS.', 'Notificar não é burocracia: é o aviso que faz a vigilância agir.', 'Confira com a equipe quais casos da semana precisavam de notificação e se ela foi feita.'],
+  ['Saúde digital na gestão da clínica', 'e-SUS APS, Siaps, privacidade e uso dos dados.', 'Registro sem profissional, equipe ou CBO corretos pode não contar para a equipe.', 'Escolha 5 registros da semana e confira CPF ou CNS, equipe e CBO.'],
+  ['Telessaúde e novas tecnologias', 'Quando usar cada tipo de atendimento a distância.', 'O atendimento a distância amplia o acesso, mas suspeita de gravidade é presencial.', 'Use mensagem só para lembrete e orientação geral, sem dado de saúde da pessoa.'],
+  ['Saúde bucal', 'A rede de saúde bucal e o câncer de boca.', 'Toda a equipe pode perceber problema de boca, não só o dentista.', 'Na visita, pergunte sobre dor, sangramento e ferida que não cicatriza em 15 dias. Se houver, leve à saúde bucal.'],
+  ['Pesquisa, avaliação e qualidade', 'Transformar dado em informação útil.', 'Indicador bom é o que ajuda a decidir, não o que enche tabela.', 'Escolha um indicador por mês, veja as pessoas por trás dele e mude uma coisa na rotina.'],
+  ['Planejar para melhorar o cuidado', 'Achar o problema e organizar o trabalho.', 'Não dá para resolver tudo: priorize pelo tamanho, pela gravidade, pelos recursos e pelo que está ao alcance.', 'Dê nota de 0 a 10 aos problemas na folha Prioridade dos problemas e comece pelo primeiro.'],
+  ['Cuidado da pessoa com câncer', 'Prevenção, suspeita e caminho na rede.', 'Diante de suspeita de câncer, o tempo conta e a unidade segue junto.', 'Mantenha uma lista de suspeitas e confira toda semana se o exame saiu e se a consulta foi marcada.'],
+  ['Cuidados paliativos', 'Reconhecer a necessidade e apoiar a família.', 'Cuidado paliativo pode começar cedo, junto com o tratamento, e inclui quem cuida.', 'Na visita ao acamado, pergunte também pelo cuidador: sono, descanso e quem o substitui.'],
+  ['Saúde mental 1', 'Sofrimento mental e cuidado na comunidade.', 'Escutar já é cuidado, e remédio não é a primeira nem a única resposta.', 'Em quem volta muitas vezes com queixas vagas, reserve um tempo de conversa e discuta o caso em equipe.'],
+  ['Saúde mental 2', 'A rede de atenção psicossocial e o risco.', 'Reconhecer o risco e também o que protege a pessoa: família, vínculo e trabalho.', 'Tenha à mão o contato do CAPS e o fluxo de crise. Quem fala em morrer não fica sozinho: chame o profissional na hora; em emergência, SAMU 192.'],
+  ['Saúde mental 3', 'Álcool, outras drogas e redução de danos.', 'Reduzir danos é construir limites com a pessoa, sem julgamento e sem exigir tudo de uma vez.', 'Pergunte o que ela quer mudar primeiro e combine um passo pequeno com data de retorno.'],
+  ['Pessoas neurodivergentes', 'Cuidado sem estigma, com a família.', 'Sinal de alerta no desenvolvimento pede ação cedo, sem esperar o diagnóstico fechado.', 'Leve a Caderneta da Criança em toda visita, compare os marcos e avise a equipe se algo faltar.']
+];
+/* Documentos modelo: saem em branco, para preencher à mão. [id, título, para que serve, funções, corpo] */
+const dLin = (t, n = 1) => `<div class="dl"><b>${t}</b>${'<i></i>'.repeat(n)}</div>`;
+const dTab = (cols, n, alt = 40) => `<table><thead><tr>${cols.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${`<tr style="height:${alt}px">${'<td></td>'.repeat(cols.length)}</tr>`.repeat(n)}</tbody></table>`;
+const dSN = l => `<ul class="dc">${l.map(x => `<li>☐ ${x}</li>`).join('')}</ul>`;
+const dCab = 'Equipe: ____________________ &nbsp; Micro área: ______ &nbsp; Data: ____/____/______';
+const DOCS = [
+  ['plano', 'Plano de ação da equipe', 'Quem faz o quê e até quando.', ['ger', 'enf'], () => dTab(['Problema', 'Causa provável', 'O que fazer', 'Responsável', 'Prazo', 'Como saber se deu certo', 'Feito'], 5, 92)],
+  ['prior', 'Prioridade dos problemas', 'Escolher por onde começar, com nota de 0 a 10.', ['ger', 'enf', 'acs'], () => '<p>Dê nota de <b>0 a 10</b> em cada coluna. Comece pelo problema com a maior soma.</p>' + dTab(['Problema', 'Tamanho: quantas pessoas atinge', 'Gravidade: o quanto preocupa', 'Recursos: há como tratar ou evitar', 'Alcance: a equipe consegue agir', 'Soma', 'Ordem'], 8, 62)],
+  ['pts', 'Plano de cuidado compartilhado', 'Para casos difíceis, com a participação da pessoa.', ['enf', 'acs'], () => dLin('Nome e data de nascimento') + dLin('1. Conhecer: saúde, família, casa, trabalho e apoio', 4) + dLin('O que mais incomoda a pessoa, nas palavras dela', 2) + '<h2>2. Metas combinadas com a pessoa &nbsp;·&nbsp; 3. Quem faz o quê</h2>' + dTab(['Meta', 'O que fazer', 'Responsável', 'Prazo'], 5, 46) + dLin('4. Reavaliar em ____/____/______. O que mudou', 3) + dLin('Profissional de referência')],
+  ['visita', 'Roteiro da visita domiciliar', 'Para não esquecer nada na casa.', ['acs', 'enf'], () => dLin('Endereço e responsável familiar') + '<h2>Antes de sair</h2>' + dSN(['Vi as pendências de todos os moradores', 'Levo o que a equipe pediu para entregar']) + '<h2>Na casa</h2>' + dSN(['Conferi CPF, telefone, endereço e quem mora na casa', 'Gestante, puérpera ou bebê: consultas e vacinas em dia', 'Hipertenso ou diabético: remédio, pressão, exames e próxima consulta', 'Idoso ou acamado: quedas, alimentação, vacina e quem cuida', 'Criança: caderneta, peso, vacinas e desenvolvimento', 'Mulher: exames preventivos conforme a idade', 'Saúde bucal: dor, sangramento ou ferida que não cicatriza', 'Água parada, lixo e segurança da casa', 'Tristeza, violência, uso de álcool ou outras drogas: ouvir com sigilo']) + '<h2>Depois</h2>' + dSN(['Registrei a visita no mesmo dia', 'Levei à equipe o que não consegui resolver']) + dLin('Combinado com a família', 3) + dLin('Próxima visita')],
+  ['enc', 'Roteiro de encaminhamento', 'O que não pode faltar ao encaminhar.', ['enf'], () => dLin('Nome, data de nascimento e CNS') + dLin('Motivo e pergunta para o especialista', 2) + dLin('História e exame: desde quando, o que piora, achados', 4) + dLin('O que a unidade já fez: tratamentos e resposta', 3) + dLin('Exames já feitos, com data', 2) + dLin('Remédios em uso e alergias', 2) + dLin('Risco e vulnerabilidade: por que não pode esperar', 2) + '<h2>Acompanhamento pela unidade</h2>' + dSN(['A pessoa sabe para onde vai e o que levar', 'Telefone conferido', 'Alguém da equipe ficou responsável por acompanhar a espera', 'Retorno na unidade marcado']) + dLin('Responsável e data do retorno')],
+  ['ata', 'Registro da reunião de equipe', 'Uma folha por reunião.', ['ger', 'enf', 'acs'], () => dLin('Presentes', 2) + dLin('O que foi combinado na última reunião e o que foi feito', 3) + dLin('O que melhorou e o que piorou', 2) + dLin('Casos discutidos (só iniciais)', 3) + '<h2>Combinados de hoje</h2>' + dTab(['O que', 'Quem', 'Até quando'], 6, 38) + dLin('Próxima reunião')]
+];
+/* Sugestões em cada aba: o que cada função faz com o que está na tela. chave: aba ou 'painel/sub' → [guia, acs, enf, ger] */
+const SUGEST = {
+  'painel/ind': ['busca', 'Veja qual cuidado está mais atrasado na sua micro área e comece as visitas por ele.', 'Escolha um indicador por mês e abra as vagas antes de chamar as pessoas.', 'Leve à reunião no máximo 3 indicadores e saia com o plano de ação preenchido.'],
+  'painel/ter': ['territorio', 'Confira na rua se quem está sem micro área ainda mora no endereço.', 'Comece por gestantes, crianças, hipertensos e diabéticos sem micro área.', 'Compare a carga dos ACS pelo número de pessoas e também pela distância e pelos acamados.'],
+  'painel/acomp': ['reuniao', 'Use os números para organizar a sua semana e peça apoio onde travou.', 'Veja com cada ACS quem falta visitar e o motivo.', 'Use para dividir apoio, não para comparar pessoas.'],
+  'painel/cad': ['cadastro', 'Corrija um pouco a cada visita: CPF, telefone, endereço e condições de saúde.', 'Confira diabetes, hipertensão e gestação que faltam no cadastro.', 'Combine um prazo e uma pessoa responsável por cada tipo de erro.'],
+  alertas: ['visitas', 'Visite primeiro quem está nesta tela, começando pelos vermelhos.', 'Reserve vaga na semana para puérpera, recém-nascido e gestante.', 'Confira na reunião se cada alerta tem um responsável.'],
+  filtros: ['busca', 'Peça a lista da sua micro área e devolva com o motivo de quem não veio.', 'Monte um grupo por semana, pequeno o bastante para terminar.', 'Guarde a lista só no computador da unidade e apague depois de usar.'],
+  busca: ['busca', 'Leve a ficha na visita e resolva as pendências de todos da casa.', 'Resolva no mesmo dia o que for possível: pressão, peso, exame do pé e pedidos.', 'Combine prazo para as fichas voltarem preenchidas.'],
+  domic: ['visitas', 'Junte as casas da mesma quadra e olhe todos os moradores antes de sair.', 'Planeje a visita ao acamado junto com o ACS.', 'Veja se as casas sem visita recente se concentram em algum lugar.'],
+  evol: ['reuniao', 'Compare a sua micro área com ela mesma no mês anterior.', 'Se piorou, veja primeiro se foi falta de registro.', 'Abra a reunião por aqui: o que melhorou, o que piorou e por quê.']
+};
 // [id, texto, pontos, 'n' = quantas pessoas | 'c' = sim/não da casa]
 const EVF = [['leito', 'Pessoas restritas ao leito', 3], ['fis', 'Pessoas com deficiência física', 3], ['int', 'Pessoas com deficiência intelectual', 3], ['desn', 'Pessoas com desnutrição grave', 3], ['drog', 'Uso prejudicial de álcool ou outras drogas', 2], ['desemp', 'Pessoas desempregadas', 2], ['analf', 'Pessoas não alfabetizadas', 1], ['bebe', 'Crianças menores de 6 meses', 1], ['ido', 'Pessoas com mais de 70 anos', 1], ['has', 'Pessoas com hipertensão', 1], ['dm', 'Pessoas com diabetes', 1]];
 const evfFaixa = n => n >= 9 ? ['R3', 'Vulnerabilidade máxima', 'atrasado'] : n >= 7 ? ['R2', 'Vulnerabilidade média', 'alerta'] : n >= 5 ? ['R1', 'Vulnerabilidade menor', 'alerta'] : ['R0', 'Vulnerabilidade habitual', 'ok'];
@@ -3249,6 +3300,19 @@ function evfCalc() {
   const mor = +$('#evfMor').value || 0, com = +$('#evfCom').value || 0, n = evfPontos(v, $('#evfSan').value, mor, com), f = evfFaixa(n);
   $('#evfRes').innerHTML = `<b style="font-size:20px">${n} ponto${n === 1 ? '' : 's'}</b> ${stTag(f[2], f[0] + ' · ' + f[1])}${mor && com ? '' : ' <span class="small muted">Falta informar moradores e cômodos.</span>'}`;
 }
+let SG_ABERTO = false; try { SG_ABERTO = localStorage.getItem('apsemdia.sugest') === '1'; } catch (e) { }
+function sugerir(v) {
+  const box = $('#sugest'); if (!box) return;
+  const s = BASE && SUGEST[v === 'painel' ? 'painel/' + PN_SUB : v]; box.hidden = !s; if (!s) { box.innerHTML = ''; return; }
+  box.innerHTML = `<details class="acc" ${SG_ABERTO ? 'open' : ''}><summary>${chev}<h3>💡 O que fazer com esta tela</h3></summary><div class="body"><ul class="gsteps" style="margin:0">${[['ACS', s[1]], ['Enfermagem', s[2]], ['Gerência', s[3]]].slice(0, BASE.acsMA ? 1 : 3).map(([q, t]) => `<li><b>${q}:</b> ${esc(t)}</li>`).join('')}</ul>
+    <button class="btn sm" style="margin-top:10px" data-gabrir="${s[0]}">📚 Passo a passo: ${esc(GUIAS.find(g => g.id === s[0]).t)}</button></div></details>`;
+}
+$('#sugest').addEventListener('toggle', e => { SG_ABERTO = e.target.open; try { localStorage.setItem('apsemdia.sugest', SG_ABERTO ? '1' : '0'); } catch (x) { } }, true);
+$('#sugest').addEventListener('click', e => {
+  const b = e.target.closest('[data-gabrir]'); if (!b) return;
+  G_SEL = ''; G_Q = ''; G_ABERTOS.add(b.dataset.gabrir); renderGuias(); go('guias');
+  const g = $(`#v-guias [data-guia="${b.dataset.gabrir}"]`); if (g) g.scrollIntoView({ block: 'start' });
+});
 function guiaCorpo(g, papel) {
   return `<ol class="gsteps">${g.p.map(x => `<li>${x}</li>`).join('')}</ol>${g.calc && !papel ? evfHTML() : ''}<p class="gdica small"><b>Atenção:</b> ${g.d}</p>`;
 }
@@ -3264,9 +3328,12 @@ function renderGuias() {
     <div class="row" style="margin-top:12px;flex-wrap:wrap">${BASE ? (g.ir || []).map(([a, v, t]) => `<button class="btn sm pri" data-${a}="${v}">${esc(t)}</button>`).join('') : ''}
       ${g.plano ? '<button class="btn sm" data-gplano>🖨 Plano de ação em branco (A4)</button>' : ''}<button class="btn sm" data-gprint="${g.id}">🖨 Imprimir este guia</button>
       <a class="small" href="${aulaUrl(g.aula)}" target="_blank" rel="noopener noreferrer">Aprofundar: aula do Conasems ↗</a>${g.extra ? `<a class="small" href="${g.extra[1]}" target="_blank" rel="noopener noreferrer">${esc(g.extra[0])} ↗</a>` : ''}</div></div></details>`).join('') || '<div class="empty card">Nenhum guia com essa busca.</div>'}
-  <details class="acc mt" data-guia="aulas" ${G_ABERTOS.has('aulas') ? 'open' : ''}><summary>${chev}<h3>Quer estudar mais? As aulas do curso</h3><span class="sp"></span><span class="small muted">${AULAS.length} aulas abertas</span></summary><div class="body">
+  <details class="acc mt" data-guia="docs" ${G_ABERTOS.has('docs') ? 'open' : ''}><summary>${chev}<h3>Documentos modelo para imprimir</h3><span class="sp"></span><span class="small muted">${DOCS.length} modelos</span></summary><div class="body">
+    <p class="small" style="margin:0">Folhas A4 em branco, para preencher à mão. Depois de preenchidas, têm dados de saúde: guarde na unidade.</p>
+    <ul class="gaulas">${DOCS.filter(d => !G_SEL || d[3].includes(G_SEL)).map(([id, t, d]) => `<li><b>${esc(t)}</b><div class="small muted">${esc(d)}</div><button class="btn sm" style="margin-top:6px" data-gdoc="${id}">🖨 Imprimir</button></li>`).join('') || '<li class="small muted">Nenhum modelo para esta função.</li>'}</ul></div></details>
+  <details class="acc mt" data-guia="aulas" ${G_ABERTOS.has('aulas') ? 'open' : ''}><summary>${chev}<h3>Aprenda e aplique: as aulas do curso</h3><span class="sp"></span><span class="small muted">${AULAS.length} aulas abertas</span></summary><div class="body">
     <p class="small" style="margin:0">Curso <b>Aperfeiçoamento da Prática em Coordenação do Cuidado a partir da APS</b>, do Ministério da Saúde e do Conasems. As aulas abrem sem senha no site deles; certificado só para quem está inscrito.</p>
-    <ul class="gaulas">${AULAS.map(([t, d], i) => `<li><a href="${aulaUrl(i + 1)}" target="_blank" rel="noopener noreferrer"><b>${i + 1}. ${esc(t)}</b> ↗</a><div class="small muted">${esc(d)}</div></li>`).join('')}</ul></div></details>
+    <ul class="gaulas">${AULAS.map(([t, d, ap, fz], i) => `<li><a href="${aulaUrl(i + 1)}" target="_blank" rel="noopener noreferrer"><b>${i + 1}. ${esc(t)}</b> ↗</a><div class="small muted">${esc(d)}</div><div class="small" style="margin-top:4px"><b>Aprenda:</b> ${esc(ap)}</div><div class="small"><b>Aplique:</b> ${esc(fz)}</div></li>`).join('')}</ul></div></details>
   <p class="small muted mt">Os guias são um resumo próprio do APS em Dia, com base nas aulas do Conasems, no Caderno de Atenção Básica 28 e nas notas do e-SUS APS. Vale sempre o protocolo do município.</p>`;
   evfCalc();
 }
@@ -3277,7 +3344,7 @@ function renderGuias() {
   root.addEventListener('click', e => {
     const f = e.target.closest('[data-gf]'); if (f) { G_SEL = f.dataset.gf; renderGuias(); return; }
     const p = e.target.closest('[data-gprint]'); if (p) { const g = GUIAS.find(x => x.id === p.dataset.gprint); imprimirG(`<div class="ph"><div><h1>${esc(g.t)}</h1>${esc(g.r)}</div></div>${guiaCorpo(g, true)}`); return; }
-    if (e.target.closest('[data-gplano]')) { imprimirG(`<div class="ph"><div><h1>Plano de ação da equipe</h1>Equipe: ______________________________ &nbsp; Data: ____/____/______ &nbsp; Próxima revisão: ____/____/______</div></div><table><thead><tr>${['Problema', 'Causa provável', 'O que fazer', 'Responsável', 'Prazo', 'Como saber se deu certo', 'Feito'].map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${'<tr style="height:92px"><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>'.repeat(5)}</tbody></table>`); return; }
+    const dc = e.target.closest('[data-gdoc],[data-gplano]'); if (dc) { const d = DOCS.find(x => x[0] === (dc.dataset.gdoc || 'plano')); imprimirG(`<div class="gdoc"><div class="ph"><div><h1>${esc(d[1])}</h1>${dCab}</div></div>${d[4]()}</div>`); return; }
     if (e.target.closest('#evfLimpar')) { $$('#evfBox input,#evfBox select').forEach(i => i.value = ''); evfCalc(); }
   });
   root.addEventListener('input', e => {
@@ -3367,6 +3434,7 @@ function go(v) {
   else if (BASE) { $('#hdrEquipe').textContent = escopoNome(); $('#hdrSub').textContent = [BASE.meta.unidade || 'Unidade de Saúde', BASE.meta.municipio, 'dados de ' + fmt(BASE.ref)].filter(Boolean).join(' · '); }
   $$('.tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.v === v)));
   $$('section.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
+  sugerir(v);
   const sel = $('#selEquipe'); if (sel && !sel.hidden) sel.value = mun ? '__mun__' : (CUR || ''); // menu do topo acompanha a aba
   if (location.hash !== '#' + v) history.replaceState(null, '', '#' + v);
   window.scrollTo({ top: 0 });
