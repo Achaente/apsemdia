@@ -908,7 +908,9 @@ function configurar() {
   const props = PropertiesService.getScriptProperties();
   const pasta = DriveApp.getFolderById(PASTA_ID);
   let ss = null; const id = props.getProperty('SENHAS_ID');
-  if (id) { try { ss = SpreadsheetApp.openById(id); } catch (e) { ss = null; } }
+  if (id) { // nunca cria outra planilha sozinho: isso trocaria a senha de todas as equipes
+    try { ss = SpreadsheetApp.openById(id); } catch (e) { throw new Error('Não consegui abrir a planilha de senhas (' + id + '). Tente de novo. Se ela foi apagada, recupere na lixeira do Drive; só para começar do zero, apague SENHAS_ID em Configurações do projeto › Propriedades do script.'); }
+  }
   if (!ss) { ss = SpreadsheetApp.create('APS em Dia · Senhas das equipes'); props.setProperty('SENHAS_ID', ss.getId()); }
   const sh = ss.getSheetByName('Senhas') || ss.getSheets()[0]; sh.setName('Senhas');
   if (sh.getLastRow() === 0) { sh.appendRow(['Equipe (nome da pasta)', 'Senha (6 dígitos)', 'Liberada (SIM/NAO)', 'ID da pasta (não mexer)']); sh.setFrozenRows(1); }
