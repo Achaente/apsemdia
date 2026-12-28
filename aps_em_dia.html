@@ -312,6 +312,13 @@ html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden}
 .kpi.mini{padding:10px 14px}.kpi.mini .val{font-size:24px}
 /* carga dos ACS */
 .cscore{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:6px 0 2px}.cscore b{font-size:30px;letter-spacing:-.03em}
+body.na-guias #emptyState{display:none!important}
+.gsteps{margin:10px 0 0;padding-left:22px;line-height:1.55}.gsteps li{margin:6px 0}
+.gdica{margin:12px 0 0;padding:9px 12px;border-left:3px solid var(--brand);background:var(--surface-2);border-radius:0 8px 8px 0}
+.gvf{display:grid;gap:8px 18px;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));margin-top:10px}
+.gvf label{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.gvf input,.gvf select{width:84px;padding:6px 8px;border:1px solid var(--line-2);border-radius:8px;background:var(--surface);color:inherit;font:inherit}
+.gaulas{display:grid;gap:8px 20px;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));margin:10px 0 0;padding:0;list-style:none}
 .clist{margin:8px 0 0;padding-left:20px;line-height:1.55}.clist li{margin:4px 0}
 .cbar{position:relative;height:18px;background:var(--surface-2);border-radius:4px;overflow:hidden;min-width:180px}
 .cbar span{position:absolute;top:0;bottom:0;left:0}
@@ -455,7 +462,7 @@ body.modo-acs #selPerfil,body.modo-acs #selMA{display:none!important}
   .hide-sm{display:none}
   .ficha{max-width:calc(100vw - 32px);overflow-x:auto} /* ficha da busca ativa não alarga a página; a tabela rola dentro dela */
 }
-body.modo-acs .tab:not([data-v="bolsa"]):not([data-v="como"]),body.modo-acs #btnMask,body.modo-acs #btnCfg{display:none!important}
+body.modo-acs .tab:not([data-v="bolsa"]):not([data-v="guias"]):not([data-v="como"]),body.modo-acs #btnMask,body.modo-acs #btnCfg{display:none!important}
 .seg{display:inline-flex;border:1px solid var(--line-2);border-radius:10px;overflow:hidden;background:var(--surface)}
 .seg button{border:0;background:transparent;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer;color:var(--ink-2);display:inline-flex;gap:6px;align-items:center}
 .seg button+button{border-left:1px solid var(--line-2)}
@@ -603,6 +610,7 @@ a.btn{text-decoration:none;color:inherit}
     <button class="tab" role="tab" data-v="bolsa">🤝 Bolsa Família</button>
     <button class="tab" role="tab" data-v="municipio" id="tabMun" hidden>🏙️ Município</button>
     <button class="tab" id="tabVoltar" title="Sai da comparação e volta para a equipe aberta">← Voltar para a equipe</button>
+    <button class="tab" role="tab" data-v="guias">📚 Guias</button>
     <button class="tab" role="tab" data-v="como">📘 Funcionamento</button>
   </div>
 </nav>
@@ -629,6 +637,7 @@ a.btn{text-decoration:none;color:inherit}
   <section class="view" id="v-evol"></section>
   <section class="view" id="v-municipio"></section>
   <section class="view" id="v-recepcao"></section>
+  <section class="view" id="v-guias"></section>
   <section class="view" id="v-como"></section>
 </main>
 
@@ -1897,11 +1906,11 @@ function render() {
   $('#emptyState').style.display = has ? 'none' : '';
   $$('section.view').forEach(s => s.style.visibility = has ? '' : 'hidden');
   aplicarModoAcs(); renderVis(); recRender(true);
-  if (!has) { $$('section.view:not(#v-recepcao)').forEach(s => s.innerHTML = ''); renderComo(); $('#v-como').style.visibility = ''; $('#v-recepcao').style.visibility = ''; if (recOn()) renderBolsa(); if (Object.values(TEAMS).filter(t => t.resumo).length >= 2) { renderMunicipio(); $('#v-municipio').style.visibility = ''; } $('#hdrEquipe').textContent = CUR && TEAMS[CUR] ? TEAMS[CUR].nome : 'Equipe'; $('#hdrSub').textContent = CUR && TEAMS[CUR] ? 'aguardando os relatórios desta equipe' : 'Painel de acompanhamento e busca ativa · e-SUS APS / PEC'; $('#alertBadge').hidden = true; return; }
+  if (!has) { $$('section.view:not(#v-recepcao)').forEach(s => s.innerHTML = ''); renderComo(); renderGuias(); $('#v-como').style.visibility = ''; $('#v-guias').style.visibility = ''; $('#v-recepcao').style.visibility = ''; if (recOn()) renderBolsa(); if (Object.values(TEAMS).filter(t => t.resumo).length >= 2) { renderMunicipio(); $('#v-municipio').style.visibility = ''; } $('#hdrEquipe').textContent = CUR && TEAMS[CUR] ? TEAMS[CUR].nome : 'Equipe'; $('#hdrSub').textContent = CUR && TEAMS[CUR] ? 'aguardando os relatórios desta equipe' : 'Painel de acompanhamento e busca ativa · e-SUS APS / PEC'; $('#alertBadge').hidden = true; return; }
   $('#hdrEquipe').textContent = escopoNome();
   $('#hdrSub').textContent = [BASE.meta.unidade || 'Unidade de Saúde', BASE.meta.municipio, 'dados de ' + fmt(BASE.ref)].filter(Boolean).join(' · ');
   document.title = 'APS em Dia · ' + escopoNome();
-  renderPainel(); renderAlertas(); renderFiltros(); renderBusca(); renderDomic(); renderBolsa(); renderEvol(); renderMunicipio(); renderComo();
+  renderPainel(); renderAlertas(); renderFiltros(); renderBusca(); renderDomic(); renderBolsa(); renderEvol(); renderMunicipio(); renderComo(); renderGuias();
 }
 
 /* ---------- PAINEL (Regulador) ---------- */
@@ -3184,6 +3193,99 @@ function imprimirEvol() {
   setTimeout(() => window.print(), 50);
 }
 
+/* ---------- GUIAS: passo a passo do trabalho, por função. Texto próprio; as aulas do Conasems entram só como link. ---------- */
+const G_FUNC = [['', 'Todos'], ['acs', 'ACS'], ['enf', 'Enfermagem'], ['ger', 'Gerência'], ['rec', 'Recepção']];
+let G_SEL = '', G_Q = ''; const G_ABERTOS = new Set();
+const aulaUrl = n => `https://cursos1.nead.conasems.org.br/index.php/coordenacao-do-cuidado-disciplina-${n}/`;
+const GUIAS = [
+  { id: 'territorio', t: 'Conhecer e dividir o território', q: ['acs', 'enf', 'ger'], r: 'Saber quem mora onde, quem precisa mais e qual ACS cuida de cada rua.', aula: 2, ir: [['pn', 'ter', 'Ver o Território da equipe']],
+    p: ['<b>Limite:</b> definam em equipe onde a área começa e termina e quais ruas são de cada micro área. Nenhuma rua pode ficar sem dono nem com dois.', '<b>Mapa:</b> marquem a UBS, escolas, creches, igrejas, comércio e pontos de referência. Depois, o que atrapalha o acesso: avenida, córrego, subida, falta de ônibus.', '<b>Pessoas:</b> confiram se todas as casas têm cadastro e micro área.', '<b>Riscos:</b> marquem onde se concentram acamados, gestantes, bebês, idosos sozinhos, falta de saneamento, lixo e focos de dengue.', '<b>Prioridade:</b> escolham até 3 problemas, pelo tamanho, pela gravidade e pelo que a equipe consegue resolver.', '<b>Revisão:</b> o território muda. Revejam a divisão quando um ACS entrar, sair ou passar do limite, e quando surgir condomínio ou ocupação.'],
+    d: 'Dividir por número de pessoas não basta. Uma micro área menor, com mais acamados e casas distantes, pode dar mais trabalho.' },
+  { id: 'visitas', t: 'Escolher quem visitar primeiro', q: ['acs', 'enf'], r: 'Montar a semana pela necessidade, não pela ordem da rua.', aula: 8, ir: [['goto', 'domic', 'Abrir a Busca domiciliar'], ['goto', 'alertas', 'Ver os Alertas']],
+    p: ['Comece pelos <b>Alertas</b>: puérpera, recém-nascido, gestante e quem está com prazo vencendo.', 'Depois, as famílias de <b>maior vulnerabilidade</b> (use a calculadora abaixo, em “Vulnerabilidade familiar”).', 'Junte na mesma saída as casas da <b>mesma quadra</b>.', 'Em cada casa, resolva <b>tudo de todos</b>: olhe as pendências de cada morador antes de sair.', 'Registre a visita <b>no mesmo dia</b>. Casa fechada também se registra; volte em outro horário.', 'Leve para a equipe o que não dá para resolver na visita.'],
+    d: 'Para o indicador, em geral contam 2 visitas em 12 meses com pelo menos 30 dias entre elas (hipertensão, diabetes e idosos). Gestante e bebê têm prazos próprios: veja em Funcionamento.' },
+  { id: 'evf', t: 'Vulnerabilidade familiar (escala Coelho-Savassi)', q: ['acs', 'enf', 'ger'], r: 'Somar os pontos da família e combinar de quanto em quanto tempo visitar.', aula: 8, calc: true,
+    p: ['Some os pontos de <b>cada morador</b>. Duas pessoas com hipertensão valem 2 pontos.', 'Some os pontos da <b>casa</b>: saneamento e moradores por cômodo.', 'Combine em equipe o intervalo de visita de cada faixa. Um exemplo citado na aula usa 15 dias para a vulnerabilidade máxima e 45 ou 90 dias para a habitual, conforme a micro área.', 'Refaça quando a família mudar: nascimento, morte, internação, desemprego, mudança.'],
+    d: 'O PEC, desde a versão 5.6, também mostra a vulnerabilidade familiar a partir dos cadastros. Se o resultado parecer errado, quase sempre é cadastro incompleto. A escala ajuda a priorizar; ela não substitui o olhar da equipe.' },
+  { id: 'mapa', t: 'Usar o Mapa do Território do PEC', q: ['acs', 'enf', 'ger'], r: 'Ver os imóveis no mapa e desenhar a micro área (PEC 6.0).', aula: 2,
+    p: ['O ACS grava a <b>localização da casa</b> pelo aplicativo e-SUS Território, na visita. Sem isso, a casa não aparece no mapa.', 'No PEC: <b>Acompanhamento do território › Mapa do território</b>. No alto aparece quantos imóveis estão <b>sem geolocalização</b>: essa é a lista de trabalho.', 'Para desenhar: <b>Camadas › Adicionar</b>, clique nos cantos da área, dê um nome e salve.', 'Use um nome que todos entendam: equipe, micro área e nome do ACS.', 'Procure pinos <b>longe da área</b>: é localização gravada errada. Corrija na próxima visita.', 'Em <b>Lista de imóveis › Exportar CSV</b> sai a relação dos endereços da micro área.'],
+    d: 'A lista exportada tem nome, CPF e nascimento. Guarde só em computador da unidade e apague depois de usar.' },
+  { id: 'cadastro', t: 'Deixar o cadastro em ordem', q: ['acs', 'enf', 'rec'], r: 'Cadastro errado esconde a pessoa da lista de quem precisa de cuidado.', aula: 2, ir: [['pn', 'cad', 'Ver os Cadastros a corrigir']],
+    p: ['Confirme em toda visita ou atendimento: <b>CPF, telefone, endereço e micro área</b>.', 'Atualize também quando nada mudou: o que conta é a <b>data da atualização</b>.', 'Mudou de casa? Registre a mudança; não faça um cadastro novo.', 'Achou dois cadastros da mesma pessoa? Confira CPF, CNS, nome da mãe e nascimento antes de pedir a unificação.', 'Imóvel repetido, criado por engano ou demolido: o PEC 5.6 permite <b>inativar</b>, um a um ou em lote. Confira antes se há família ligada a ele.'],
+    d: 'Marque no cadastro as condições referidas, como hipertensão, diabetes e gestação. Sem isso, a pessoa não entra no acompanhamento.' },
+  { id: 'semma', t: 'Resolver pessoas sem micro área', q: ['enf', 'ger', 'acs'], r: 'Quem está sem micro área não recebe visita de ninguém.', aula: 2, ir: [['pn', 'ter', 'Ver para onde vai cada pessoa']],
+    p: ['Abra <b>Painel › Território</b>: o site sugere a micro área pela casa, pela quadra ou pela rua.', 'Imprima a lista de cada ACS.', 'O ACS confere na rua se a pessoa <b>ainda mora lá</b>.', 'Corrija a micro área no cadastro do PEC.', 'Rua sem ACS ou micro área no limite: decidam na reunião de equipe.', 'Na próxima carga, veja se o número caiu.'],
+    d: 'Comece por gestantes, crianças pequenas, hipertensos, diabéticos e idosos sem micro área.' },
+  { id: 'busca', t: 'Fazer a busca ativa da semana', q: ['enf', 'acs'], r: 'Transformar a lista de atrasados em gente atendida.', aula: 14, ir: [['goto', 'busca', 'Abrir a Busca Ativa'], ['goto', 'filtros', 'Montar uma lista']],
+    p: ['Escolha <b>um grupo por semana</b> (exemplo: diabéticos sem hemoglobina glicada).', 'Separe por micro área e entregue a cada ACS a lista dele, com <b>prazo para devolver</b>.', 'Reserve antes as vagas na agenda. Chamar sem ter vaga queima a confiança.', 'Resolva no mesmo dia o que for possível: pressão, peso, altura, exame do pé, pedido de exame.', 'Anote o motivo de quem não veio: mudou, trabalha, recusou, não encontrado.', 'Confira o resultado na carga seguinte.'],
+    d: 'Grupo pequeno e terminado vale mais que lista grande pela metade.' },
+  { id: 'reuniao', t: 'Reunião de equipe e plano de ação', q: ['ger', 'enf'], r: 'Sair da reunião com quem faz o quê e até quando.', aula: 14, plano: true, ir: [['goto', 'evol', 'Ver a Evolução']],
+    p: ['<b>5 min:</b> o que foi combinado na última reunião e o que foi feito.', '<b>10 min:</b> o que piorou e o que melhorou (aba Evolução) e os alertas.', '<b>10 min:</b> escolham no máximo 3 problemas e procurem a causa: falta vaga, cadastro errado, falta de insumo, pessoa não encontrada?', '<b>5 min:</b> preencham o plano: ação, responsável, prazo e como saber se deu certo.', 'Compare as micro áreas para <b>dividir apoio</b>, não para fazer ranking de pessoas.'],
+    d: 'Ao projetar a tela, ligue antes o modo reunião: ele reduz os nomes às iniciais.' },
+  { id: 'acolhimento', t: 'Acolher quem chega sem agendar', q: ['rec', 'enf', 'ger'], r: 'Ninguém volta para casa sem ser ouvido e orientado.', aula: 7, ir: [['goto', 'recepcao', 'Abrir a Recepção']],
+    extra: ['Ministério da Saúde · Caderno de Atenção Básica 28, vol. 2', 'https://bvsms.saude.gov.br/bvs/publicacoes/acolhimento_demanda_espontanea_queixas_comuns_cab28v2.pdf'],
+    p: ['Tem horário marcado? Encaminhe para a atividade.', 'Veio para vacina, farmácia, curativo ou exame? Encaminhe direto ao setor.', 'É outra necessidade? Leve para a <b>escuta com profissional de saúde</b>. A recepção não decide gravidade.', 'O profissional avalia o risco e a situação social, e define: atendimento <b>imediato</b>, <b>prioritário</b>, <b>no mesmo dia</b> ou agendado.', 'É de outra área? Oriente e encaminhe com segurança, dizendo onde, quando e com quem.', 'Aproveite para conferir telefone, endereço e micro área.'],
+    d: 'Falta de ar, dor no peito, desmaio, convulsão, sangramento forte ou confusão: chame a equipe na hora, sem fila e sem cadastro.' },
+  { id: 'carga', t: 'Atualizar os dados do site', q: ['ger', 'enf'], r: 'Dados velhos mandam a equipe para a casa errada.', aula: 10, ir: [['goto', 'como', 'Ver o Funcionamento']],
+    p: ['Escolha <b>um dia fixo</b> e uma pessoa responsável.', 'Gere os 9 relatórios no PEC, à mão ou com o <b>Coletor do PEC</b>.', 'Carregue no site e confira a data no topo.', 'O gestor pode abrir todas as equipes pela Pasta da Secretaria, com a senha mestra.', 'Computador compartilhado: ao terminar, use <b>Apagar tudo deste computador</b>.'],
+    d: 'O PEC pode levar algum tempo para mostrar o que foi registrado hoje. Não refaça o registro só porque o número ainda não mudou.' }
+];
+const AULAS = [['O SUS e a integralidade do cuidado', 'O papel da atenção primária e seus limites.'], ['Territorialização e planejamento territorial', 'Conhecer a área, cadastrar, mapear e priorizar.'], ['Modelos de atenção à saúde', 'Condições agudas e crônicas pedem cuidados diferentes.'], ['Uso racional dos recursos', 'De onde vem o dinheiro e como gastar bem.'], ['Cuidado multiprofissional', 'Plano de cuidado e trabalho compartilhado.'], ['Ferramentas para coordenar o cuidado', 'Tecnologias que ajudam a equipe a não perder ninguém.'], ['A atenção primária e a rede', 'Primeiro contato, encaminhamento e retorno.'], ['Risco e vulnerabilidade', 'A escala de vulnerabilidade familiar na prática.'], ['Promoção e vigilância em saúde', 'Juntar prevenção, vigilância e rotina da UBS.'], ['Saúde digital na gestão da clínica', 'e-SUS APS, Siaps, privacidade e uso dos dados.'], ['Telessaúde e novas tecnologias', 'Quando usar cada tipo de atendimento a distância.'], ['Saúde bucal', 'A rede de saúde bucal e o câncer de boca.'], ['Pesquisa, avaliação e qualidade', 'Transformar dado em informação útil.'], ['Planejar para melhorar o cuidado', 'Achar o problema e organizar o trabalho.'], ['Cuidado da pessoa com câncer', 'Prevenção, suspeita e caminho na rede.'], ['Cuidados paliativos', 'Reconhecer a necessidade e apoiar a família.'], ['Saúde mental 1', 'Sofrimento mental e cuidado na comunidade.'], ['Saúde mental 2', 'A rede de atenção psicossocial e o risco.'], ['Saúde mental 3', 'Álcool, outras drogas e redução de danos.'], ['Pessoas neurodivergentes', 'Cuidado sem estigma, com a família.']];
+// [id, texto, pontos, 'n' = quantas pessoas | 'c' = sim/não da casa]
+const EVF = [['leito', 'Pessoas restritas ao leito', 3], ['fis', 'Pessoas com deficiência física', 3], ['int', 'Pessoas com deficiência intelectual', 3], ['desn', 'Pessoas com desnutrição grave', 3], ['drog', 'Uso prejudicial de álcool ou outras drogas', 2], ['desemp', 'Pessoas desempregadas', 2], ['analf', 'Pessoas não alfabetizadas', 1], ['bebe', 'Crianças menores de 6 meses', 1], ['ido', 'Pessoas com mais de 70 anos', 1], ['has', 'Pessoas com hipertensão', 1], ['dm', 'Pessoas com diabetes', 1]];
+const evfFaixa = n => n >= 9 ? ['R3', 'Vulnerabilidade máxima', 'atrasado'] : n >= 7 ? ['R2', 'Vulnerabilidade média', 'alerta'] : n >= 5 ? ['R1', 'Vulnerabilidade menor', 'alerta'] : ['R0', 'Vulnerabilidade habitual', 'ok'];
+const evfPontos = (v, san, mor, com) => EVF.reduce((s, [id, , p]) => s + p * Math.max(0, Math.floor(+v[id] || 0)), 0) + (san ? 3 : 0) + (mor > 0 && com > 0 ? (mor > com ? 3 : mor === com ? 2 : 0) : 0);
+function evfHTML() {
+  return `<div class="card pad" id="evfBox" style="margin-top:12px"><b>Calculadora</b> <span class="small muted">· nada fica gravado</span>
+    <div class="gvf">${EVF.map(([id, t, p]) => `<label><span>${t} <span class="small muted">(${p} cada)</span></span><input type="number" min="0" max="30" inputmode="numeric" placeholder="0" data-evf="${id}"></label>`).join('')}
+      <label><span>Saneamento ruim <span class="small muted">(3)</span></span><select id="evfSan"><option value="">Não</option><option value="1">Sim</option></select></label>
+      <label><span>Moradores na casa</span><input type="number" min="0" max="60" inputmode="numeric" id="evfMor"></label>
+      <label><span>Cômodos da casa</span><input type="number" min="0" max="60" inputmode="numeric" id="evfCom"></label></div>
+    <div class="row" style="margin-top:12px"><div id="evfRes" aria-live="polite"></div><span class="sp"></span><button class="btn sm" id="evfLimpar">Limpar</button></div></div>`;
+}
+function evfCalc() {
+  const box = $('#evfBox'); if (!box) return;
+  const v = {}; $$('[data-evf]', box).forEach(i => v[i.dataset.evf] = i.value);
+  const mor = +$('#evfMor').value || 0, com = +$('#evfCom').value || 0, n = evfPontos(v, $('#evfSan').value, mor, com), f = evfFaixa(n);
+  $('#evfRes').innerHTML = `<b style="font-size:20px">${n} ponto${n === 1 ? '' : 's'}</b> ${stTag(f[2], f[0] + ' · ' + f[1])}${mor && com ? '' : ' <span class="small muted">Falta informar moradores e cômodos.</span>'}`;
+}
+function guiaCorpo(g, papel) {
+  return `<ol class="gsteps">${g.p.map(x => `<li>${x}</li>`).join('')}</ol>${g.calc && !papel ? evfHTML() : ''}<p class="gdica small"><b>Atenção:</b> ${g.d}</p>`;
+}
+function renderGuias() {
+  const root = $('#v-guias'); if (!root) return;
+  const q = nkey(G_Q), lista = GUIAS.filter(g => (!G_SEL || g.q.includes(G_SEL)) && (!q || nkey([g.t, g.r, g.d, ...g.p].join(' ').replace(/<[^>]+>/g, '')).includes(q)));
+  root.innerHTML = `<div class="sec-title"><h2>Guias</h2></div>
+  <p class="lead">Passo a passo curto para o dia a dia. Escolha sua função e abra o que precisa.</p>
+  <div class="row" style="margin-bottom:12px;flex-wrap:wrap"><div class="seg" role="group" aria-label="Função" style="flex-wrap:wrap">${G_FUNC.map(([k, t]) => `<button data-gf="${k}" aria-pressed="${G_SEL === k}">${t}</button>`).join('')}</div>
+    <input type="search" id="gQ" value="${esc(G_Q)}" placeholder="Procurar nos guias" aria-label="Procurar nos guias" style="flex:1 1 200px;padding:8px 12px;border:1px solid var(--line-2);border-radius:10px;background:var(--surface);color:inherit;font:inherit"></div>
+  ${lista.map(g => `<details class="acc" data-guia="${g.id}" ${G_ABERTOS.has(g.id) ? 'open' : ''}><summary>${chev}<h3>${esc(g.t)}</h3><span class="sp"></span><span class="small muted">${g.q.map(k => G_FUNC.find(x => x[0] === k)[1]).join(' · ')}</span></summary><div class="body">
+    <p style="margin:0">${esc(g.r)}</p>${guiaCorpo(g)}
+    <div class="row" style="margin-top:12px;flex-wrap:wrap">${BASE ? (g.ir || []).map(([a, v, t]) => `<button class="btn sm pri" data-${a}="${v}">${esc(t)}</button>`).join('') : ''}
+      ${g.plano ? '<button class="btn sm" data-gplano>🖨 Plano de ação em branco (A4)</button>' : ''}<button class="btn sm" data-gprint="${g.id}">🖨 Imprimir este guia</button>
+      <a class="small" href="${aulaUrl(g.aula)}" target="_blank" rel="noopener noreferrer">Aprofundar: aula do Conasems ↗</a>${g.extra ? `<a class="small" href="${g.extra[1]}" target="_blank" rel="noopener noreferrer">${esc(g.extra[0])} ↗</a>` : ''}</div></div></details>`).join('') || '<div class="empty card">Nenhum guia com essa busca.</div>'}
+  <details class="acc mt" data-guia="aulas" ${G_ABERTOS.has('aulas') ? 'open' : ''}><summary>${chev}<h3>Quer estudar mais? As aulas do curso</h3><span class="sp"></span><span class="small muted">${AULAS.length} aulas abertas</span></summary><div class="body">
+    <p class="small" style="margin:0">Curso <b>Aperfeiçoamento da Prática em Coordenação do Cuidado a partir da APS</b>, do Ministério da Saúde e do Conasems. As aulas abrem sem senha no site deles; certificado só para quem está inscrito.</p>
+    <ul class="gaulas">${AULAS.map(([t, d], i) => `<li><a href="${aulaUrl(i + 1)}" target="_blank" rel="noopener noreferrer"><b>${i + 1}. ${esc(t)}</b> ↗</a><div class="small muted">${esc(d)}</div></li>`).join('')}</ul></div></details>
+  <p class="small muted mt">Os guias são um resumo próprio do APS em Dia, com base nas aulas do Conasems, no Caderno de Atenção Básica 28 e nas notas do e-SUS APS. Vale sempre o protocolo do município.</p>`;
+  evfCalc();
+}
+(function () {
+  const root = $('#v-guias');
+  const imprimirG = h => { $('#print-root').innerHTML = `<section class="plista">${h}<div class="foot">APS em Dia · Guias</div></section>`; setTimeout(() => window.print(), 50); };
+  root.addEventListener('toggle', e => { const id = e.target.dataset && e.target.dataset.guia; if (id) { if (e.target.open) G_ABERTOS.add(id); else G_ABERTOS.delete(id); } }, true);
+  root.addEventListener('click', e => {
+    const f = e.target.closest('[data-gf]'); if (f) { G_SEL = f.dataset.gf; renderGuias(); return; }
+    const p = e.target.closest('[data-gprint]'); if (p) { const g = GUIAS.find(x => x.id === p.dataset.gprint); imprimirG(`<div class="ph"><div><h1>${esc(g.t)}</h1>${esc(g.r)}</div></div>${guiaCorpo(g, true)}`); return; }
+    if (e.target.closest('[data-gplano]')) { imprimirG(`<div class="ph"><div><h1>Plano de ação da equipe</h1>Equipe: ______________________________ &nbsp; Data: ____/____/______ &nbsp; Próxima revisão: ____/____/______</div></div><table><thead><tr>${['Problema', 'Causa provável', 'O que fazer', 'Responsável', 'Prazo', 'Como saber se deu certo', 'Feito'].map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${'<tr style="height:92px"><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>'.repeat(5)}</tbody></table>`); return; }
+    if (e.target.closest('#evfLimpar')) { $$('#evfBox input,#evfBox select').forEach(i => i.value = ''); evfCalc(); }
+  });
+  root.addEventListener('input', e => {
+    if (e.target.closest('#evfBox')) { evfCalc(); return; }
+    if (e.target.id === 'gQ') { G_Q = e.target.value; const pos = e.target.selectionStart; renderGuias(); const n = $('#gQ'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) { } }
+  });
+})();
+
 /* ---------- COMO FUNCIONA ---------- */
 function renderComo() {
   $('#v-como').innerHTML = `<div class="sec-title"><h2>Como funciona</h2></div>
@@ -3260,7 +3362,7 @@ function go(v) {
   if (v === 'municipio' && BASE && BASE.acsMA) { toast('A comparação entre equipes fica na visualização Geral.'); v = 'painel'; }
   // modo comparação: some com as abas da equipe; o cabeçalho passa a falar do conjunto
   const mun = v === 'municipio'; document.body.classList.toggle('modo-mun', mun);
-  document.body.classList.toggle('na-rec', v === 'recepcao');
+  document.body.classList.toggle('na-rec', v === 'recepcao'); document.body.classList.toggle('na-guias', v === 'guias');
   if (mun) { const n = Object.values(TEAMS).filter(t => t.resumo).length; $('#hdrEquipe').textContent = 'Comparação entre equipes'; $('#hdrSub').textContent = n + ' equipe(s) carregada(s) neste computador'; }
   else if (BASE) { $('#hdrEquipe').textContent = escopoNome(); $('#hdrSub').textContent = [BASE.meta.unidade || 'Unidade de Saúde', BASE.meta.municipio, 'dados de ' + fmt(BASE.ref)].filter(Boolean).join(' · '); }
   $$('.tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.v === v)));
@@ -4319,7 +4421,7 @@ function recBadge() {
 function aplicarModoAcs() {
   const semDados = recOn() && !BASE && !Object.keys(TEAMS).length;
   document.body.classList.toggle('modo-acs', semDados);
-  if (semDados) { const a = $('.tab[aria-selected="true"]'); if (a && !['bolsa', 'como'].includes(a.dataset.v)) go('bolsa'); }
+  if (semDados) { const a = $('.tab[aria-selected="true"]'); if (a && !['bolsa', 'guias', 'como'].includes(a.dataset.v)) go('bolsa'); }
 }
 // outra aba do mesmo computador mexeu na Recepção: atualiza esta
 window.addEventListener('storage', e => { if (e.key === RECL_KEY) recAtualizar(); });
@@ -4831,7 +4933,7 @@ $('#dirIn').onchange = () => { const fs = [...$('#dirIn').files].filter(f => /\.
   const veioLink = recImportarLink();
   selecionarEquipe(CUR, true);
   render(); renderSeletor();
-  let h = veioLink ? 'bolsa' : location.hash.slice(1); if (h === 'carga' || h === 'territorio') { PN_SUB = 'ter'; h = 'painel'; } if (h === 'acompanhamento') { PN_SUB = 'acomp'; h = 'painel'; } if (['painel', 'alertas', 'filtros', 'busca', 'domic', 'bolsa', 'evol', 'municipio', 'recepcao', 'como'].includes(h) && (h !== 'municipio' || Object.values(TEAMS).filter(t => t.resumo).length >= 2)) go(h);
+  let h = veioLink ? 'bolsa' : location.hash.slice(1); if (h === 'carga' || h === 'territorio') { PN_SUB = 'ter'; h = 'painel'; } if (h === 'acompanhamento') { PN_SUB = 'acomp'; h = 'painel'; } if (['painel', 'alertas', 'filtros', 'busca', 'domic', 'bolsa', 'evol', 'municipio', 'recepcao', 'guias', 'como'].includes(h) && (h !== 'municipio' || Object.values(TEAMS).filter(t => t.resumo).length >= 2)) go(h);
   else if (document.body.classList.contains('modo-acs')) go('bolsa');
   renderVis();
   recAtualizar(); recMigrar();
